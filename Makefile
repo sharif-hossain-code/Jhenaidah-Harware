@@ -5,7 +5,7 @@ help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
 up: ## Build and start the full development stack
-	$(COMPOSE) up --build -d
+	$(COMPOSE) up --build -d --renew-anon-volumes
 
 down: ## Stop the stack (data volumes are kept)
 	$(COMPOSE) down
@@ -21,6 +21,12 @@ migrate: ## Apply database migrations
 
 makemigrations: ## Create new migrations
 	$(COMPOSE) exec backend python manage.py makemigrations
+
+seed: ## Create a sample org, branches, warehouses and users (dev only; needs DEV_SEED_PASSWORD)
+	$(COMPOSE) exec -e DEV_SEED_PASSWORD="$${DEV_SEED_PASSWORD:?set DEV_SEED_PASSWORD}" backend python manage.py seed_dev_data
+
+e2e: ## Browser tests against the running stack (run `make seed` first)
+	cd frontend && E2E_PASSWORD="$${DEV_SEED_PASSWORD:?set DEV_SEED_PASSWORD}" npx playwright test
 
 shell: ## Open a Django shell
 	$(COMPOSE) exec backend python manage.py shell
@@ -40,4 +46,4 @@ frontend-check: ## Lint, type-check and test the frontend
 
 check: backend-check frontend-check ## Run every check CI runs
 
-.PHONY: help up down logs ps migrate makemigrations shell smoke schema backend-check frontend-check check
+.PHONY: help up down logs ps migrate makemigrations seed e2e shell smoke schema backend-check frontend-check check

@@ -12,6 +12,7 @@
   --muted: #5b6672;
   --success: #1f7a4d;
   --danger: #b42318;
+  --border: #dde3e9;
 }
 
 @theme inline {
@@ -24,6 +25,7 @@
   --color-muted: var(--muted);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-border: var(--border);
   --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
 }
 

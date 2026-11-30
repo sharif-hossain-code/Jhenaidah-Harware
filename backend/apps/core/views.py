@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.http import HttpRequest, JsonResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
@@ -7,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .health import check_database, check_redis
+from .request_context import get_request_id
 
 SERVICE_NAME = "jhenaidah-api"
 
@@ -63,3 +65,18 @@ class ReadinessView(APIView):
         return Response(
             body, status=status.HTTP_200_OK if ok else status.HTTP_503_SERVICE_UNAVAILABLE
         )
+
+
+def csrf_failure(request: HttpRequest, reason: str = "") -> JsonResponse:
+    """CSRF rejections in the API's JSON error format instead of Django's HTML page."""
+    return JsonResponse(
+        {
+            "error": {
+                "code": "csrf_failed",
+                "message": "Security check failed. Reload the page and try again.",
+                "details": None,
+                "request_id": get_request_id(),
+            }
+        },
+        status=403,
+    )

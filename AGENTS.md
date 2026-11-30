@@ -23,7 +23,9 @@ The product specification is [`Jhenaidah_Building_Materials_Product_Development_
 ## Backend conventions (`backend/`)
 
 - Domain apps live in `backend/apps/<name>/`. Create an app only when the current phase needs it.
-- Keep views thin. Writes go in `services.py`, reads in `selectors.py`.
+- Keep views thin. Simple single-row CRUD may stay in the viewset; any multi-step business operation (stock, money, approvals) goes in `services.py`, reusable reads in `selectors.py`.
+- Every protected view sets `permission_classes = [IsAuthenticated, ActionPermission]` and an `action_permissions` map; unmapped actions are denied. Querysets go through `apps.access.services.scoped_branches` / `scoped_warehouses` (or filter by `current_org_id`), and writes check the target with `require_scope`. New permission keys go in `apps/access/catalog.py`.
+- Sensitive actions call `apps.audit.services.record_event`. Never put passwords, tokens or payment data in audit metadata.
 - Every new endpoint goes under `/api/v1/`, has tests for allowed and denied access, and appears in the OpenAPI schema. Regenerate it with `make schema`.
 - Errors use the shared format from `apps.core.exceptions`.
 - Use the `X-Request-ID` correlation ID (`apps.core.request_context.get_request_id()`) in logs and audit records.
@@ -31,7 +33,8 @@ The product specification is [`Jhenaidah_Building_Materials_Product_Development_
 ## Frontend conventions (`frontend/`)
 
 - Next.js 16 with Cache Components. Its APIs differ from older Next.js versions; read `frontend/AGENTS.md` and the bundled docs in `frontend/node_modules/next/dist/docs/` before writing framework code.
-- Server-side API calls use `getServerApiBaseUrl()` from `src/lib/config.ts`.
+- The browser calls the API through the same-origin proxy (`src/app/api/[...path]/route.ts`) using `api()` from `src/lib/api.ts`, which adds the CSRF header. Server components use `getServerApiBaseUrl()` from `src/lib/config.ts`.
+- `src/lib/permissions.ts` decides only what to show. Never rely on it for security.
 - Use the brand tokens in `src/app/globals.css` (navy, blue, gold, background, foreground) instead of ad hoc colors.
 
 ## Checks to run before opening a PR

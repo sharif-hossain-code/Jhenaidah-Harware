@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 0 (engineering foundation). No business modules exist yet.
+> **Status:** Phase 1 (identity, organization and access control) awaiting review. Catalogue, stock, POS and storefront are not built yet.
 
 ## Stack
 
@@ -13,8 +13,8 @@ The full product specification is in [`Jhenaidah_Building_Materials_Product_Deve
 | API | Python 3.13, Django 5.2 LTS, Django REST Framework, drf-spectacular |
 | Background jobs | Celery with Redis as broker |
 | Database | PostgreSQL 16 |
-| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Tooling | uv, Ruff, mypy, pytest, ESLint, Vitest, Docker Compose, GitHub Actions |
+| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query, React Hook Form + Zod |
+| Tooling | uv, Ruff, mypy, pytest, ESLint, Vitest, Playwright, Docker Compose, GitHub Actions |
 
 Architecture: a modular monolith. One Django project with domain apps under `backend/apps/`, one Next.js app for ERP, POS and storefront. See [`docs/architecture/ARCHITECTURE_DECISIONS.md`](docs/architecture/ARCHITECTURE_DECISIONS.md).
 
@@ -27,11 +27,25 @@ cp .env.example .env        # optional; Compose has working dev defaults
 make up                     # or: docker compose up --build -d
 make ps                     # every service should report (healthy)
 make smoke                  # API readiness + Celery round trip
+DEV_SEED_PASSWORD='pick-a-dev-password' make seed   # sample org, branches, users
 ```
+
+Then sign in at http://localhost:3000/login with one of the sample users (all use your `DEV_SEED_PASSWORD`):
+
+| Username | Role and scope |
+|---|---|
+| `owner` | Business Owner, whole organization |
+| `doha.manager` | Branch Manager, Doha Showroom (DOH) only |
+| `doha.cashier` | Cashier, Doha Showroom only |
+| `ind.manager` | Branch Manager, Industrial Area (IND) only |
+| `central.store` | Warehouse Supervisor, Central Warehouse (WH-CEN) only |
+
+Password-reset emails are printed to the backend log in development (`make logs`).
 
 | URL | What |
 |---|---|
 | http://localhost:3000 | Web app |
+| http://localhost:3000/login | Staff sign-in, then the ERP administration at `/erp` |
 | http://localhost:3000/status | Live system status page |
 | http://localhost:8000/api/v1/health/ | API liveness |
 | http://localhost:8000/api/v1/health/ready/ | API readiness (PostgreSQL + Redis), 503 when degraded |
@@ -60,12 +74,17 @@ npm ci
 API_INTERNAL_URL=http://localhost:8000 npm run dev
 ```
 
+## Access control in one paragraph
+
+Users get **roles** (sets of permission keys such as `branches.manage`) through **role assignments**, each scoped to the whole organization, one branch (including its warehouses) or one warehouse. The backend checks every request against these assignments, and lists only rows in the caller's scope. Hiding a screen is never the protection. The full model is in ADR-0004.
+
 ## Checks
 
 `make check` runs what CI runs:
 
 - Backend: `ruff check`, `ruff format --check`, `mypy`, `pytest` (against real PostgreSQL and Redis)
 - Frontend: `eslint`, `tsc --noEmit`, `vitest`
+- Browser tests (Playwright) run against the live stack: `DEV_SEED_PASSWORD=... make e2e` after `make seed`. They are not in CI yet.
 - CI additionally verifies migrations are up to date, that `docs/api/openapi.yaml` matches the code (`make schema` regenerates it) and that the frontend builds.
 
 ## Repository layout
@@ -83,7 +102,7 @@ docker-compose.yml  Local development stack
 - **Port already in use:** another PostgreSQL, Redis or dev server is running locally. Stop it or change the host port in `docker-compose.yml`.
 - **Backend stays unhealthy:** `docker compose logs backend`. Readiness returns 503 with the failing dependency named.
 - **Status page says "Unreachable":** the frontend cannot reach `API_INTERNAL_URL` (`http://backend:8000` inside Compose).
-- **Dependencies changed:** rebuild with `make up` (images are rebuilt with `--build`).
+- **Dependencies changed:** run `make up` again. It rebuilds images and recreates the `node_modules` volume (`--renew-anon-volumes`), so new packages are picked up.
 
 ## Contributing
 

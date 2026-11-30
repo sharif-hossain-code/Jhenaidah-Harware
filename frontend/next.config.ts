@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Django URLs end in "/". Keep them intact for the /api proxy route.
+  skipTrailingSlashRedirect: true,
   turbopack: {
     rules: {
       "*.css": {

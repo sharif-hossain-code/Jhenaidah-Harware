@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 const EXPERIENCES = [
-  { name: "ERP", description: "Catalogue, inventory, purchasing, accounting and reports." },
-  { name: "POS", description: "Fast in-store checkout, registers and receipts." },
-  { name: "Storefront", description: "Online catalogue, cart and checkout for customers." },
+  { name: "ERP", description: "Catalogue, inventory, purchasing, accounting and reports.", status: "Administration available" },
+  { name: "POS", description: "Fast in-store checkout, registers and receipts.", status: "Not built yet" },
+  { name: "Storefront", description: "Online catalogue, cart and checkout for customers.", status: "Not built yet" },
 ];
 
 export default function Home() {
@@ -25,16 +25,21 @@ export default function Home() {
             <li key={e.name} className="rounded-lg bg-surface p-5 shadow-sm">
               <h3 className="font-semibold text-navy">{e.name}</h3>
               <p className="mt-1 text-sm text-muted">{e.description}</p>
-              <p className="mt-3 text-xs font-medium text-muted">Not built yet</p>
+              <p className="mt-3 text-xs font-medium text-muted">{e.status}</p>
             </li>
           ))}
         </ul>
-        <Link
-          href="/status"
-          className="mt-8 inline-flex rounded-md bg-blue px-4 py-2 font-medium text-white hover:bg-navy"
-        >
-          View system status
-        </Link>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/login" className="inline-flex rounded-md bg-blue px-4 py-2 font-medium text-white hover:bg-navy">
+            Staff sign in
+          </Link>
+          <Link
+            href="/status"
+            className="inline-flex rounded-md border border-border bg-surface px-4 py-2 font-medium hover:bg-background"
+          >
+            System status
+          </Link>
+        </div>
       </section>
     </main>
   );

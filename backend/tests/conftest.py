@@ -1,1 +1,1 @@
-"""Project-wide pytest fixtures. App-specific fixtures live next to their tests."""
+"""Shared fixtures live in ``backend/conftest.py`` so every app's tests can use them."""

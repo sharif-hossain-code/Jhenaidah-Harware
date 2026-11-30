@@ -9,7 +9,7 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Repository and engineering foundation | **Implemented, awaiting owner approval** |
-| 1 | Identity, organization and access control | Planned (blocked on Phase 0 approval) |
+| 1 | Identity, organization and access control | **Implemented, awaiting owner approval** |
 | 2 | Product catalogue, units and pricing | Planned |
 | 3 | Inventory, suppliers and procurement | Planned |
 | 4 | Sales foundation and physical POS | Planned |
@@ -20,40 +20,52 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
 
+## Phase 1 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Custom user model | Done | `apps/accounts/models.py` (organization, email unique case-insensitively, phone, language) |
+| 2 | Organization | Done | `apps/organizations/models.py`, `GET/PATCH /api/v1/organization/` |
+| 3 | Branches | Done | `/api/v1/branches/` |
+| 4 | Warehouses and stock locations | Done | `/api/v1/warehouses/`, `/api/v1/stock-locations/` |
+| 5 | Roles and granular permissions | Done | `apps/access/catalog.py`, `/api/v1/roles/`, `/api/v1/permissions/` |
+| 6 | User-role assignments with scope | Done | `/api/v1/users/{id}/role-assignments/` (organization, branch or warehouse scope) |
+| 7 | Branch and warehouse assignments | Done | Covered by scoped role assignments (ADR-0004) |
+| 8 | Login, logout, session strategy, password reset | Done | `/api/v1/auth/*`: sessions with CSRF, rate limiting, email reset link |
+| 9 | User administration screens | Done | `/erp/users`, `/erp/roles`, `/erp/branches`, `/erp/warehouses`, `/erp/audit`, `/erp/account`, `/login`, `/reset-password` |
+| 10 | Audit event foundation | Done | `apps/audit`: append-only model + PostgreSQL trigger, `record_event()`, `/api/v1/audit-events/` |
+| 11 | Scoping helpers and permission classes | Done | `apps/access/services.py`, `apps/access/permissions.py` |
+| 12 | Seed command for roles and permissions | Done | `seed_access` (runs on every start), `seed_dev_data` (DEBUG only) |
+
+### Phase 1 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Users only access assigned organization/branch/warehouse data | `tests/test_branch_isolation.py`, `apps/access/tests/test_services.py` |
+| Backend denies unauthorized requests even when API IDs are changed | Out-of-scope IDs answer 404; other-organization IDs in request bodies answer 400; writes into another branch answer 403 (`tests/test_branch_isolation.py`) |
+| Permission checks are tested | Allowed and denied paths for every endpoint group; anonymous and no-organization users denied |
+| User and role changes are auditable | `user.*`, `role.*`, `role_assignment.*`, `auth.*`, `branch.*`, `warehouse.*` events with before/after changes and request ID |
+| Super Admin and Business Owner configurable without frontend privilege assumptions | Both are ordinary editable roles; `is_staff`/`is_superuser` grant nothing; the UI only reads `/auth/me/` |
+
 ## Phase 0 checklist
 
-| # | Task | Status | Evidence |
-|---|---|---|---|
-| 1 | Inspect repository and report state | Done | `docs/development/PHASE_0_PLAN.md` |
-| 2 | `.gitignore`, `AGENTS.md`, README | Done | repository root |
-| 3 | Django backend and Next.js frontend | Done | `backend/`, `frontend/`; custom user model `accounts.User` added early (ADR-0003) |
-| 4 | PostgreSQL and Redis in Docker Compose | Done | `docker-compose.yml` |
-| 5 | Celery worker and health checks | Done | `config/celery.py`, `core.ping`, `celery_smoke_test` command, worker healthcheck |
-| 6 | Environment-based settings, `.env.example` | Done | `config/settings/{base,dev,test,prod}.py` |
-| 7 | Structured logging and request IDs | Done | `apps/core/middleware.py`, `apps/core/logging.py` (JSON logs by default) |
-| 8 | Lint, type-check and test commands | Done | `Makefile` (`backend-check`, `frontend-check`) |
-| 9 | Basic CI workflow | Done, first run happens on the PR | `.github/workflows/ci.yml` |
-| 10 | API schema generation | Done | `/api/v1/schema/`, `docs/api/openapi.yaml`, CI drift check |
-| 11 | Health endpoint and frontend status page | Done | `/api/v1/health/`, `/api/v1/health/ready/`, `/status` |
-| 12 | Startup, migrations, tests, troubleshooting docs | Done | `README.md` |
+All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 ## Verification log (30 November 2026, Linux, Docker 29)
 
-- `pytest`: 15 passed (real PostgreSQL 16 and Redis).
-- `ruff check`, `ruff format --check`, `mypy`: clean.
-- `eslint`, `tsc --noEmit`: clean. `vitest`: 7 passed. `next build`: succeeded.
-- `docker compose up`: db, redis, backend, worker and frontend all reported `healthy`.
-- `python manage.py celery_smoke_test` inside the stack: worker answered `pong`.
-- `/status` page rendered "Operational" with PostgreSQL and Redis OK.
-- Data persisted across a `db` container restart (row written, container restarted, row read back).
-- Production images (`prod` targets) built and served: gunicorn readiness returned 200; the Next.js standalone server rendered `/status`.
-- `manage.py check --deploy` with production settings: only warnings caused by the placeholder secret and empty `ALLOWED_HOSTS` used for the check.
+- Backend `pytest`: 78 passed (real PostgreSQL 16; locmem cache for throttling).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 13 passed. `next build`: succeeded.
+- Playwright: 4 browser tests passed against the Docker Compose stack after `make seed`. They cover a wrong password, the owner seeing everything, a branch manager limited to one branch (including direct API calls answering 403), and sign-out.
+- Manual click-through as owner: created a branch, a user and a branch-scoped Cashier assignment, edited a role, viewed locations and the audit log, and changed a password. There were no browser console errors and no horizontal scrolling at 390 px width.
+- All five Compose services were healthy. `make smoke` passed.
 
 ## Known limitations
 
-- `docker-compose.prod.yml`, Nginx and production deployment docs are not written yet (Phase 10 scope; the Dockerfiles already have `prod` targets).
-- shadcn/ui, TanStack Query/Table, React Hook Form, Zod, Recharts and Playwright are not installed yet. They will be added with the first screens that need them (Phase 1), to avoid unused dependencies.
-- Arabic/RTL routing is not built yet. The Arabic font is loaded and `LANGUAGES` includes Arabic.
-- Log lines written by Django after the response leaves the middleware (for example `django.request` 4xx warnings) show `request_id` as `-`.
-- `accounts.User` has no roles, scoping or login API yet; that is Phase 1.
-- CI has not run yet; its first run is on the Phase 0 pull request.
+- Arabic/RTL interface is not built yet. Arabic names are stored and shown right-to-left in tables.
+- Branch-scoped users cannot yet manage staff in their own branch. User and role administration needs an organization-wide grant.
+- Playwright tests are not in CI yet (they need the full stack).
+- No account lockout beyond rate limiting (10 login attempts per minute per client IP).
+- Password-reset email uses the console backend until an email provider is configured.
+- `docker-compose.prod.yml`, Nginx and production deployment docs are Phase 10 work.
+- Django's own post-response 4xx log lines show `request_id` as `-`.
