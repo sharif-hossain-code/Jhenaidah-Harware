@@ -25,6 +25,15 @@ PERMISSIONS: dict[str, str] = {
     "products.create": "Create products",
     "products.update": "Change products",
     "products.archive": "Archive products",
+    "products.view_cost": "See purchase prices and costs",
+    "catalog.manage": "Manage categories, brands and units of measure",
+    "pricing.view": "View price lists",
+    "pricing.manage": "Create and change price lists and prices",
+    "pricing.override_minimum": "Sell below a product's minimum price",
+    "customers.view": "View customers and customer groups",
+    "customers.manage": "Create and change customers and customer groups",
+    "suppliers.view": "View suppliers",
+    "suppliers.manage": "Create and change suppliers and supplier product references",
     # Inventory (Phase 3)
     "inventory.view": "View stock",
     "inventory.receive": "Receive stock",
@@ -76,14 +85,17 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     "Branch Manager": (
         "Branch sales, staff, stock and branch reports",
         VIEW_STRUCTURE
-        + ["products.view", "inventory.view", "inventory.transfer"]
+        + ["products.view", "pricing.view", "customers.view", "inventory.view"]
+        + ["inventory.transfer"]
         + _module("sales")
         + _module("pos")
         + ["reports.view"],
     ),
     "Inventory Manager": (
         "Stock visibility, adjustments, transfers and stocktakes",
-        VIEW_STRUCTURE + ["warehouses.manage", "products.view"] + _module("inventory"),
+        VIEW_STRUCTURE
+        + ["warehouses.manage", "products.view", "products.view_cost", "suppliers.view"]
+        + _module("inventory"),
     ),
     "Warehouse Supervisor": (
         "Receiving, picking, dispatch and stock movement",
@@ -93,20 +105,26 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     ),
     "Procurement Officer": (
         "Suppliers, purchase requests and purchase orders",
-        VIEW_STRUCTURE + ["products.view", "inventory.view", "purchasing.create"],
+        VIEW_STRUCTURE
+        + ["products.view", "products.view_cost", "inventory.view", "purchasing.create"]
+        + _module("suppliers"),
     ),
     "Accountant": (
         "Journals, payments, receivables, payables and reports",
-        VIEW_STRUCTURE + _module("accounting") + _module("reports"),
+        VIEW_STRUCTURE
+        + ["products.view", "products.view_cost", "pricing.view", "customers.view"]
+        + ["suppliers.view"]
+        + _module("accounting")
+        + _module("reports"),
     ),
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
-        ["products.view", "inventory.view", "sales.create", "pos.open_register"]
-        + ["pos.close_register"],
+        ["products.view", "customers.view", "inventory.view", "sales.create"]
+        + ["pos.open_register", "pos.close_register"],
     ),
     "Salesperson": (
         "Quotations, customer accounts and sales",
-        ["products.view", "inventory.view", "sales.create"],
+        ["products.view", "pricing.view", "inventory.view", "sales.create"] + _module("customers"),
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",

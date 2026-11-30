@@ -1,4 +1,4 @@
-"""Sync permission keys from ``apps.access.catalog`` and create default roles.
+"""Sync permission keys from ``apps.access.catalog``; create default roles and units.
 
 Safe to run repeatedly (it runs on every deploy). It never removes a
 permission from a role an administrator has edited, never deletes roles and
@@ -15,6 +15,7 @@ from django.db import transaction
 
 from apps.access.catalog import DEFAULT_ROLES, PERMISSIONS
 from apps.access.models import Permission, Role
+from apps.catalog.defaults import ensure_default_units
 from apps.organizations.models import Organization
 
 
@@ -26,11 +27,23 @@ def sync_permissions() -> tuple[int, int]:
         )
         if was_created:
             created += 1
+            grant_new_permission_to_system_roles(perm)
         elif perm.description != description:
             perm.description = description
             perm.save(update_fields=["description"])
             updated += 1
     return created, updated
+
+
+def grant_new_permission_to_system_roles(perm: Permission) -> None:
+    """A key added by a later phase goes to the default roles that include it.
+
+    This runs only when the key is first created, so later edits an
+    administrator makes to a role are never undone.
+    """
+    names = [name for name, (_, codes) in DEFAULT_ROLES.items() if perm.code in codes]
+    for role in Role.objects.filter(is_system=True, name__in=names):
+        role.permissions.add(perm)
 
 
 def ensure_default_roles(organization: Organization) -> int:
@@ -65,4 +78,5 @@ class Command(BaseCommand):
             orgs = orgs.filter(slug=options["organization"])
         for org in orgs:
             count = ensure_default_roles(org)
-            self.stdout.write(f"{org.slug}: {count} default roles created.")
+            units = ensure_default_units(org)
+            self.stdout.write(f"{org.slug}: {count} default roles, {units} default units created.")

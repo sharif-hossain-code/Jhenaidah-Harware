@@ -5,12 +5,26 @@ from apps.access.api import PermissionViewSet, RoleViewSet, UserRoleAssignmentVi
 from apps.accounts import auth_api
 from apps.accounts.api import UserViewSet
 from apps.audit.api import AuditEventViewSet
+from apps.catalog.api import (
+    BarcodeViewSet,
+    BrandViewSet,
+    CategoryViewSet,
+    MediaViewSet,
+    ProductViewSet,
+    SpecificationViewSet,
+    UnitConversionViewSet,
+    UnitOfMeasureViewSet,
+    VariantViewSet,
+)
+from apps.customers.api import CustomerGroupViewSet, CustomerViewSet
 from apps.organizations.api import (
     BranchViewSet,
     OrganizationView,
     StockLocationViewSet,
     WarehouseViewSet,
 )
+from apps.pricing.api import PriceListLineViewSet, PriceListViewSet, QuoteView
+from apps.suppliers.api import SupplierProductViewSet, SupplierViewSet
 
 router = DefaultRouter(trailing_slash=True)
 router.include_root_view = False
@@ -21,6 +35,22 @@ router.register("permissions", PermissionViewSet, basename="permission")
 router.register("roles", RoleViewSet, basename="role")
 router.register("users", UserViewSet, basename="user")
 router.register("audit-events", AuditEventViewSet, basename="audit-event")
+# Phase 2: catalogue, customers, suppliers and pricing
+router.register("categories", CategoryViewSet, basename="category")
+router.register("brands", BrandViewSet, basename="brand")
+router.register("units", UnitOfMeasureViewSet, basename="unit")
+router.register("products", ProductViewSet, basename="product")
+router.register("variants", VariantViewSet, basename="variant")
+router.register("barcodes", BarcodeViewSet, basename="barcode")
+router.register("unit-conversions", UnitConversionViewSet, basename="unit-conversion")
+router.register("product-specifications", SpecificationViewSet, basename="product-specification")
+router.register("product-media", MediaViewSet, basename="product-media")
+router.register("customer-groups", CustomerGroupViewSet, basename="customer-group")
+router.register("customers", CustomerViewSet, basename="customer")
+router.register("suppliers", SupplierViewSet, basename="supplier")
+router.register("supplier-products", SupplierProductViewSet, basename="supplier-product")
+router.register("price-lists", PriceListViewSet, basename="price-list")
+router.register("price-list-lines", PriceListLineViewSet, basename="price-list-line")
 
 assignment_list = UserRoleAssignmentViewSet.as_view({"get": "list", "post": "create"})
 assignment_detail = UserRoleAssignmentViewSet.as_view({"delete": "destroy"})
@@ -44,6 +74,7 @@ auth_patterns = [
 urlpatterns: list[URLPattern | URLResolver] = [
     path("auth/", include(auth_patterns)),
     path("organization/", OrganizationView.as_view(), name="organization"),
+    path("pricing/quote/", QuoteView.as_view(), name="pricing-quote"),
     path(
         "users/<uuid:user_pk>/role-assignments/",
         assignment_list,

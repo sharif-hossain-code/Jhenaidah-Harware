@@ -184,6 +184,162 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/barcodes/:
+    get:
+      operationId: barcodes_list
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - barcodes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBarcodeList'
+          description: ''
+    post:
+      operationId: barcodes_create
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      tags:
+      - barcodes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Barcode'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Barcode'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Barcode'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Barcode'
+          description: ''
+  /api/v1/barcodes/{id}/:
+    get:
+      operationId: barcodes_retrieve
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this barcode.
+        required: true
+      tags:
+      - barcodes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Barcode'
+          description: ''
+    put:
+      operationId: barcodes_update
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this barcode.
+        required: true
+      tags:
+      - barcodes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Barcode'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Barcode'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Barcode'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Barcode'
+          description: ''
+    patch:
+      operationId: barcodes_partial_update
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this barcode.
+        required: true
+      tags:
+      - barcodes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBarcode'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBarcode'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBarcode'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Barcode'
+          description: ''
+    delete:
+      operationId: barcodes_destroy
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this barcode.
+        required: true
+      tags:
+      - barcodes
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/branches/:
     get:
       operationId: branches_list
@@ -322,6 +478,896 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
           description: ''
+  /api/v1/brands/:
+    get:
+      operationId: brands_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - brands
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Brand'
+          description: ''
+    post:
+      operationId: brands_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - brands
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Brand'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/brands/{id}/:
+    get:
+      operationId: brands_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this brand.
+        required: true
+      tags:
+      - brands
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+    put:
+      operationId: brands_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this brand.
+        required: true
+      tags:
+      - brands
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Brand'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+    patch:
+      operationId: brands_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this brand.
+        required: true
+      tags:
+      - brands
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBrand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBrand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBrand'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/brands/{id}/archive/:
+    post:
+      operationId: brands_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this brand.
+        required: true
+      tags:
+      - brands
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Brand'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/brands/{id}/unarchive/:
+    post:
+      operationId: brands_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this brand.
+        required: true
+      tags:
+      - brands
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Brand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Brand'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/categories/:
+    get:
+      operationId: categories_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - categories
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+    post:
+      operationId: categories_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Category'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Category'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Category'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/categories/{id}/:
+    get:
+      operationId: categories_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - categories
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    put:
+      operationId: categories_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Category'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Category'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Category'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    patch:
+      operationId: categories_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategory'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCategory'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCategory'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/categories/{id}/archive/:
+    post:
+      operationId: categories_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Category'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Category'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Category'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/categories/{id}/unarchive/:
+    post:
+      operationId: categories_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Category'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Category'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Category'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/customer-groups/:
+    get:
+      operationId: customer_groups_list
+      description: |-
+        List/retrieve/create/update with audit events and organization filtering.
+
+        Subclasses set ``queryset`` (unfiltered), ``serializer_class``,
+        ``action_permissions``, ``audit_prefix`` and, when the model has no
+        ``organization`` column, ``org_lookup`` (e.g. ``"product__organization_id"``).
+        Add ``ArchiveActionsMixin`` for ``archive``/``unarchive`` actions (``is_active``).
+      tags:
+      - customer-groups
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerGroup'
+          description: ''
+    post:
+      operationId: customer_groups_create
+      description: |-
+        List/retrieve/create/update with audit events and organization filtering.
+
+        Subclasses set ``queryset`` (unfiltered), ``serializer_class``,
+        ``action_permissions``, ``audit_prefix`` and, when the model has no
+        ``organization`` column, ``org_lookup`` (e.g. ``"product__organization_id"``).
+        Add ``ArchiveActionsMixin`` for ``archive``/``unarchive`` actions (``is_active``).
+      tags:
+      - customer-groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerGroup'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerGroup'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerGroup'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerGroup'
+          description: ''
+  /api/v1/customer-groups/{id}/:
+    get:
+      operationId: customer_groups_retrieve
+      description: |-
+        List/retrieve/create/update with audit events and organization filtering.
+
+        Subclasses set ``queryset`` (unfiltered), ``serializer_class``,
+        ``action_permissions``, ``audit_prefix`` and, when the model has no
+        ``organization`` column, ``org_lookup`` (e.g. ``"product__organization_id"``).
+        Add ``ArchiveActionsMixin`` for ``archive``/``unarchive`` actions (``is_active``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer group.
+        required: true
+      tags:
+      - customer-groups
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerGroup'
+          description: ''
+    put:
+      operationId: customer_groups_update
+      description: |-
+        List/retrieve/create/update with audit events and organization filtering.
+
+        Subclasses set ``queryset`` (unfiltered), ``serializer_class``,
+        ``action_permissions``, ``audit_prefix`` and, when the model has no
+        ``organization`` column, ``org_lookup`` (e.g. ``"product__organization_id"``).
+        Add ``ArchiveActionsMixin`` for ``archive``/``unarchive`` actions (``is_active``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer group.
+        required: true
+      tags:
+      - customer-groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerGroup'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerGroup'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerGroup'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerGroup'
+          description: ''
+    patch:
+      operationId: customer_groups_partial_update
+      description: |-
+        List/retrieve/create/update with audit events and organization filtering.
+
+        Subclasses set ``queryset`` (unfiltered), ``serializer_class``,
+        ``action_permissions``, ``audit_prefix`` and, when the model has no
+        ``organization`` column, ``org_lookup`` (e.g. ``"product__organization_id"``).
+        Add ``ArchiveActionsMixin`` for ``archive``/``unarchive`` actions (``is_active``).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer group.
+        required: true
+      tags:
+      - customer-groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerGroup'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerGroup'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerGroup'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerGroup'
+          description: ''
+  /api/v1/customers/:
+    get:
+      operationId: customers_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomerList'
+          description: ''
+    post:
+      operationId: customers_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Customer'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/v1/customers/{id}/:
+    get:
+      operationId: customers_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+    put:
+      operationId: customers_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Customer'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+    patch:
+      operationId: customers_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomer'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/v1/customers/{id}/archive/:
+    post:
+      operationId: customers_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Customer'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/v1/customers/{id}/unarchive/:
+    post:
+      operationId: customers_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Customer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Customer'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -414,6 +1460,1291 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Permission'
+          description: ''
+  /api/v1/price-list-lines/:
+    get:
+      operationId: price_list_lines_list
+      description: |-
+        Filter with ``?price_list=`` and/or ``?variant=``. Lines can be deleted;
+        documents keep their own price snapshot.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - price-list-lines
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPriceListLineList'
+          description: ''
+    post:
+      operationId: price_list_lines_create
+      description: |-
+        Filter with ``?price_list=`` and/or ``?variant=``. Lines can be deleted;
+        documents keep their own price snapshot.
+      tags:
+      - price-list-lines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceListLine'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceListLine'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceListLine'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListLine'
+          description: ''
+  /api/v1/price-list-lines/{id}/:
+    get:
+      operationId: price_list_lines_retrieve
+      description: |-
+        Filter with ``?price_list=`` and/or ``?variant=``. Lines can be deleted;
+        documents keep their own price snapshot.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list line.
+        required: true
+      tags:
+      - price-list-lines
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListLine'
+          description: ''
+    put:
+      operationId: price_list_lines_update
+      description: |-
+        Filter with ``?price_list=`` and/or ``?variant=``. Lines can be deleted;
+        documents keep their own price snapshot.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list line.
+        required: true
+      tags:
+      - price-list-lines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceListLine'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceListLine'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceListLine'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListLine'
+          description: ''
+    patch:
+      operationId: price_list_lines_partial_update
+      description: |-
+        Filter with ``?price_list=`` and/or ``?variant=``. Lines can be deleted;
+        documents keep their own price snapshot.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list line.
+        required: true
+      tags:
+      - price-list-lines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceListLine'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceListLine'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceListLine'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListLine'
+          description: ''
+    delete:
+      operationId: price_list_lines_destroy
+      description: |-
+        Filter with ``?price_list=`` and/or ``?variant=``. Lines can be deleted;
+        documents keep their own price snapshot.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list line.
+        required: true
+      tags:
+      - price-list-lines
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/price-lists/:
+    get:
+      operationId: price_lists_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPriceListList'
+          description: ''
+    post:
+      operationId: price_lists_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+  /api/v1/price-lists/{id}/:
+    get:
+      operationId: price_lists_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+    put:
+      operationId: price_lists_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+    patch:
+      operationId: price_lists_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceList'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceList'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceList'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+  /api/v1/price-lists/{id}/archive/:
+    post:
+      operationId: price_lists_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+  /api/v1/price-lists/{id}/unarchive/:
+    post:
+      operationId: price_lists_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price list.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - price-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceList'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+  /api/v1/pricing/quote/:
+    post:
+      operationId: pricing_quote_create
+      description: |-
+        Price one line exactly as a sale would. Nothing is saved.
+
+        A branch must be in the caller's ``products.view`` scope. Pricing for a named
+        customer needs ``customers.view``. A ``requested_unit_price`` that differs
+        from the resolved price is a manual override: it needs ``sales.discount`` in
+        the branch (and ``pricing.override_minimum`` below the minimum price), and a
+        refused override answers 403 and is written to the audit log.
+      tags:
+      - pricing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+          description: ''
+  /api/v1/product-media/:
+    get:
+      operationId: product_media_list
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - product-media
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMediaList'
+          description: ''
+    post:
+      operationId: product_media_create
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      tags:
+      - product-media
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Media'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Media'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Media'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
+  /api/v1/product-media/{id}/:
+    get:
+      operationId: product_media_retrieve
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product media.
+        required: true
+      tags:
+      - product-media
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
+    put:
+      operationId: product_media_update
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product media.
+        required: true
+      tags:
+      - product-media
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Media'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Media'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Media'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
+    patch:
+      operationId: product_media_partial_update
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product media.
+        required: true
+      tags:
+      - product-media
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMedia'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMedia'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMedia'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
+    delete:
+      operationId: product_media_destroy
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product media.
+        required: true
+      tags:
+      - product-media
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/product-specifications/:
+    get:
+      operationId: product_specifications_list
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - product-specifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSpecificationList'
+          description: ''
+    post:
+      operationId: product_specifications_create
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      tags:
+      - product-specifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Specification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Specification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Specification'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Specification'
+          description: ''
+  /api/v1/product-specifications/{id}/:
+    get:
+      operationId: product_specifications_retrieve
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product specification.
+        required: true
+      tags:
+      - product-specifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Specification'
+          description: ''
+    put:
+      operationId: product_specifications_update
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product specification.
+        required: true
+      tags:
+      - product-specifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Specification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Specification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Specification'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Specification'
+          description: ''
+    patch:
+      operationId: product_specifications_partial_update
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product specification.
+        required: true
+      tags:
+      - product-specifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSpecification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSpecification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSpecification'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Specification'
+          description: ''
+    delete:
+      operationId: product_specifications_destroy
+      description: Rows that belong to a product. Filter with ``?product=<id>``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product specification.
+        required: true
+      tags:
+      - product-specifications
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/products/:
+    get:
+      operationId: products_list
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductList'
+          description: ''
+    post:
+      operationId: products_create
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/products/{id}/:
+    get:
+      operationId: products_retrieve
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+    put:
+      operationId: products_update
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+    patch:
+      operationId: products_partial_update
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProductDetail'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/products/{id}/archive/:
+    post:
+      operationId: products_archive_create
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/products/{id}/unarchive/:
+    post:
+      operationId: products_unarchive_create
+      description: Products with their variants. Archive instead of deleting.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductDetail'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/products/export/:
+    get:
+      operationId: products_export_retrieve
+      description: Download products as CSV or XLSX, using the same filters as the
+        list.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: query
+        name: file_type
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/products/import/:
+    post:
+      operationId: products_import_create
+      description: |-
+        Create or update products from CSV/XLSX. All or nothing; ``dry_run`` only validates.
+
+        Needs ``products.create`` and ``products.update`` organization-wide. Cost
+        columns need ``products.view_cost``.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category id (includes subcategories)
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: product_type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, Arabic name, SKU, brand or exact barcode
+      tags:
+      - products
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReport'
           description: ''
   /api/v1/roles/:
     get:
@@ -681,6 +3012,725 @@ paths:
               schema:
                 $ref: '#/components/schemas/StockLocation'
           description: ''
+  /api/v1/supplier-products/:
+    get:
+      operationId: supplier_products_list
+      description: Filter with ``?supplier=`` or ``?variant=`` or ``?product=``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - supplier-products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierProductList'
+          description: ''
+    post:
+      operationId: supplier_products_create
+      description: Filter with ``?supplier=`` or ``?variant=`` or ``?product=``.
+      tags:
+      - supplier-products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierProduct'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierProduct'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierProduct'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierProduct'
+          description: ''
+  /api/v1/supplier-products/{id}/:
+    get:
+      operationId: supplier_products_retrieve
+      description: Filter with ``?supplier=`` or ``?variant=`` or ``?product=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier product.
+        required: true
+      tags:
+      - supplier-products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierProduct'
+          description: ''
+    put:
+      operationId: supplier_products_update
+      description: Filter with ``?supplier=`` or ``?variant=`` or ``?product=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier product.
+        required: true
+      tags:
+      - supplier-products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierProduct'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierProduct'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierProduct'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierProduct'
+          description: ''
+    patch:
+      operationId: supplier_products_partial_update
+      description: Filter with ``?supplier=`` or ``?variant=`` or ``?product=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier product.
+        required: true
+      tags:
+      - supplier-products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierProduct'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierProduct'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierProduct'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierProduct'
+          description: ''
+    delete:
+      operationId: supplier_products_destroy
+      description: Filter with ``?supplier=`` or ``?variant=`` or ``?product=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier product.
+        required: true
+      tags:
+      - supplier-products
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/suppliers/:
+    get:
+      operationId: suppliers_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - suppliers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierList'
+          description: ''
+    post:
+      operationId: suppliers_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/suppliers/{id}/:
+    get:
+      operationId: suppliers_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - suppliers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+    put:
+      operationId: suppliers_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+    patch:
+      operationId: suppliers_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplier'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplier'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplier'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/suppliers/{id}/archive/:
+    post:
+      operationId: suppliers_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/suppliers/{id}/unarchive/:
+    post:
+      operationId: suppliers_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Supplier'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/unit-conversions/:
+    get:
+      operationId: unit_conversions_list
+      description: Create and (de)activate conversions. They are never edited or deleted.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - unit-conversions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUnitConversionList'
+          description: ''
+    post:
+      operationId: unit_conversions_create
+      description: Create and (de)activate conversions. They are never edited or deleted.
+      tags:
+      - unit-conversions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitConversion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnitConversion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnitConversion'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitConversion'
+          description: ''
+  /api/v1/unit-conversions/{id}/:
+    get:
+      operationId: unit_conversions_retrieve
+      description: Create and (de)activate conversions. They are never edited or deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit conversion.
+        required: true
+      tags:
+      - unit-conversions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitConversion'
+          description: ''
+    put:
+      operationId: unit_conversions_update
+      description: Create and (de)activate conversions. They are never edited or deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit conversion.
+        required: true
+      tags:
+      - unit-conversions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitConversion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnitConversion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnitConversion'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitConversion'
+          description: ''
+    patch:
+      operationId: unit_conversions_partial_update
+      description: Create and (de)activate conversions. They are never edited or deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit conversion.
+        required: true
+      tags:
+      - unit-conversions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUnitConversion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUnitConversion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUnitConversion'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitConversion'
+          description: ''
+  /api/v1/units/:
+    get:
+      operationId: units_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - units
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
+    post:
+      operationId: units_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
+  /api/v1/units/{id}/:
+    get:
+      operationId: units_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit of measure.
+        required: true
+      tags:
+      - units
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
+    put:
+      operationId: units_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit of measure.
+        required: true
+      tags:
+      - units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
+    patch:
+      operationId: units_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit of measure.
+        required: true
+      tags:
+      - units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUnitOfMeasure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUnitOfMeasure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUnitOfMeasure'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
+  /api/v1/units/{id}/archive/:
+    post:
+      operationId: units_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit of measure.
+        required: true
+      tags:
+      - units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
+  /api/v1/units/{id}/unarchive/:
+    post:
+      operationId: units_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this unit of measure.
+        required: true
+      tags:
+      - units
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnitOfMeasure'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitOfMeasure'
+          description: ''
   /api/v1/users/:
     get:
       operationId: users_list
@@ -900,6 +3950,244 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/variants/:
+    get:
+      operationId: variants_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - variants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVariantList'
+          description: ''
+    post:
+      operationId: variants_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      tags:
+      - variants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Variant'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
+  /api/v1/variants/{id}/:
+    get:
+      operationId: variants_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product variant.
+        required: true
+      tags:
+      - variants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
+    put:
+      operationId: variants_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product variant.
+        required: true
+      tags:
+      - variants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Variant'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
+    patch:
+      operationId: variants_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product variant.
+        required: true
+      tags:
+      - variants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVariant'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVariant'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVariant'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
+  /api/v1/variants/{id}/archive/:
+    post:
+      operationId: variants_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product variant.
+        required: true
+      tags:
+      - variants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Variant'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
+  /api/v1/variants/{id}/unarchive/:
+    post:
+      operationId: variants_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product variant.
+        required: true
+      tags:
+      - variants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Variant'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Variant'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
+  /api/v1/variants/lookup/:
+    get:
+      operationId: variants_lookup_retrieve
+      description: Resolve a scanned barcode (exact) or a SKU (case-insensitive) to
+        one variant.
+      parameters:
+      - in: query
+        name: code
+        schema:
+          type: string
+        description: Barcode or SKU
+        required: true
+      tags:
+      - variants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variant'
+          description: ''
   /api/v1/warehouses/:
     get:
       operationId: warehouses_list
@@ -1094,6 +4382,39 @@ components:
       - metadata
       - occurred_at
       - request_id
+    Barcode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 64
+        unit:
+          type: string
+          format: uuid
+          nullable: true
+        unit_code:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - unit_code
+      - variant
+    BlankEnum:
+      enum:
+      - ''
     Branch:
       type: object
       properties:
@@ -1131,6 +4452,255 @@ components:
       - id
       - name
       - updated_at
+    Brand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        name_ar:
+          type: string
+          maxLength: 150
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_active
+      - name
+      - updated_at
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          maxLength: 150
+        name_ar:
+          type: string
+          maxLength: 150
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 160
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        path:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_active
+      - name
+      - path
+      - updated_at
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        customer_type:
+          $ref: '#/components/schemas/CustomerTypeEnum'
+        group:
+          type: string
+          format: uuid
+          nullable: true
+        group_name:
+          type: string
+          readOnly: true
+        price_type:
+          oneOf:
+          - $ref: '#/components/schemas/PriceTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        effective_price_type:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - effective_price_type
+      - group_name
+      - id
+      - is_active
+      - name
+      - updated_at
+    CustomerGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 150
+        price_type:
+          $ref: '#/components/schemas/PriceTypeEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - name
+      - updated_at
+    CustomerTypeEnum:
+      enum:
+      - retail
+      - wholesale
+      - contractor
+      - construction
+      - corporate
+      type: string
+      description: |-
+        * `retail` - Retail
+        * `wholesale` - Wholesale
+        * `contractor` - Contractor
+        * `construction` - Construction company
+        * `corporate` - Corporate
+    DimensionEnum:
+      enum:
+      - count
+      - length
+      - area
+      - volume
+      - weight
+      type: string
+      description: |-
+        * `count` - Count
+        * `length` - Length
+        * `area` - Area
+        * `volume` - Volume
+        * `weight` - Weight
+    ImportError:
+      type: object
+      properties:
+        row:
+          type: integer
+        column:
+          type: string
+        message:
+          type: string
+      required:
+      - column
+      - message
+      - row
+    ImportReport:
+      type: object
+      properties:
+        dry_run:
+          type: boolean
+        saved:
+          type: boolean
+        rows:
+          type: integer
+        created_products:
+          type: integer
+        created_variants:
+          type: integer
+        updated_variants:
+          type: integer
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportError'
+      required:
+      - created_products
+      - created_variants
+      - dry_run
+      - errors
+      - rows
+      - saved
+      - updated_variants
+    ImportRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+        dry_run:
+          type: boolean
+          default: true
+      required:
+      - file
     Liveness:
       type: object
       properties:
@@ -1172,6 +4742,123 @@ components:
       - organization
       - permissions
       - username
+    Media:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/MediaKindEnum'
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        title:
+          type: string
+          maxLength: 200
+        alt_text:
+          type: string
+          maxLength: 200
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - kind
+      - product
+      - url
+    MediaKindEnum:
+      enum:
+      - image
+      - document
+      type: string
+      description: |-
+        * `image` - Image
+        * `document` - Document
+    NestedVariant:
+      type: object
+      description: A variant created together with its product, plus an optional first
+        barcode.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 60
+        display_name:
+          type: string
+          readOnly: true
+        attributes: {}
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        length_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        width_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        height_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        retail_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        wholesale_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        minimum_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        barcodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Barcode'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        barcode:
+          type: string
+          writeOnly: true
+      required:
+      - barcodes
+      - created_at
+      - display_name
+      - id
+      - is_active
+      - sku
+      - updated_at
     Organization:
       type: object
       properties:
@@ -1229,6 +4916,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedBarcodeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Barcode'
     PaginatedBranchList:
       type: object
       required:
@@ -1252,6 +4962,144 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Branch'
+    PaginatedCustomerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+    PaginatedMediaList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+    PaginatedPriceListLineList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceListLine'
+    PaginatedPriceListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceList'
+    PaginatedProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+    PaginatedSpecificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Specification'
     PaginatedStockLocationList:
       type: object
       required:
@@ -1275,6 +5123,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockLocation'
+    PaginatedSupplierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+    PaginatedSupplierProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierProduct'
+    PaginatedUnitConversionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitConversion'
     PaginatedUserList:
       type: object
       required:
@@ -1298,6 +5215,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PaginatedVariantList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
     PaginatedWarehouseList:
       type: object
       required:
@@ -1352,6 +5292,30 @@ components:
           format: email
       required:
       - email
+    PatchedBarcode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 64
+        unit:
+          type: string
+          format: uuid
+          nullable: true
+        unit_code:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedBranch:
       type: object
       properties:
@@ -1383,6 +5347,174 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedBrand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        name_ar:
+          type: string
+          maxLength: 150
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          maxLength: 150
+        name_ar:
+          type: string
+          maxLength: 150
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 160
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        path:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        customer_type:
+          $ref: '#/components/schemas/CustomerTypeEnum'
+        group:
+          type: string
+          format: uuid
+          nullable: true
+        group_name:
+          type: string
+          readOnly: true
+        price_type:
+          oneOf:
+          - $ref: '#/components/schemas/PriceTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        effective_price_type:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedCustomerGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 150
+        price_type:
+          $ref: '#/components/schemas/PriceTypeEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedMedia:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/MediaKindEnum'
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        title:
+          type: string
+          maxLength: 200
+        alt_text:
+          type: string
+          maxLength: 200
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
     PatchedOrganization:
       type: object
       properties:
@@ -1411,6 +5543,191 @@ components:
           maxLength: 64
         is_active:
           type: boolean
+          readOnly: true
+    PatchedPriceList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        name:
+          type: string
+          maxLength: 150
+        kind:
+          $ref: '#/components/schemas/PriceListKindEnum'
+        currency:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+        branch_name:
+          type: string
+          readOnly: true
+        customer_group:
+          type: string
+          format: uuid
+          nullable: true
+        customer_group_name:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        priority:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        line_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedPriceListLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        price_list:
+          type: string
+          format: uuid
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          format: uuid
+        unit_code:
+          type: string
+          readOnly: true
+        min_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          default: '0.0000'
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedProductDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        description_ar:
+          type: string
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        category_name:
+          type: string
+          readOnly: true
+        brand:
+          type: string
+          format: uuid
+          nullable: true
+        brand_name:
+          type: string
+          readOnly: true
+        product_type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        base_unit:
+          type: string
+          format: uuid
+        base_unit_code:
+          type: string
+          readOnly: true
+        warranty_months:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/NestedVariant'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        category_path:
+          type: string
+          nullable: true
+          readOnly: true
+        conversions:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitConversion'
+          readOnly: true
+        specifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Specification'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
           readOnly: true
     PatchedRole:
       type: object
@@ -1443,6 +5760,32 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedSpecification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        name_ar:
+          type: string
+          maxLength: 100
+        value:
+          type: string
+          maxLength: 255
+        value_ar:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
     PatchedStockLocation:
       type: object
       properties:
@@ -1461,6 +5804,167 @@ components:
           maxLength: 200
         is_active:
           type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedSupplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        currency:
+          type: string
+          maxLength: 3
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedSupplierProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+        supplier_name:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        supplier_sku:
+          type: string
+          maxLength: 60
+        purchase_unit:
+          type: string
+          format: uuid
+          nullable: true
+        purchase_unit_code:
+          type: string
+          readOnly: true
+        purchase_unit_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        last_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        is_preferred:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedUnitConversion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        unit:
+          type: string
+          format: uuid
+        unit_code:
+          type: string
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        base_unit_code:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        can_sell:
+          type: boolean
+        can_purchase:
+          type: boolean
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedUnitOfMeasure:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 60
+        name_ar:
+          type: string
+          maxLength: 60
+        dimension:
+          $ref: '#/components/schemas/DimensionEnum'
+        decimal_places:
+          type: integer
+          maximum: 4
+          minimum: 0
+          default: 0
+        is_active:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -1517,6 +6021,74 @@ components:
         password:
           type: string
           writeOnly: true
+    PatchedVariant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          maxLength: 60
+        display_name:
+          type: string
+          readOnly: true
+        attributes: {}
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        length_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        width_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        height_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        retail_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        wholesale_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        minimum_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        barcodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Barcode'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedWarehouse:
       type: object
       properties:
@@ -1573,6 +6145,463 @@ components:
       description: |-
         * `en` - English
         * `ar` - Arabic
+    PriceList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        name:
+          type: string
+          maxLength: 150
+        kind:
+          $ref: '#/components/schemas/PriceListKindEnum'
+        currency:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+        branch_name:
+          type: string
+          readOnly: true
+        customer_group:
+          type: string
+          format: uuid
+          nullable: true
+        customer_group_name:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        priority:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        line_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - branch_name
+      - code
+      - created_at
+      - currency
+      - customer_group_name
+      - customer_name
+      - id
+      - is_active
+      - kind
+      - line_count
+      - name
+      - updated_at
+    PriceListKindEnum:
+      enum:
+      - retail
+      - wholesale
+      - customer_group
+      - customer
+      - promotion
+      type: string
+      description: |-
+        * `retail` - Retail
+        * `wholesale` - Wholesale
+        * `customer_group` - Customer group
+        * `customer` - Customer
+        * `promotion` - Promotion
+    PriceListLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        price_list:
+          type: string
+          format: uuid
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          format: uuid
+        unit_code:
+          type: string
+          readOnly: true
+        min_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          default: '0.0000'
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - price
+      - price_list
+      - product_name
+      - sku
+      - unit
+      - unit_code
+      - updated_at
+      - variant
+    PriceTypeEnum:
+      enum:
+      - retail
+      - wholesale
+      type: string
+      description: |-
+        * `retail` - Retail
+        * `wholesale` - Wholesale
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        description_ar:
+          type: string
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        category_name:
+          type: string
+          readOnly: true
+        brand:
+          type: string
+          format: uuid
+          nullable: true
+        brand_name:
+          type: string
+          readOnly: true
+        product_type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        base_unit:
+          type: string
+          format: uuid
+        base_unit_code:
+          type: string
+          readOnly: true
+        warranty_months:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/NestedVariant'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base_unit
+      - base_unit_code
+      - brand_name
+      - category_name
+      - created_at
+      - id
+      - is_active
+      - name
+      - updated_at
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        description_ar:
+          type: string
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        category_name:
+          type: string
+          readOnly: true
+        brand:
+          type: string
+          format: uuid
+          nullable: true
+        brand_name:
+          type: string
+          readOnly: true
+        product_type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        base_unit:
+          type: string
+          format: uuid
+        base_unit_code:
+          type: string
+          readOnly: true
+        warranty_months:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/NestedVariant'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        category_path:
+          type: string
+          nullable: true
+          readOnly: true
+        conversions:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitConversion'
+          readOnly: true
+        specifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Specification'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+          readOnly: true
+      required:
+      - base_unit
+      - base_unit_code
+      - brand_name
+      - category_name
+      - category_path
+      - conversions
+      - created_at
+      - id
+      - is_active
+      - media
+      - name
+      - specifications
+      - updated_at
+    ProductTypeEnum:
+      enum:
+      - stocked
+      - non_stocked
+      - service
+      type: string
+      description: |-
+        * `stocked` - Stocked item
+        * `non_stocked` - Non-stocked item
+        * `service` - Service
+    Quote:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        product_name:
+          type: string
+        unit_id:
+          type: string
+          format: uuid
+        unit_code:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        currency:
+          type: string
+        resolved_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        minimum_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        source:
+          type: string
+        price_list_id:
+          type: string
+          format: uuid
+          nullable: true
+        price_list_code:
+          type: string
+          nullable: true
+        price_list_line_id:
+          type: string
+          format: uuid
+          nullable: true
+        quantity_break:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+        overridden:
+          type: boolean
+        price_date:
+          type: string
+          format: date
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+        branch_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - base_quantity
+      - branch_id
+      - currency
+      - customer_id
+      - factor
+      - line_total
+      - minimum_unit_price
+      - overridden
+      - price_date
+      - price_list_code
+      - price_list_id
+      - price_list_line_id
+      - product_name
+      - quantity
+      - quantity_break
+      - resolved_unit_price
+      - sku
+      - source
+      - unit_code
+      - unit_id
+      - unit_price
+      - variant_id
+    QuoteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        unit:
+          type: string
+          format: uuid
+          nullable: true
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        requested_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+      required:
+      - quantity
+      - variant
     Readiness:
       type: object
       properties:
@@ -1683,6 +6712,37 @@ components:
         * `organization` - Whole organization
         * `branch` - Branch
         * `warehouse` - Warehouse
+    Specification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        name_ar:
+          type: string
+          maxLength: 100
+        value:
+          type: string
+          maxLength: 255
+        value_ar:
+          type: string
+          maxLength: 255
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - name
+      - product
+      - value
     StockLocation:
       type: object
       properties:
@@ -1716,6 +6776,202 @@ components:
       - name
       - updated_at
       - warehouse
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 200
+        name_ar:
+          type: string
+          maxLength: 200
+        currency:
+          type: string
+          maxLength: 3
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - is_active
+      - name
+      - updated_at
+    SupplierProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+        supplier_name:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        supplier_sku:
+          type: string
+          maxLength: 60
+        purchase_unit:
+          type: string
+          format: uuid
+          nullable: true
+        purchase_unit_code:
+          type: string
+          readOnly: true
+        purchase_unit_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        last_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        is_preferred:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - purchase_unit_code
+      - purchase_unit_factor
+      - sku
+      - supplier
+      - supplier_name
+      - updated_at
+      - variant
+    UnitConversion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        unit:
+          type: string
+          format: uuid
+        unit_code:
+          type: string
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        base_unit_code:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        can_sell:
+          type: boolean
+        can_purchase:
+          type: boolean
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base_unit_code
+      - created_at
+      - description
+      - factor
+      - id
+      - product
+      - unit
+      - unit_code
+      - updated_at
+    UnitOfMeasure:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 60
+        name_ar:
+          type: string
+          maxLength: 60
+        dimension:
+          $ref: '#/components/schemas/DimensionEnum'
+        decimal_places:
+          type: integer
+          maximum: 4
+          minimum: 0
+          default: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - dimension
+      - id
+      - is_active
+      - name
+      - updated_at
     User:
       type: object
       properties:
@@ -1769,6 +7025,83 @@ components:
       - id
       - last_login
       - username
+    Variant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          maxLength: 60
+        display_name:
+          type: string
+          readOnly: true
+        attributes: {}
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        length_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        width_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        height_cm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        retail_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        wholesale_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        minimum_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        barcodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Barcode'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - barcodes
+      - created_at
+      - display_name
+      - id
+      - is_active
+      - product
+      - sku
+      - updated_at
     Warehouse:
       type: object
       properties:
