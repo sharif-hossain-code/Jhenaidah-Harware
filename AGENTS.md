@@ -34,6 +34,17 @@ The product specification is [`Jhenaidah_Building_Materials_Product_Development_
 - Server-side API calls use `getServerApiBaseUrl()` from `src/lib/config.ts`.
 - Use the brand tokens in `src/app/globals.css` (navy, blue, gold, background, foreground) instead of ad hoc colors.
 
+## Claude Code skills
+
+Project skills live in `.claude/skills/` and load automatically in Claude Code when relevant:
+
+- `ui-ux-design`: ERP, POS and storefront UI, tokens, states, accessibility, RTL.
+- `coding-standards`: backend and frontend layout, money/time rules, migrations, tests.
+- `code-review`: reviewing a diff or PR for integrity, scoping, conventions and tests.
+- `security-review`: access control, payments, webhooks, uploads, secrets and deployment.
+
+Other agents can read the same `SKILL.md` files as checklists.
+
 ## Checks to run before opening a PR
 
 ```bash
