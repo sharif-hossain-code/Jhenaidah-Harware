@@ -1,0 +1,73 @@
+openapi: 3.0.3
+info:
+  title: Jhenaidah Building Materials & Hardware API
+  version: 0.1.0
+  description: API for the Jhenaidah ERP, POS and storefront.
+paths:
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      description: The process is up and able to serve HTTP. Does not touch dependencies.
+      summary: Liveness probe
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+          description: ''
+  /api/v1/health/ready/:
+    get:
+      operationId: health_ready_retrieve
+      description: Database and Redis are reachable. Returns 503 when any dependency
+        fails.
+      summary: Readiness probe
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+          description: ''
+        '503':
+          description: No response body
+components:
+  schemas:
+    Liveness:
+      type: object
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+      required:
+      - service
+      - status
+    Readiness:
+      type: object
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+        checks:
+          type: object
+          additionalProperties: {}
+        time_zone:
+          type: string
+        currency:
+          type: string
+      required:
+      - checks
+      - currency
+      - service
+      - status
+      - time_zone
