@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 1 (identity, organization and access control) awaiting review. Catalogue, stock, POS and storefront are not built yet.
+> **Status:** Phase 2 (product catalogue, units and pricing) awaiting review, on top of Phases 0 and 1. Stock, POS and the storefront are not built yet.
 
 ## Stack
 
@@ -27,7 +27,7 @@ cp .env.example .env        # optional; Compose has working dev defaults
 make up                     # or: docker compose up --build -d
 make ps                     # every service should report (healthy)
 make smoke                  # API readiness + Celery round trip
-DEV_SEED_PASSWORD='pick-a-dev-password' make seed   # sample org, branches, users
+DEV_SEED_PASSWORD='pick-a-dev-password' make seed   # sample org, branches, users, products, prices
 ```
 
 Then sign in at http://localhost:3000/login with one of the sample users (all use your `DEV_SEED_PASSWORD`):
@@ -39,6 +39,8 @@ Then sign in at http://localhost:3000/login with one of the sample users (all us
 | `doha.cashier` | Cashier, Doha Showroom only |
 | `ind.manager` | Branch Manager, Industrial Area (IND) only |
 | `central.store` | Warehouse Supervisor, Central Warehouse (WH-CEN) only |
+
+The seed also creates 8 sample building materials (tiles, cement, rebar, cable, paint, screws, sand, pipe) with pack units, retail, wholesale, contractor and customer price lists, a contractor customer (`C-0001`) and a supplier. Try **Price check** with `CEM-OPC-50`, 600 bags and customer Al Noor.
 
 Password-reset emails are printed to the backend log in development (`make logs`).
 
@@ -77,6 +79,10 @@ API_INTERNAL_URL=http://localhost:8000 npm run dev
 ## Access control in one paragraph
 
 Users get **roles** (sets of permission keys such as `branches.manage`) through **role assignments**, each scoped to the whole organization, one branch (including its warehouses) or one warehouse. The backend checks every request against these assignments, and lists only rows in the caller's scope. Hiding a screen is never the protection. The full model is in ADR-0004.
+
+## Catalogue and pricing in one paragraph
+
+A product has one or more variants, each with its own SKU, barcodes and reference prices per **base unit**. Pack units such as boxes or rolls are fixed **conversions** (`1 box = 1.44 m2`) that are deactivated and replaced, never edited. Every price comes from one backend service, `resolve_price`, which checks customer, customer-group, retail or wholesale, branch and promotion price lists, with quantity breaks and validity dates, then any manual price the user is allowed to give. See ADR-0006.
 
 ## Checks
 

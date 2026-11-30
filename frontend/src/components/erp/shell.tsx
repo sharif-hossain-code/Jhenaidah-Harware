@@ -14,6 +14,12 @@ type NavItem = { href: string; label: string; visible: (me: Me) => boolean };
 
 const NAV: NavItem[] = [
   { href: "/erp", label: "Overview", visible: () => true },
+  { href: "/erp/products", label: "Products", visible: (me) => canAnywhere(me, "products.view") },
+  { href: "/erp/catalog", label: "Catalogue setup", visible: (me) => canAnywhere(me, "products.view") },
+  { href: "/erp/price-lists", label: "Price lists", visible: (me) => canAnywhere(me, "pricing.view") },
+  { href: "/erp/price-check", label: "Price check", visible: (me) => canAnywhere(me, "products.view") },
+  { href: "/erp/customers", label: "Customers", visible: (me) => canAnywhere(me, "customers.view") },
+  { href: "/erp/suppliers", label: "Suppliers", visible: (me) => canAnywhere(me, "suppliers.view") },
   { href: "/erp/branches", label: "Branches", visible: (me) => canAnywhere(me, "branches.view") },
   { href: "/erp/warehouses", label: "Warehouses", visible: (me) => canAnywhere(me, "warehouses.view") },
   { href: "/erp/users", label: "Users", visible: (me) => canOrganizationWide(me, "users.view") },

@@ -89,3 +89,21 @@ def test_seed_dev_data_refuses_without_debug(settings) -> None:
     settings.DEBUG = False
     with pytest.raises(CommandError):
         call_command("seed_dev_data", password="whatever-123")
+
+
+def test_seed_dev_data_is_repeatable_and_prices_resolve(settings, db) -> None:
+    from decimal import Decimal
+
+    from apps.catalog.models import ProductVariant
+    from apps.customers.models import Customer
+    from apps.pricing.services import resolve_price
+
+    settings.DEBUG = True
+    call_command("seed_dev_data", password="whatever-123", verbosity=0)
+    call_command("seed_dev_data", password="whatever-123", verbosity=0)
+    assert ProductVariant.objects.count() == 8
+    cement = ProductVariant.objects.get(sku="CEM-OPC-50")
+    al_noor = Customer.objects.get(code="C-0001")
+    assert resolve_price(cement, quantity=Decimal("600"), customer=al_noor).unit_price == Decimal(
+        "15.90"
+    )

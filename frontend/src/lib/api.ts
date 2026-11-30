@@ -75,13 +75,15 @@ export async function api<T>(
     await ensureCsrfCookie();
     headers["X-CSRFToken"] = readCookie("csrftoken") ?? "";
   }
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
+  // For FormData the browser sets the multipart boundary itself.
+  if (options.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
   const response = await fetch(url, {
     method,
     headers,
     credentials: "same-origin",
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: isForm ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
   if (response.status === 204 || response.status === 202) return undefined as T;
   const data: unknown = await response.json().catch(() => null);

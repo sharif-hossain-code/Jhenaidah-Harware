@@ -19,6 +19,19 @@ describe("api", () => {
     expect(init.body).toBe('{"code":"A"}');
   });
 
+  it("sends FormData as multipart without a JSON content type", async () => {
+    document.cookie = "csrftoken=abc123";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const form = new FormData();
+    form.append("dry_run", "true");
+    await api("/products/import/", { method: "POST", body: form });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe(form);
+    expect(init.headers["Content-Type"]).toBeUndefined();
+    expect(init.headers["X-CSRFToken"]).toBe("abc123");
+  });
+
   it("turns the backend error format into an ApiError", async () => {
     const body = {
       error: { code: "invalid", message: "Request validation failed.", details: { code: ["Taken."] } },

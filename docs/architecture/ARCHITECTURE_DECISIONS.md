@@ -89,3 +89,27 @@ Each record has context, decision, alternatives, consequences and date. Change a
 **Decision.** Keep them in one app, `apps.organizations`. Users stay in `apps.accounts`, RBAC in `apps.access` and the audit log in `apps.audit`.
 
 **Consequences.** Fewer cross-app imports and migrations. If warehouse logic grows (for example warehouse-specific settings in Phase 3), it can move to its own app with a migration that only changes the state.
+
+---
+
+## ADR-0006: Catalogue, unit conversions and the pricing engine
+
+- **Date:** 30 November 2026
+- **Status:** Proposed (part of Phase 2 review)
+
+**Context.** Section 7 requires variants with unique SKUs, explicit unit conversions that never change historical quantities, and one backend pricing engine covering retail, wholesale, group, customer, branch, quantity-break, promotional and manually overridden prices. Finalized documents must keep their own price snapshot.
+
+**Decision.**
+
+- *Product and variant.* A product is what the customer recognises; a variant is the sellable, stockable item with its own SKU. Products without options have one variant. Stock, barcodes and prices always refer to a variant. Catalogue records are organization-level: reading needs `products.view` in any scope, writing needs an organization-wide grant (`products.create`, `products.update`, `products.archive`, `catalog.manage`).
+- *Costs.* Purchase price and standard cost are returned only to users with `products.view_cost`, and cannot be written without it (also in imports).
+- *Units.* Each product has one base unit, the unit stock will be counted in. A `UnitConversion` states `1 <unit> = factor × base unit` (factor stored with 6 decimal places). Conversions are never edited or deleted: to change a pack size, deactivate the old conversion and add a new one. Quantities are `Decimal` with 4 places; each unit sets how many decimal places a user may enter (0 for boxes and pieces). `apps.catalog.services` converts and reports whether rounding to 4 places changed the value, so Phase 3 can refuse inexact stock movements. Documents will store the factor they used.
+- *Barcode policy.* A barcode is unique within the organization and may name a pack unit, so one scan resolves to exactly one item and unit.
+- *Pricing.* `apps.pricing.services.resolve_price` is the only source of prices. Order: a list for the customer, then for the customer's group, then a list of the customer's price type (retail or wholesale; retail for walk-ins), then the variant's reference price; wholesale customers then fall back to retail. Within a step, a branch list beats an organization-wide list, then higher priority, then lower code, so results are deterministic. Lines in the requested unit win over base-unit lines multiplied by the factor; the highest `min_quantity` not above the quantity applies. Validity dates are business-calendar dates (Asia/Qatar), inclusive. Afterwards the cheapest applicable promotion applies if it is lower.
+- *Overrides.* A manual price different from the resolved price needs `sales.discount` in the branch; below the variant's minimum price (converted to the sale unit) it also needs `pricing.override_minimum`. Refused overrides answer 403 and write a `pricing.override_rejected` audit event with the resolved, requested and minimum prices.
+- *Snapshots.* `resolve_price` returns an immutable `PriceQuote`; `as_snapshot()` gives a JSON-ready copy with every value as a string (price, factor, quantities, list and line ids, currency, date). Sales and quotation lines (Phases 4 and 8) will store this snapshot, so later price or pack-size changes never alter them.
+- *Import/export.* CSV and XLSX use one row per SKU. Imports validate every row and save nothing unless all rows are valid; `dry_run` reports without saving. Exports use the list filters and neutralise spreadsheet formulas.
+
+**Alternatives.** Global unit-to-unit conversions (rejected: a box holds 1.44 m² of one tile and 1.08 m² of another). Versioned conversion rows with effective dates (deferred: deactivate-and-replace plus stored factors gives the same guarantee with less machinery). Price rules engine with arbitrary conditions (rejected for now: the ordered list kinds cover section 7.3 and stay explainable to staff).
+
+**Consequences.** Every module that charges money calls `resolve_price` and stores its snapshot. Changing a product's base unit is blocked once conversions or prices exist; Phase 3 will also block it once stock exists. Tax is not modelled yet (Qatar has no VAT today); the snapshot gains a tax field when needed.

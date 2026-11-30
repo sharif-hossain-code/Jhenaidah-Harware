@@ -1,4 +1,5 @@
-"""Create a sample organization, branches, warehouses and users for local development.
+"""Create a sample organization, branches, warehouses, users, products, customers and
+prices for local development.
 
 Refuses to run unless DEBUG is on. Passwords come from --password (or
 DEV_SEED_PASSWORD) so none are hard-coded.
@@ -15,6 +16,7 @@ from django.db import transaction
 
 from apps.access.models import Role, RoleAssignment, ScopeType
 from apps.accounts.models import User
+from apps.catalog.sample_data import seed_sample_catalog
 from apps.organizations.models import Branch, Organization, StockLocation, Warehouse
 
 from .seed_access import ensure_default_roles, sync_permissions
@@ -96,6 +98,7 @@ class Command(BaseCommand):
                 branch=branches.get(target or "") if scope == ScopeType.BRANCH else None,
                 warehouse=warehouses.get(target or "") if scope == ScopeType.WAREHOUSE else None,
             )
+        seed_sample_catalog(org, branches)
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
         ))  # fmt: skip

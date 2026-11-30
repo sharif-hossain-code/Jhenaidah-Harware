@@ -11,7 +11,7 @@ export default function OverviewPage() {
     <>
       <PageHeader
         title={`Welcome, ${me.first_name || me.username}`}
-        description="Business modules (catalogue, stock, POS) arrive in the next phases."
+        description="Catalogue and pricing are available. Stock, POS and the online store arrive in the next phases."
       />
       <Card title="Your access">
         {organization.length + branches.length + warehouses.length === 0 ? (
