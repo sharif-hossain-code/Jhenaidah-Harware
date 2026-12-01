@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canAnywhere, canOrganizationWide, formatDateTime } from "./permissions";
+import { canAnywhere, canInWarehouse, canOrganizationWide, formatDateTime } from "./permissions";
 import type { Me } from "./types";
 
 const me: Me = {
@@ -29,6 +29,23 @@ describe("permission hints", () => {
   it("distinguishes organization-wide grants", () => {
     expect(canOrganizationWide(me, "organization.view")).toBe(true);
     expect(canOrganizationWide(me, "branches.view")).toBe(false);
+  });
+});
+
+describe("canInWarehouse", () => {
+  const branchUser: Me = {
+    ...me,
+    permissions: {
+      organization: [],
+      branches: [{ id: "b", code: "DOH", name: "Doha", permissions: ["inventory.transfer"] }],
+      warehouses: [{ id: "w2", code: "CEN", name: "Central", permissions: ["inventory.receive"] }],
+    },
+  };
+  it("follows warehouse and branch grants", () => {
+    expect(canInWarehouse(branchUser, "inventory.transfer", { id: "w1", branch: "b" })).toBe(true);
+    expect(canInWarehouse(branchUser, "inventory.transfer", { id: "w2", branch: null })).toBe(false);
+    expect(canInWarehouse(branchUser, "inventory.receive", { id: "w2", branch: null })).toBe(true);
+    expect(canInWarehouse(branchUser, "inventory.receive", undefined)).toBe(false);
   });
 });
 

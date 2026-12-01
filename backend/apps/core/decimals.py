@@ -25,6 +25,11 @@ def PriceField(**kwargs: object) -> models.DecimalField:  # noqa: N802
     return models.DecimalField(max_digits=16, decimal_places=4, **kwargs)  # type: ignore[arg-type]
 
 
+def AmountField(**kwargs: object) -> models.DecimalField:  # noqa: N802
+    """Money that changes hands (totals, payments, cash counts): 2 decimal places."""
+    return models.DecimalField(max_digits=14, decimal_places=2, **kwargs)  # type: ignore[arg-type]
+
+
 def FactorField(**kwargs: object) -> models.DecimalField:  # noqa: N802
     return models.DecimalField(max_digits=18, decimal_places=6, **kwargs)  # type: ignore[arg-type]
 

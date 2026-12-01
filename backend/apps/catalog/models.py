@@ -104,6 +104,12 @@ class ProductType(models.TextChoices):
     SERVICE = "service", "Service"
 
 
+class Tracking(models.TextChoices):
+    NONE = "none", "Not tracked"
+    LOT = "lot", "By lot or batch"
+    SERIAL = "serial", "By serial number"
+
+
 class Product(UUIDModel):
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="+")
     name = models.CharField(max_length=200)
@@ -122,6 +128,8 @@ class Product(UUIDModel):
     # The unit stock is counted in. Fixed once the product has stock or sales.
     base_unit = models.ForeignKey(UnitOfMeasure, on_delete=models.PROTECT, related_name="+")
     warranty_months = models.PositiveSmallIntegerField(default=0)
+    # Lot/serial tracking; fixed once the product has stock movements.
+    tracking = models.CharField(max_length=6, choices=Tracking.choices, default=Tracking.NONE)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -270,6 +278,7 @@ __all__ = [
     "ProductType",
     "ProductVariant",
     "QuantityField",
+    "Tracking",
     "UnitConversion",
     "UnitDimension",
     "UnitOfMeasure",

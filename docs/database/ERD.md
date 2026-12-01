@@ -1,6 +1,6 @@
 # Entity relationship diagram (implemented models)
 
-Only models that exist in code are shown. Updated for Phase 2.
+Only models that exist in code are shown. Updated for Phase 3.
 
 ## Organization and access (Phase 1)
 
@@ -83,3 +83,112 @@ erDiagram
 ```
 
 Catalogue records are archived, not deleted. Barcodes, specifications, media, supplier references and price list lines can be deleted (each deletion is audited). Unit conversions are never edited or deleted, only deactivated.
+
+## Inventory (Phase 3)
+
+```mermaid
+erDiagram
+    Warehouse ||--o{ StockLocation : contains
+    ProductVariant ||--o{ Lot : "tracked by"
+    ProductVariant ||--o{ SerialNumber : "tracked by"
+    StockLocation |o--o{ SerialNumber : "currently at"
+    StockLocation ||--o{ StockBalance : holds
+    ProductVariant ||--o{ StockBalance : "stocked as"
+    Lot |o--o{ StockBalance : "of lot"
+    StockLocation ||--o{ StockMovement : "posted at"
+    ProductVariant ||--o{ StockMovement : moves
+    Lot |o--o{ StockMovement : "of lot"
+    StockMovement |o--o| StockMovement : "reversal of"
+    ProductVariant ||--o| VariantCost : "average cost"
+    StockLocation ||--o{ StockReservation : reserves
+    Warehouse ||--o{ ReorderRule : "minimum for"
+    Warehouse ||--o{ StockTransfer : "from / to"
+    StockTransfer ||--|{ StockTransferLine : lines
+    Warehouse ||--o{ StockAdjustment : adjusts
+    StockAdjustment ||--|{ StockAdjustmentLine : lines
+    Warehouse ||--o{ Stocktake : counts
+    Stocktake ||--o{ StocktakeLine : lines
+    Organization ||--o{ DocumentSequence : numbers
+
+    StockMovement { bigint id PK "posting order"; uuid warehouse_id FK; uuid location_id FK; uuid variant_id FK; uuid lot_id FK; string movement_type; string bucket; decimal quantity "signed, base unit"; decimal unit_cost; decimal value; string document_type; string document_number; bigint reversal_of_id FK; datetime posted_at }
+    StockBalance { bigint id PK; uuid location_id FK; uuid variant_id FK; uuid lot_id FK; decimal on_hand; decimal reserved; decimal quarantine; decimal damaged }
+    VariantCost { uuid variant_id PK; decimal quantity; decimal value }
+    Lot { uuid id PK; uuid variant_id FK; string lot_number; date expiry_date }
+    SerialNumber { uuid id PK; uuid variant_id FK; string serial; string status; uuid location_id FK }
+    StockReservation { uuid id PK; uuid location_id FK; uuid variant_id FK; decimal quantity; string status; string reference }
+    ReorderRule { uuid id PK; uuid warehouse_id FK; uuid variant_id FK; decimal min_quantity; decimal reorder_quantity }
+    StockTransfer { uuid id PK; string number; uuid from_warehouse_id FK; uuid to_warehouse_id FK; string status }
+    StockTransferLine { uuid id PK; uuid variant_id FK; uuid from_location_id FK; decimal quantity; decimal dispatched_quantity; decimal received_quantity; decimal unit_cost }
+    StockAdjustment { uuid id PK; string number; uuid warehouse_id FK; string reason; string status }
+    Stocktake { uuid id PK; string number; uuid warehouse_id FK; uuid location_id FK; string status }
+    StocktakeLine { uuid id PK; uuid location_id FK; uuid variant_id FK; decimal expected_quantity; decimal counted_quantity }
+    DocumentSequence { uuid id PK; uuid organization_id FK; string prefix; int last_number }
+```
+
+## Suppliers and purchasing (Phase 3)
+
+```mermaid
+erDiagram
+    Supplier ||--o{ SupplierContact : has
+    Supplier ||--o{ PurchaseOrder : receives
+    Warehouse ||--o{ PurchaseRequest : "requested for"
+    PurchaseRequest ||--|{ PurchaseRequestLine : lines
+    PurchaseRequest }o--o| PurchaseOrder : "converted to"
+    Warehouse ||--o{ PurchaseOrder : "deliver to"
+    PurchaseOrder ||--|{ PurchaseOrderLine : lines
+    UnitOfMeasure ||--o{ PurchaseOrderLine : "order unit"
+    PurchaseOrder ||--o{ GoodsReceipt : "received by"
+    GoodsReceipt ||--|{ GoodsReceiptLine : lines
+    PurchaseOrderLine ||--o{ GoodsReceiptLine : receives
+    PurchaseOrder ||--o{ SupplierInvoice : "billed by"
+    SupplierInvoice ||--|{ SupplierInvoiceLine : lines
+    PurchaseOrderLine ||--o{ SupplierInvoiceLine : bills
+    Supplier ||--o{ SupplierReturn : "returned to"
+    SupplierReturn ||--|{ SupplierReturnLine : lines
+    Organization ||--o| PurchasingPolicy : "limits"
+
+    PurchasingPolicy { uuid organization_id PK; decimal approval_threshold; decimal price_tolerance_percent }
+    PurchaseRequest { uuid id PK; string number; uuid warehouse_id FK; string status; uuid purchase_order_id FK }
+    PurchaseOrder { uuid id PK; string number; uuid supplier_id FK; uuid warehouse_id FK; string status; string currency; decimal exchange_rate }
+    PurchaseOrderLine { uuid id PK; uuid variant_id FK; uuid unit_id FK; decimal factor; decimal quantity; decimal unit_price; decimal discount_percent; decimal received_quantity; decimal rejected_quantity }
+    GoodsReceipt { uuid id PK; string number; uuid purchase_order_id FK; uuid location_id FK; decimal freight }
+    GoodsReceiptLine { uuid id PK; uuid order_line_id FK; decimal quantity; decimal rejected_quantity; string rejection_reason; decimal base_quantity; decimal landed_unit_cost; decimal value }
+    SupplierInvoice { uuid id PK; string number; uuid supplier_id FK; uuid purchase_order_id FK; string supplier_invoice_number; string status }
+    SupplierInvoiceLine { uuid id PK; uuid order_line_id FK; decimal quantity; decimal unit_price }
+    SupplierReturn { uuid id PK; string number; uuid supplier_id FK; uuid warehouse_id FK; uuid purchase_order_id FK }
+    SupplierReturnLine { uuid id PK; uuid variant_id FK; uuid location_id FK; decimal quantity; decimal value }
+    SupplierContact { uuid id PK; uuid supplier_id FK; string name; string role; string email; string phone; bool is_primary }
+```
+
+## Point of sale and sales (Phase 4)
+
+```mermaid
+erDiagram
+    Branch ||--o{ Register : has
+    Warehouse ||--o{ Register : "sells from"
+    Register ||--o{ RegisterSession : "opened as"
+    RegisterSession ||--o{ CashMovement : "paid in / out"
+    RegisterSession |o--o{ Sale : "sold on"
+    Customer |o--o{ Sale : buys
+    Sale ||--|{ SaleLine : lines
+    Sale ||--o{ SalePayment : "paid by"
+    ProductVariant ||--o{ SaleLine : sells
+    UnitOfMeasure ||--o{ SaleLine : "sale unit"
+    Sale ||--o{ SaleReturn : "returned by"
+    RegisterSession |o--o{ SaleReturn : "refunded on"
+    SaleReturn ||--|{ SaleReturnLine : lines
+    SaleLine ||--o{ SaleReturnLine : returns
+
+    Register { uuid id PK; uuid branch_id FK; uuid warehouse_id FK; string code; string name; bool is_active }
+    RegisterSession { uuid id PK; string number; uuid register_id FK; string status; uuid opened_by_id FK; decimal opening_float; decimal expected_cash; decimal counted_cash; decimal difference }
+    CashMovement { uuid id PK; uuid session_id FK; string kind; decimal amount; string reason; uuid approved_by_id FK }
+    Sale { uuid id PK; string number; string status; uuid session_id FK; uuid customer_id FK; string price_type; decimal subtotal; decimal discount_total; decimal total; decimal paid_total; decimal change_given; decimal refunded_total; string idempotency_key; uuid discount_approved_by_id FK }
+    SaleLine { uuid id PK; uuid variant_id FK; uuid unit_id FK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total; json price_snapshot; json allocations; decimal cost_value; decimal returned_quantity; decimal refunded_amount }
+    SalePayment { uuid id PK; string method; decimal amount; decimal tendered; decimal change; string reference }
+    SaleReturn { uuid id PK; string number; uuid sale_id FK; string refund_method; decimal refund_total; string idempotency_key; uuid approved_by_id FK }
+    SaleReturnLine { uuid id PK; uuid sale_line_id FK; decimal quantity; decimal amount; json allocations; string disposition }
+```
+
+A sale's stock issue is ordinary `SALES_ISSUE` stock movements whose document is the sale. Returns post `CUSTOMER_RETURN` movements into quarantine, and inspection posts `RELEASE` or `DAMAGE`.
+
+Stock movements cannot be updated or deleted (database trigger). Documents are never deleted: they are cancelled, rejected or closed. Document lines cascade only with their own document, which is itself protected.

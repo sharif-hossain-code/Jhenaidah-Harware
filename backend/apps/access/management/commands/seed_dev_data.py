@@ -1,5 +1,5 @@
-"""Create a sample organization, branches, warehouses, users, products, customers and
-prices for local development.
+"""Create a sample organization, branches, warehouses, users, products, customers,
+prices, opening stock and an open purchase order for local development.
 
 Refuses to run unless DEBUG is on. Passwords come from --password (or
 DEV_SEED_PASSWORD) so none are hard-coded.
@@ -17,7 +17,9 @@ from django.db import transaction
 from apps.access.models import Role, RoleAssignment, ScopeType
 from apps.accounts.models import User
 from apps.catalog.sample_data import seed_sample_catalog
+from apps.inventory.sample_data import seed_sample_stock
 from apps.organizations.models import Branch, Organization, StockLocation, Warehouse
+from apps.pos.models import Register
 
 from .seed_access import ensure_default_roles, sync_permissions
 
@@ -30,6 +32,11 @@ WAREHOUSES = [
     ("WH-IND", "Industrial Area Yard", "IND"),
     ("WH-CEN", "Central Warehouse", None),
 ]
+REGISTERS = [
+    ("DOH-1", "Doha till 1", "DOH", "WH-DOH"),
+    ("DOH-2", "Doha till 2", "DOH", "WH-DOH"),
+    ("IND-1", "Industrial till 1", "IND", "WH-IND"),
+]
 USERS = [
     # username, first name, role, scope, branch/warehouse code
     ("owner", "Business Owner", "Business Owner", ScopeType.ORGANIZATION, None),
@@ -37,6 +44,8 @@ USERS = [
     ("doha.cashier", "Doha Cashier", "Cashier", ScopeType.BRANCH, "DOH"),
     ("ind.manager", "Industrial Manager", "Branch Manager", ScopeType.BRANCH, "IND"),
     ("central.store", "Central Storekeeper", "Warehouse Supervisor", ScopeType.WAREHOUSE, "WH-CEN"),
+    ("stock.manager", "Stock Manager", "Inventory Manager", ScopeType.ORGANIZATION, None),
+    ("buyer", "Procurement Officer", "Procurement Officer", ScopeType.ORGANIZATION, None),
 ]
 
 
@@ -99,6 +108,13 @@ class Command(BaseCommand):
                 warehouse=warehouses.get(target or "") if scope == ScopeType.WAREHOUSE else None,
             )
         seed_sample_catalog(org, branches)
+        seed_sample_stock(org, warehouses, User.objects.get(username="owner"))
+        for code, name, branch, warehouse in REGISTERS:
+            Register.objects.get_or_create(
+                organization=org, code=code,
+                defaults={"name": name, "branch": branches[branch],
+                          "warehouse": warehouses[warehouse]},
+            )  # fmt: skip
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
         ))  # fmt: skip

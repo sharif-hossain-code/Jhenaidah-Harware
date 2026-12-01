@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 2 (product catalogue, units and pricing) awaiting review, on top of Phases 0 and 1. Stock, POS and the storefront are not built yet.
+> **Status:** Phase 4 (sales and the physical POS) awaiting review, on top of Phases 0 to 3. The online storefront, delivery and accounting are not built yet.
 
 ## Stack
 
@@ -39,8 +39,14 @@ Then sign in at http://localhost:3000/login with one of the sample users (all us
 | `doha.cashier` | Cashier, Doha Showroom only |
 | `ind.manager` | Branch Manager, Industrial Area (IND) only |
 | `central.store` | Warehouse Supervisor, Central Warehouse (WH-CEN) only |
+| `stock.manager` | Inventory Manager, whole organization (approves adjustments) |
+| `buyer` | Procurement Officer, whole organization (orders, does not receive) |
 
 The seed also creates 8 sample building materials (tiles, cement, rebar, cable, paint, screws, sand, pipe) with pack units, retail, wholesale, contractor and customer price lists, a contractor customer (`C-0001`) and a supplier. Try **Price check** with `CEM-OPC-50`, 600 bags and customer Al Noor.
+
+It also posts opening stock into each warehouse with minimum levels, so **Stock** shows some items as low. To walk through the Phase 3 gate: sign in as `buyer`, create a purchase order for cement to WH-CEN, then sign in as `central.store`, open the order and record a receipt; the stock and movements pages show the new quantity.
+
+The seed adds three tills: `DOH-1` and `DOH-2` in Doha and `IND-1` in the Industrial Area. To try the till, sign in as `doha.cashier`, open **Point of sale** (`/pos`), pick `DOH-1` and count a float. Scan or type `6281000000011` (cement) or `SCR-4X40`, press **Pay**, take cash and print the receipt. A discount or refund asks for a manager: `doha.manager` types their own password at the till. **Close register** asks for the counted cash and then shows the expected amount and the difference. Managers see sales, customer returns and register sessions in the ERP.
 
 Password-reset emails are printed to the backend log in development (`make logs`).
 
@@ -84,13 +90,21 @@ Users get **roles** (sets of permission keys such as `branches.manage`) through 
 
 A product has one or more variants, each with its own SKU, barcodes and reference prices per **base unit**. Pack units such as boxes or rolls are fixed **conversions** (`1 box = 1.44 m2`) that are deactivated and replaced, never edited. Every price comes from one backend service, `resolve_price`, which checks customer, customer-group, retail or wholesale, branch and promotion price lists, with quantity breaks and validity dates, then any manual price the user is allowed to give. See ADR-0006.
 
+## Inventory and purchasing in one paragraph
+
+Every stock change is a row in an append-only **movement ledger**; the database refuses edits and deletes, and mistakes are fixed with a reversing movement. Balances per location, item and lot are kept in step inside the same transaction, with row locks so two sales can never take the same unit, and database checks make negative stock impossible. Stock is valued at weighted average cost. Transfers, adjustments, stocktakes, purchase orders, goods receipts, supplier invoices and returns all post through one service, and approvals need a second person. `docker compose exec backend python manage.py check_stock_ledger` recomputes balances and average costs from the ledger and reports any difference; it changes nothing. See ADR-0007.
+
+## Sales and POS in one paragraph
+
+A cashier opens a **register session** with a counted float, and only they sell on it. The till sends items and quantities, never prices: the server prices every line, checks the total the cashier saw, takes cash, card or bank transfer payments that must add up exactly, issues stock in the same transaction and numbers the invoice per branch (`INV-DOH-000001`). Each checkout and refund carries an idempotency key, so a retried request returns the first sale instead of making a second one. Discounts, voids of suspended sales, refunds and cash paid in or out need the permission, or a manager typing their password at the till for a one-time approval. Returns go into quarantine at the cost they left with, until someone puts them back to stock or marks them damaged. Barcode scanners work as keyboards; receipts print from the browser on 80 mm paper. See ADR-0008.
+
 ## Checks
 
 `make check` runs what CI runs:
 
 - Backend: `ruff check`, `ruff format --check`, `mypy`, `pytest` (against real PostgreSQL and Redis)
 - Frontend: `eslint`, `tsc --noEmit`, `vitest`
-- Browser tests (Playwright) run against the live stack: `DEV_SEED_PASSWORD=... make e2e` after `make seed`. They are not in CI yet.
+- Browser tests (Playwright) run against the live stack: `DEV_SEED_PASSWORD=... make e2e` after `make seed`. They are not in CI yet. They create documents each run, so reseeding is not needed between runs.
 - CI additionally verifies migrations are up to date, that `docs/api/openapi.yaml` matches the code (`make schema` regenerates it) and that the frontend builds.
 
 ## Repository layout

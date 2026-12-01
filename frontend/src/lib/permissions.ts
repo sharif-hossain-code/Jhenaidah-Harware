@@ -14,6 +14,28 @@ export function canAnywhere(me: Me | undefined, code: string): boolean {
   );
 }
 
+/** UI hint: may the user use `code` in this warehouse (directly, via its branch, or organization-wide)? */
+export function canInWarehouse(
+  me: Me | undefined,
+  code: string,
+  warehouse: { id: string; branch: string | null } | undefined,
+): boolean {
+  if (!me || !warehouse) return false;
+  const { organization, branches, warehouses } = me.permissions;
+  return (
+    organization.includes(code) ||
+    warehouses.some((w) => w.id === warehouse.id && w.permissions.includes(code)) ||
+    branches.some((b) => b.id === warehouse.branch && b.permissions.includes(code))
+  );
+}
+
+/** UI hint: may the user use `code` in this branch (or organization-wide)? */
+export function canInBranch(me: Me | undefined, code: string, branchId: string | undefined): boolean {
+  if (!me || !branchId) return false;
+  const { organization, branches } = me.permissions;
+  return organization.includes(code) || branches.some((b) => b.id === branchId && b.permissions.includes(code));
+}
+
 export function canOrganizationWide(me: Me | undefined, code: string): boolean {
   return Boolean(me?.permissions.organization.includes(code));
 }

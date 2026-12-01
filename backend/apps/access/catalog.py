@@ -35,15 +35,22 @@ PERMISSIONS: dict[str, str] = {
     "suppliers.view": "View suppliers",
     "suppliers.manage": "Create and change suppliers and supplier product references",
     # Inventory (Phase 3)
-    "inventory.view": "View stock",
-    "inventory.receive": "Receive stock",
-    "inventory.adjust": "Adjust stock",
-    "inventory.transfer": "Transfer stock",
+    "inventory.view": "View stock, movements and stock documents",
+    "inventory.receive": "Receive transferred stock",
+    "inventory.adjust": "Raise stock adjustments",
+    "inventory.transfer": "Create, dispatch and cancel stock transfers",
+    "inventory.approve": "Approve transfers and adjustments, post stocktakes, reverse movements",
+    "inventory.reserve": "Reserve and release stock",
+    "inventory.stocktake": "Start and count stocktakes",
     # Purchasing (Phase 3)
+    "purchasing.view": "View purchase requests, orders, receipts, invoices and returns",
     "purchasing.create": "Create purchase requests and orders",
-    "purchasing.approve": "Approve purchase orders",
-    "purchasing.receive": "Receive against purchase orders",
+    "purchasing.approve": "Approve purchase requests, orders and invoice differences",
+    "purchasing.receive": "Receive goods against purchase orders",
+    "purchasing.invoice": "Record supplier invoices",
+    "purchasing.return": "Return goods to suppliers",
     # Sales (Phase 4)
+    "sales.view": "View sales, receipts and returns",
     "sales.create": "Create sales",
     "sales.discount": "Give discounts",
     "sales.cancel": "Cancel sales",
@@ -52,6 +59,7 @@ PERMISSIONS: dict[str, str] = {
     "pos.open_register": "Open a register",
     "pos.close_register": "Close a register",
     "pos.cash_adjustment": "Record cash in/out",
+    "pos.manage": "Create and change registers",
     # Accounting (Phase 7)
     "accounting.view": "View accounting",
     "accounting.post_journal": "Post journal entries",
@@ -86,7 +94,8 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         "Branch sales, staff, stock and branch reports",
         VIEW_STRUCTURE
         + ["products.view", "pricing.view", "customers.view", "inventory.view"]
-        + ["inventory.transfer"]
+        + ["inventory.transfer", "inventory.receive", "inventory.reserve", "inventory.approve"]
+        + ["purchasing.view", "suppliers.view"]
         + _module("sales")
         + _module("pos")
         + ["reports.view"],
@@ -95,36 +104,41 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         "Stock visibility, adjustments, transfers and stocktakes",
         VIEW_STRUCTURE
         + ["warehouses.manage", "products.view", "products.view_cost", "suppliers.view"]
+        + ["purchasing.view", "reports.view", "reports.export"]
         + _module("inventory"),
     ),
     "Warehouse Supervisor": (
         "Receiving, picking, dispatch and stock movement",
         VIEW_STRUCTURE
         + ["products.view", "inventory.view", "inventory.receive", "inventory.transfer"]
-        + ["purchasing.receive"],
+        + ["inventory.adjust", "inventory.stocktake", "inventory.reserve"]
+        + ["purchasing.view", "purchasing.receive", "suppliers.view"],
     ),
     "Procurement Officer": (
         "Suppliers, purchase requests and purchase orders",
         VIEW_STRUCTURE
-        + ["products.view", "products.view_cost", "inventory.view", "purchasing.create"]
+        + ["products.view", "products.view_cost", "inventory.view", "purchasing.view"]
+        + ["purchasing.create", "purchasing.return"]
         + _module("suppliers"),
     ),
     "Accountant": (
         "Journals, payments, receivables, payables and reports",
         VIEW_STRUCTURE
         + ["products.view", "products.view_cost", "pricing.view", "customers.view"]
-        + ["suppliers.view"]
+        + ["suppliers.view", "inventory.view", "purchasing.view", "purchasing.invoice"]
+        + ["sales.view"]
         + _module("accounting")
         + _module("reports"),
     ),
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
-        ["products.view", "customers.view", "inventory.view", "sales.create"]
+        ["products.view", "customers.view", "inventory.view", "sales.view", "sales.create"]
         + ["pos.open_register", "pos.close_register"],
     ),
     "Salesperson": (
         "Quotations, customer accounts and sales",
-        ["products.view", "pricing.view", "inventory.view", "sales.create"] + _module("customers"),
+        ["products.view", "pricing.view", "inventory.view", "sales.view", "sales.create"]
+        + _module("customers"),
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",

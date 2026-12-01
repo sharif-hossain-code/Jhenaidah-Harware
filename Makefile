@@ -26,7 +26,12 @@ seed: ## Create a sample org, branches, warehouses and users (dev only; needs DE
 	$(COMPOSE) exec -e DEV_SEED_PASSWORD="$${DEV_SEED_PASSWORD:?set DEV_SEED_PASSWORD}" backend python manage.py seed_dev_data
 
 e2e: ## Browser tests against the running stack (run `make seed` first)
-	cd frontend && E2E_PASSWORD="$${DEV_SEED_PASSWORD:?set DEV_SEED_PASSWORD}" npx playwright test
+	@# The tests sign in more often than the login rate limit allows per minute, so the
+	@# limiter's counters are cleared before each file. Development stack only.
+	@for spec in frontend/e2e/*.spec.ts; do \
+		$(COMPOSE) exec -T backend python manage.py shell -c "from django.core.cache import cache; cache.clear()" >/dev/null && \
+		(cd frontend && E2E_PASSWORD="$${DEV_SEED_PASSWORD:?set DEV_SEED_PASSWORD}" npx playwright test "e2e/$$(basename $$spec)" --trace off) || exit 1; \
+	done
 
 shell: ## Open a Django shell
 	$(COMPOSE) exec backend python manage.py shell

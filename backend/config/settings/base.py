@@ -42,6 +42,10 @@ INSTALLED_APPS = [
     "apps.customers",
     "apps.suppliers",
     "apps.pricing",
+    "apps.inventory",
+    "apps.purchasing",
+    "apps.pos",
+    "apps.sales",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -177,6 +181,11 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     # The schema reveals the full API surface; only staff may read it outside development.
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
+    "ENUM_NAME_OVERRIDES": {
+        "SaleStatusEnum": "apps.sales.models.SaleStatus",
+        "RegisterSessionStatusEnum": "apps.pos.models.SessionStatus",
+        "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
+    },
 }
 
 # --- Logging --------------------------------------------------------------
