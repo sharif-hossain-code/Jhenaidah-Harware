@@ -12,7 +12,7 @@ from apps.access.viewsets import ArchiveActionsMixin, OrganizationModelViewSet, 
 from apps.catalog.models import ProductVariant, UnitConversion, UnitOfMeasure
 from apps.core.serializers import OrganizationScopedPKField, uuid_param
 
-from .models import Supplier, SupplierProduct
+from .models import Supplier, SupplierContact, SupplierProduct
 
 
 class SupplierSerializer(serializers.ModelSerializer[Supplier]):
@@ -24,6 +24,12 @@ class SupplierSerializer(serializers.ModelSerializer[Supplier]):
             "name",
             "name_ar",
             "currency",
+            "phone",
+            "email",
+            "address",
+            "tax_number",
+            "payment_terms_days",
+            "notes",
             "is_active",
             "created_at",
             "updated_at",
@@ -143,3 +149,39 @@ class SupplierProductViewSet(OrganizationModelViewSet, mixins.DestroyModelMixin)
             if value:
                 qs = qs.filter(**{lookup: value})
         return qs
+
+
+class SupplierContactSerializer(serializers.ModelSerializer[SupplierContact]):
+    supplier = OrganizationScopedPKField(queryset=Supplier.objects.all())
+
+    class Meta:
+        model = SupplierContact
+        fields = ["id", "supplier", "name", "role", "phone", "email", "is_primary",
+                  "created_at", "updated_at"]  # fmt: skip
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if (
+            self.instance is not None
+            and "supplier" in attrs
+            and attrs["supplier"] != self.instance.supplier
+        ):
+            raise serializers.ValidationError({"supplier": "Cannot be changed."})
+        return attrs
+
+
+class SupplierContactViewSet(OrganizationModelViewSet, mixins.DestroyModelMixin):
+    """People to call at a supplier. Filter with ``?supplier=``."""
+
+    queryset = SupplierContact.objects.none()
+    serializer_class = SupplierContactSerializer
+    action_permissions = crud_permissions(
+        "suppliers.view", "suppliers.manage", destroy="suppliers.manage"
+    )
+    audit_prefix = "supplier_contact"
+    org_lookup = "supplier__organization_id"
+    sets_organization = False
+
+    def filter_list(self, qs: QuerySet[Any]) -> QuerySet[Any]:
+        supplier = uuid_param(self.request, "supplier")
+        return qs.filter(supplier_id=supplier) if supplier else qs

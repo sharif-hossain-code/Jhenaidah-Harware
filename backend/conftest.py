@@ -240,3 +240,31 @@ def materials(org: Organization, units: dict[str, UnitOfMeasure]) -> dict[str, P
             retail_price=Decimal("14.0000"),
         ),
     }
+
+
+# --- Stock (Phase 3) -----------------------------------------------------------------
+
+
+@pytest.fixture
+def role(org: Organization) -> Callable[[str], Role]:
+    """A default role of ``org`` by name."""
+    return lambda name: Role.objects.get(organization=org, name=name)
+
+
+@pytest.fixture
+def stock_in(owner: User) -> Callable[..., Any]:
+    """Post opening stock: ``stock_in(variant, warehouse, "10", "5.00", lot=...)``."""
+    from apps.inventory.models import MovementType
+    from apps.inventory.services import MovementLine, default_location, post_movements
+
+    def _in(variant: ProductVariant, warehouse: Warehouse, qty: str, cost: str = "1",
+            **kwargs: Any) -> Any:  # fmt: skip
+        location = kwargs.pop("location", None) or default_location(warehouse)
+        (movement,) = post_movements(
+            [MovementLine(location, variant, Decimal(qty), MovementType.OPENING,
+                          unit_cost=Decimal(cost), **kwargs)],
+            user=owner,
+        )  # fmt: skip
+        return movement
+
+    return _in

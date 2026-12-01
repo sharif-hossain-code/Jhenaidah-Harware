@@ -17,6 +17,19 @@ from apps.catalog.api import (
     VariantViewSet,
 )
 from apps.customers.api import CustomerGroupViewSet, CustomerViewSet
+from apps.inventory.api import (
+    LotViewSet,
+    ReorderRuleViewSet,
+    ReservationViewSet,
+    SerialNumberViewSet,
+    StockAdjustmentViewSet,
+    StockBalanceViewSet,
+    StockLevelViewSet,
+    StockMovementViewSet,
+    StocktakeViewSet,
+    StockTransferViewSet,
+    ValuationView,
+)
 from apps.organizations.api import (
     BranchViewSet,
     OrganizationView,
@@ -24,7 +37,15 @@ from apps.organizations.api import (
     WarehouseViewSet,
 )
 from apps.pricing.api import PriceListLineViewSet, PriceListViewSet, QuoteView
-from apps.suppliers.api import SupplierProductViewSet, SupplierViewSet
+from apps.purchasing.api import (
+    GoodsReceiptViewSet,
+    PurchaseOrderViewSet,
+    PurchaseRequestViewSet,
+    PurchasingPolicyView,
+    SupplierInvoiceViewSet,
+    SupplierReturnViewSet,
+)
+from apps.suppliers.api import SupplierContactViewSet, SupplierProductViewSet, SupplierViewSet
 
 router = DefaultRouter(trailing_slash=True)
 router.include_root_view = False
@@ -51,6 +72,23 @@ router.register("suppliers", SupplierViewSet, basename="supplier")
 router.register("supplier-products", SupplierProductViewSet, basename="supplier-product")
 router.register("price-lists", PriceListViewSet, basename="price-list")
 router.register("price-list-lines", PriceListLineViewSet, basename="price-list-line")
+router.register("supplier-contacts", SupplierContactViewSet, basename="supplier-contact")
+# Phase 3: inventory and purchasing
+router.register("stock-balances", StockBalanceViewSet, basename="stock-balance")
+router.register("stock-levels", StockLevelViewSet, basename="stock-level")
+router.register("stock-movements", StockMovementViewSet, basename="stock-movement")
+router.register("stock-reservations", ReservationViewSet, basename="stock-reservation")
+router.register("reorder-rules", ReorderRuleViewSet, basename="reorder-rule")
+router.register("lots", LotViewSet, basename="lot")
+router.register("serial-numbers", SerialNumberViewSet, basename="serial-number")
+router.register("stock-transfers", StockTransferViewSet, basename="stock-transfer")
+router.register("stock-adjustments", StockAdjustmentViewSet, basename="stock-adjustment")
+router.register("stocktakes", StocktakeViewSet, basename="stocktake")
+router.register("purchase-requests", PurchaseRequestViewSet, basename="purchase-request")
+router.register("purchase-orders", PurchaseOrderViewSet, basename="purchase-order")
+router.register("goods-receipts", GoodsReceiptViewSet, basename="goods-receipt")
+router.register("supplier-invoices", SupplierInvoiceViewSet, basename="supplier-invoice")
+router.register("supplier-returns", SupplierReturnViewSet, basename="supplier-return")
 
 assignment_list = UserRoleAssignmentViewSet.as_view({"get": "list", "post": "create"})
 assignment_detail = UserRoleAssignmentViewSet.as_view({"delete": "destroy"})
@@ -75,6 +113,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("auth/", include(auth_patterns)),
     path("organization/", OrganizationView.as_view(), name="organization"),
     path("pricing/quote/", QuoteView.as_view(), name="pricing-quote"),
+    path("stock-valuation/", ValuationView.as_view(), name="stock-valuation"),
+    path("purchasing-policy/", PurchasingPolicyView.as_view(), name="purchasing-policy"),
     path(
         "users/<uuid:user_pk>/role-assignments/",
         assignment_list,

@@ -1,5 +1,4 @@
-"""Suppliers. Phase 2 adds only what supplier-product references need; contacts,
-addresses and purchasing arrive in Phase 3."""
+"""Suppliers, their contacts and the items they sell us. Purchasing is in ``apps.purchasing``."""
 
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -17,6 +16,12 @@ class Supplier(UUIDModel):
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
     currency = models.CharField(max_length=3, default="QAR")
+    phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    address = models.TextField(blank=True)
+    tax_number = models.CharField(max_length=40, blank=True)
+    payment_terms_days = models.PositiveSmallIntegerField(default=0)
+    notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -24,6 +29,21 @@ class Supplier(UUIDModel):
         constraints = [
             models.UniqueConstraint("organization", Upper("code"), name="uniq_supplier_code"),
         ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class SupplierContact(UUIDModel):
+    supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE, related_name="contacts")
+    name = models.CharField(max_length=120)
+    role = models.CharField(max_length=80, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    is_primary = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-is_primary", "name"]
 
     def __str__(self) -> str:
         return self.name

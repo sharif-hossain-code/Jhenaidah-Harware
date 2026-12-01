@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "apps.customers",
     "apps.suppliers",
     "apps.pricing",
+    "apps.inventory",
+    "apps.purchasing",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

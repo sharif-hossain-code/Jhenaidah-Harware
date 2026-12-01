@@ -1368,6 +1368,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/Customer'
           description: ''
+  /api/v1/goods-receipts/:
+    get:
+      operationId: goods_receipts_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - goods-receipts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGoodsReceiptList'
+          description: ''
+  /api/v1/goods-receipts/{id}/:
+    get:
+      operationId: goods_receipts_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this goods receipt.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - goods-receipts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceipt'
+          description: ''
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -1403,6 +1482,32 @@ paths:
           description: ''
         '503':
           description: No response body
+  /api/v1/lots/:
+    get:
+      operationId: lots_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - lots
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLotList'
+          description: ''
   /api/v1/organization/:
     get:
       operationId: organization_retrieve
@@ -2746,6 +2851,941 @@ paths:
               schema:
                 $ref: '#/components/schemas/ImportReport'
           description: ''
+  /api/v1/purchase-orders/:
+    get:
+      operationId: purchase_orders_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPurchaseOrderList'
+          description: ''
+    post:
+      operationId: purchase_orders_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/:
+    get:
+      operationId: purchase_orders_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/approve/:
+    post:
+      operationId: purchase_orders_approve_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/cancel/:
+    post:
+      operationId: purchase_orders_cancel_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/close/:
+    post:
+      operationId: purchase_orders_close_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/lines/:
+    put:
+      operationId: purchase_orders_lines_update
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderLines'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderLines'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderLines'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/receive/:
+    post:
+      operationId: purchase_orders_receive_create
+      description: Record a delivery (a goods receipt). Partial deliveries are fine.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Receive'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Receive'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Receive'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/reject/:
+    post:
+      operationId: purchase_orders_reject_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-orders/{id}/submit/:
+    post:
+      operationId: purchase_orders_submit_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/purchase-requests/:
+    get:
+      operationId: purchase_requests_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPurchaseRequestList'
+          description: ''
+    post:
+      operationId: purchase_requests_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequestCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequestCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseRequest'
+          description: ''
+  /api/v1/purchase-requests/{id}/:
+    get:
+      operationId: purchase_requests_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase request.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseRequest'
+          description: ''
+  /api/v1/purchase-requests/{id}/approve/:
+    post:
+      operationId: purchase_requests_approve_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase request.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseRequest'
+          description: ''
+  /api/v1/purchase-requests/{id}/convert/:
+    post:
+      operationId: purchase_requests_convert_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase request.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Convert'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Convert'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Convert'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseRequest'
+          description: ''
+  /api/v1/purchase-requests/{id}/reject/:
+    post:
+      operationId: purchase_requests_reject_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase request.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseRequest'
+          description: ''
+  /api/v1/purchase-requests/{id}/submit/:
+    post:
+      operationId: purchase_requests_submit_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase request.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchase-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseRequest'
+          description: ''
+  /api/v1/purchasing-policy/:
+    get:
+      operationId: purchasing_policy_retrieve
+      description: Approval threshold and invoice price tolerance for the organization.
+      tags:
+      - purchasing-policy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+    patch:
+      operationId: purchasing_policy_partial_update
+      description: Approval threshold and invoice price tolerance for the organization.
+      tags:
+      - purchasing-policy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPolicy'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPolicy'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPolicy'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+  /api/v1/reorder-rules/:
+    get:
+      operationId: reorder_rules_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - reorder-rules
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReorderRuleList'
+          description: ''
+    post:
+      operationId: reorder_rules_create
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - reorder-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReorderRule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReorderRule'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderRule'
+          description: ''
+  /api/v1/reorder-rules/{id}/:
+    put:
+      operationId: reorder_rules_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this reorder rule.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - reorder-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReorderRule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReorderRule'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderRule'
+          description: ''
+    patch:
+      operationId: reorder_rules_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this reorder rule.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - reorder-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReorderRule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReorderRule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReorderRule'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderRule'
+          description: ''
+    delete:
+      operationId: reorder_rules_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this reorder rule.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - reorder-rules
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/roles/:
     get:
       operationId: roles_list
@@ -2873,6 +3913,396 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Role'
+          description: ''
+  /api/v1/serial-numbers/:
+    get:
+      operationId: serial_numbers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - serial-numbers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSerialNumberList'
+          description: ''
+  /api/v1/stock-adjustments/:
+    get:
+      operationId: stock_adjustments_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-adjustments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdjustmentList'
+          description: ''
+    post:
+      operationId: stock_adjustments_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-adjustments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustmentCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdjustmentCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdjustmentCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+          description: ''
+  /api/v1/stock-adjustments/{id}/:
+    get:
+      operationId: stock_adjustments_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock adjustment.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-adjustments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+          description: ''
+  /api/v1/stock-adjustments/{id}/approve/:
+    post:
+      operationId: stock_adjustments_approve_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock adjustment.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-adjustments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+          description: ''
+  /api/v1/stock-adjustments/{id}/reject/:
+    post:
+      operationId: stock_adjustments_reject_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock adjustment.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-adjustments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+          description: ''
+  /api/v1/stock-adjustments/{id}/submit/:
+    post:
+      operationId: stock_adjustments_submit_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock adjustment.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-adjustments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+          description: ''
+  /api/v1/stock-balances/:
+    get:
+      operationId: stock_balances_list
+      description: Stock per location, item and lot. Rows with nothing in any bucket
+        are hidden.
+      parameters:
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-balances
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStockBalanceList'
+          description: ''
+  /api/v1/stock-levels/:
+    get:
+      operationId: stock_levels_list
+      description: |-
+        Stock by warehouse and item, with incoming and in-transit quantities.
+        ``?low=true`` is the low-stock report; ``/stock-levels/export/`` downloads it as CSV.
+      parameters:
+      - in: query
+        name: low
+        schema:
+          type: boolean
+        description: Only items at or below their minimum
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-levels
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStockLevelList'
+          description: ''
+  /api/v1/stock-levels/export/:
+    get:
+      operationId: stock_levels_export_retrieve
+      description: |-
+        Stock by warehouse and item, with incoming and in-transit quantities.
+        ``?low=true`` is the low-stock report; ``/stock-levels/export/`` downloads it as CSV.
+      parameters:
+      - in: query
+        name: low
+        schema:
+          type: boolean
+        description: Only items at or below their minimum
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-levels
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/stock-locations/:
     get:
@@ -3011,6 +4441,1440 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StockLocation'
+          description: ''
+  /api/v1/stock-movements/:
+    get:
+      operationId: stock_movements_list
+      description: The stock ledger. Movements are never changed; ``reverse`` posts
+        the opposite.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: document_id
+        schema:
+          type: string
+      - in: query
+        name: document_type
+        schema:
+          type: string
+      - in: query
+        name: movement_type
+        schema:
+          type: string
+          enum:
+          - adjustment_in
+          - adjustment_out
+          - customer_return
+          - damage
+          - opening
+          - purchase_receipt
+          - quarantine
+          - release
+          - reserve
+          - reversal
+          - sales_issue
+          - stocktake_gain
+          - stocktake_loss
+          - supplier_return
+          - transfer_in
+          - transfer_out
+          - unreserve
+          - write_off
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-movements
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStockMovementList'
+          description: ''
+  /api/v1/stock-movements/{id}/:
+    get:
+      operationId: stock_movements_retrieve
+      description: The stock ledger. Movements are never changed; ``reverse`` posts
+        the opposite.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: document_id
+        schema:
+          type: string
+      - in: query
+        name: document_type
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this stock movement.
+        required: true
+      - in: query
+        name: movement_type
+        schema:
+          type: string
+          enum:
+          - adjustment_in
+          - adjustment_out
+          - customer_return
+          - damage
+          - opening
+          - purchase_receipt
+          - quarantine
+          - release
+          - reserve
+          - reversal
+          - sales_issue
+          - stocktake_gain
+          - stocktake_loss
+          - supplier_return
+          - transfer_in
+          - transfer_out
+          - unreserve
+          - write_off
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-movements
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovement'
+          description: ''
+  /api/v1/stock-movements/{id}/reverse/:
+    post:
+      operationId: stock_movements_reverse_create
+      description: The stock ledger. Movements are never changed; ``reverse`` posts
+        the opposite.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: document_id
+        schema:
+          type: string
+      - in: query
+        name: document_type
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this stock movement.
+        required: true
+      - in: query
+        name: movement_type
+        schema:
+          type: string
+          enum:
+          - adjustment_in
+          - adjustment_out
+          - customer_return
+          - damage
+          - opening
+          - purchase_receipt
+          - quarantine
+          - release
+          - reserve
+          - reversal
+          - sales_issue
+          - stocktake_gain
+          - stocktake_loss
+          - supplier_return
+          - transfer_in
+          - transfer_out
+          - unreserve
+          - write_off
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-movements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reverse'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reverse'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reverse'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovement'
+          description: ''
+  /api/v1/stock-movements/export/:
+    get:
+      operationId: stock_movements_export_retrieve
+      description: The stock ledger. Movements are never changed; ``reverse`` posts
+        the opposite.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: document_id
+        schema:
+          type: string
+      - in: query
+        name: document_type
+        schema:
+          type: string
+      - in: query
+        name: movement_type
+        schema:
+          type: string
+          enum:
+          - adjustment_in
+          - adjustment_out
+          - customer_return
+          - damage
+          - opening
+          - purchase_receipt
+          - quarantine
+          - release
+          - reserve
+          - reversal
+          - sales_issue
+          - stocktake_gain
+          - stocktake_loss
+          - supplier_return
+          - transfer_in
+          - transfer_out
+          - unreserve
+          - write_off
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-movements
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/stock-reservations/:
+    get:
+      operationId: stock_reservations_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReservationList'
+          description: ''
+    post:
+      operationId: stock_reservations_create
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reservation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reservation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reservation'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
+  /api/v1/stock-reservations/{id}/:
+    get:
+      operationId: stock_reservations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock reservation.
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
+  /api/v1/stock-reservations/{id}/release/:
+    post:
+      operationId: stock_reservations_release_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock reservation.
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
+  /api/v1/stock-transfers/:
+    get:
+      operationId: stock_transfers_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferList'
+          description: ''
+    post:
+      operationId: stock_transfers_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/stock-transfers/{id}/:
+    get:
+      operationId: stock_transfers_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock transfer.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/stock-transfers/{id}/approve/:
+    post:
+      operationId: stock_transfers_approve_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock transfer.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/stock-transfers/{id}/cancel/:
+    post:
+      operationId: stock_transfers_cancel_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock transfer.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/stock-transfers/{id}/dispatch/:
+    post:
+      operationId: stock_transfers_dispatch_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock transfer.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/stock-transfers/{id}/receive/:
+    post:
+      operationId: stock_transfers_receive_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock transfer.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferReceive'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferReceive'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferReceive'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/stock-valuation/:
+    get:
+      operationId: stock_valuation_retrieve
+      description: Stock value by item at weighted average cost, across the organization.
+      parameters:
+      - in: query
+        name: export
+        schema:
+          type: string
+          enum:
+          - csv
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - stock-valuation
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/stocktakes/:
+    get:
+      operationId: stocktakes_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStocktakeList'
+          description: ''
+    post:
+      operationId: stocktakes_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StocktakeCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StocktakeCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StocktakeCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/stocktakes/{id}/:
+    get:
+      operationId: stocktakes_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stocktake.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/stocktakes/{id}/add-line/:
+    post:
+      operationId: stocktakes_add_line_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stocktake.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLine'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AddLine'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AddLine'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/stocktakes/{id}/cancel/:
+    post:
+      operationId: stocktakes_cancel_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stocktake.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/stocktakes/{id}/counts/:
+    post:
+      operationId: stocktakes_counts_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stocktake.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Counts'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Counts'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Counts'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/stocktakes/{id}/post/:
+    post:
+      operationId: stocktakes_post_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stocktake.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stocktakes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/supplier-contacts/:
+    get:
+      operationId: supplier_contacts_list
+      description: People to call at a supplier. Filter with ``?supplier=``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - supplier-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierContactList'
+          description: ''
+    post:
+      operationId: supplier_contacts_create
+      description: People to call at a supplier. Filter with ``?supplier=``.
+      tags:
+      - supplier-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierContact'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContact'
+          description: ''
+  /api/v1/supplier-contacts/{id}/:
+    get:
+      operationId: supplier_contacts_retrieve
+      description: People to call at a supplier. Filter with ``?supplier=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier contact.
+        required: true
+      tags:
+      - supplier-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContact'
+          description: ''
+    put:
+      operationId: supplier_contacts_update
+      description: People to call at a supplier. Filter with ``?supplier=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier contact.
+        required: true
+      tags:
+      - supplier-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierContact'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContact'
+          description: ''
+    patch:
+      operationId: supplier_contacts_partial_update
+      description: People to call at a supplier. Filter with ``?supplier=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier contact.
+        required: true
+      tags:
+      - supplier-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierContact'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContact'
+          description: ''
+    delete:
+      operationId: supplier_contacts_destroy
+      description: People to call at a supplier. Filter with ``?supplier=``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier contact.
+        required: true
+      tags:
+      - supplier-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/supplier-invoices/:
+    get:
+      operationId: supplier_invoices_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-invoices
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierInvoiceList'
+          description: ''
+    post:
+      operationId: supplier_invoices_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoice'
+          description: ''
+  /api/v1/supplier-invoices/{id}/:
+    get:
+      operationId: supplier_invoices_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier invoice.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-invoices
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoice'
+          description: ''
+  /api/v1/supplier-invoices/{id}/accept/:
+    post:
+      operationId: supplier_invoices_accept_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier invoice.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-invoices
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoice'
+          description: ''
+  /api/v1/supplier-invoices/{id}/cancel/:
+    post:
+      operationId: supplier_invoices_cancel_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier invoice.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-invoices
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoice'
           description: ''
   /api/v1/supplier-products/:
     get:
@@ -3168,6 +6032,129 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/supplier-returns/:
+    get:
+      operationId: supplier_returns_list
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-returns
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierReturnList'
+          description: ''
+    post:
+      operationId: supplier_returns_create
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierReturn'
+          description: ''
+  /api/v1/supplier-returns/{id}/:
+    get:
+      operationId: supplier_returns_retrieve
+      description: |-
+        Subclasses set ``queryset``, ``serializer_class``, ``action_permissions``,
+        ``view_permission``, ``audit_prefix`` and ``warehouse_fields``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier return.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - supplier-returns
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierReturn'
+          description: ''
   /api/v1/suppliers/:
     get:
       operationId: suppliers_list
@@ -4328,6 +7315,226 @@ paths:
           description: ''
 components:
   schemas:
+    AddLine:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        lot_number:
+          type: string
+          maxLength: 60
+        counted_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - counted_quantity
+      - variant
+    Adjustment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          readOnly: true
+        reason_label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AdjustmentStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdjustmentLine'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - decided_at
+      - decided_by_name
+      - id
+      - lines
+      - note
+      - number
+      - reason
+      - reason_label
+      - status
+      - status_label
+      - warehouse
+      - warehouse_code
+    AdjustmentCreate:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+        note:
+          type: string
+          maxLength: 255
+        submit:
+          type: boolean
+          default: false
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdjustmentLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
+      - reason
+      - warehouse
+    AdjustmentLine:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        lot_number:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        serials:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - id
+      - item_name
+      - location
+      - location_code
+      - lot_number
+      - quantity
+      - serials
+      - sku
+      - tracking
+      - unit
+      - unit_cost
+      - variant
+    AdjustmentLineInput:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        lot_number:
+          type: string
+          maxLength: 60
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+      required:
+      - quantity
+      - variant
+    AdjustmentStatusEnum:
+      enum:
+      - draft
+      - submitted
+      - posted
+      - rejected
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `submitted` - Waiting for approval
+        * `posted` - Approved and posted
+        * `rejected` - Rejected
     AuditEvent:
       type: object
       properties:
@@ -4482,6 +7689,18 @@ components:
       - is_active
       - name
       - updated_at
+    BucketEnum:
+      enum:
+      - on_hand
+      - reserved
+      - quarantine
+      - damaged
+      type: string
+      description: |-
+        * `on_hand` - On hand
+        * `reserved` - Reserved
+        * `quarantine` - Quarantine
+        * `damaged` - Damaged
     Category:
       type: object
       properties:
@@ -4531,6 +7750,39 @@ components:
       - name
       - path
       - updated_at
+    Convert:
+      type: object
+      properties:
+        supplier:
+          type: string
+          format: uuid
+      required:
+      - supplier
+    CountInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        counted_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+      required:
+      - counted_quantity
+      - line
+    Counts:
+      type: object
+      properties:
+        counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - counts
     Customer:
       type: object
       properties:
@@ -4650,6 +7902,81 @@ components:
         * `area` - Area
         * `volume` - Volume
         * `weight` - Weight
+    GoodsReceipt:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        purchase_order:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        delivery_note:
+          type: string
+          readOnly: true
+        freight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        received_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptLine'
+          readOnly: true
+      required:
+      - delivery_note
+      - freight
+      - id
+      - lines
+      - location
+      - location_code
+      - note
+      - number
+      - order_number
+      - purchase_order
+      - received_at
+      - received_by_name
+      - supplier_name
+      - warehouse
+      - warehouse_code
     ImportError:
       type: object
       properties:
@@ -4701,6 +8028,102 @@ components:
           default: true
       required:
       - file
+    InvoiceCreate:
+      type: object
+      properties:
+        purchase_order:
+          type: string
+          format: uuid
+        supplier_invoice_number:
+          type: string
+          maxLength: 60
+        invoice_date:
+          type: string
+          format: date
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          maxLength: 255
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - invoice_date
+      - lines
+      - purchase_order
+      - supplier_invoice_number
+    InvoiceLine:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_line:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - id
+      - item_name
+      - order_line
+      - quantity
+      - sku
+      - tracking
+      - unit
+      - unit_price
+      - variant
+    InvoiceLineInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+      required:
+      - line
+      - quantity
+      - unit_price
     Liveness:
       type: object
       properties:
@@ -4722,6 +8145,30 @@ components:
       required:
       - password
       - username
+    Lot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        lot_number:
+          type: string
+          readOnly: true
+        expiry_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+      required:
+      - expiry_date
+      - id
+      - lot_number
+      - variant
     Me:
       type: object
       properties:
@@ -4781,6 +8228,46 @@ components:
       description: |-
         * `image` - Image
         * `document` - Document
+    MovementTypeEnum:
+      enum:
+      - opening
+      - purchase_receipt
+      - supplier_return
+      - transfer_out
+      - transfer_in
+      - adjustment_in
+      - adjustment_out
+      - stocktake_gain
+      - stocktake_loss
+      - damage
+      - quarantine
+      - release
+      - write_off
+      - reserve
+      - unreserve
+      - sales_issue
+      - customer_return
+      - reversal
+      type: string
+      description: |-
+        * `opening` - Opening stock
+        * `purchase_receipt` - Purchase receipt
+        * `supplier_return` - Supplier return
+        * `transfer_out` - Transfer out
+        * `transfer_in` - Transfer in
+        * `adjustment_in` - Adjustment in
+        * `adjustment_out` - Adjustment out
+        * `stocktake_gain` - Stocktake gain
+        * `stocktake_loss` - Stocktake loss
+        * `damage` - Moved to damaged
+        * `quarantine` - Moved to quarantine
+        * `release` - Released from quarantine
+        * `write_off` - Damaged stock written off
+        * `reserve` - Reserved
+        * `unreserve` - Reservation released
+        * `sales_issue` - Sales issue
+        * `customer_return` - Customer return
+        * `reversal` - Reversal
     NestedVariant:
       type: object
       description: A variant created together with its product, plus an optional first
@@ -4859,6 +8346,181 @@ components:
       - is_active
       - sku
       - updated_at
+    OrderCreate:
+      type: object
+      properties:
+        supplier:
+          type: string
+          format: uuid
+        warehouse:
+          type: string
+          format: uuid
+        currency:
+          type: string
+          maxLength: 3
+        exchange_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          default: '1.000000'
+        expected_date:
+          type: string
+          format: date
+          nullable: true
+        supplier_reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 255
+        submit:
+          type: boolean
+          default: false
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
+      - supplier
+      - warehouse
+    OrderLine:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        order_unit:
+          type: string
+          format: uuid
+          readOnly: true
+        order_unit_code:
+          type: string
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        net_unit_price:
+          type: string
+          readOnly: true
+        line_total:
+          type: string
+          readOnly: true
+        received_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        rejected_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        outstanding_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+      required:
+      - discount_percent
+      - factor
+      - id
+      - item_name
+      - line_total
+      - net_unit_price
+      - note
+      - order_unit
+      - order_unit_code
+      - outstanding_quantity
+      - quantity
+      - received_quantity
+      - rejected_quantity
+      - sku
+      - tracking
+      - unit
+      - unit_price
+      - variant
+    OrderLineInput:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        unit:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '0.00'
+        note:
+          type: string
+          maxLength: 255
+      required:
+      - quantity
+      - unit
+      - unit_price
+      - variant
+    OrderLines:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
     Organization:
       type: object
       properties:
@@ -4893,6 +8555,29 @@ components:
       - is_active
       - name
       - slug
+    PaginatedAdjustmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Adjustment'
     PaginatedAuditEventList:
       type: object
       required:
@@ -4985,6 +8670,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Customer'
+    PaginatedGoodsReceiptList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceipt'
+    PaginatedLotList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lot'
     PaginatedMediaList:
       type: object
       required:
@@ -5077,6 +8808,121 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+    PaginatedPurchaseOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrder'
+    PaginatedPurchaseRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseRequest'
+    PaginatedReorderRuleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReorderRule'
+    PaginatedReservationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+    PaginatedSerialNumberList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SerialNumber'
     PaginatedSpecificationList:
       type: object
       required:
@@ -5100,6 +8946,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Specification'
+    PaginatedStockBalanceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockBalance'
+    PaginatedStockLevelList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockLevel'
     PaginatedStockLocationList:
       type: object
       required:
@@ -5123,6 +9015,98 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockLocation'
+    PaginatedStockMovementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+    PaginatedStocktakeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stocktake'
+    PaginatedSupplierContactList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierContact'
+    PaginatedSupplierInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierInvoice'
     PaginatedSupplierList:
       type: object
       required:
@@ -5169,6 +9153,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SupplierProduct'
+    PaginatedSupplierReturnList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierReturn'
+    PaginatedTransferList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
     PaginatedUnitConversionList:
       type: object
       required:
@@ -5544,6 +9574,21 @@ components:
         is_active:
           type: boolean
           readOnly: true
+    PatchedPolicy:
+      type: object
+      properties:
+        approval_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        price_tolerance_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedPriceList:
       type: object
       properties:
@@ -5729,6 +9774,43 @@ components:
           items:
             $ref: '#/components/schemas/Media'
           readOnly: true
+    PatchedReorderRule:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        min_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        reorder_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
     PatchedRole:
       type: object
       properties:
@@ -5831,9 +9913,66 @@ components:
         currency:
           type: string
           maxLength: 3
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+        tax_number:
+          type: string
+          maxLength: 40
+        payment_terms_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        notes:
+          type: string
         is_active:
           type: boolean
           readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedSupplierContact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        role:
+          type: string
+          maxLength: 80
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_primary:
+          type: boolean
         created_at:
           type: string
           format: date-time
@@ -6137,6 +10276,23 @@ components:
       - code
       - description
       - module
+    Policy:
+      type: object
+      properties:
+        approval_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+        price_tolerance_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - updated_at
     PreferredLanguageEnum:
       enum:
       - en
@@ -6468,6 +10624,228 @@ components:
         * `stocked` - Stocked item
         * `non_stocked` - Non-stocked item
         * `service` - Service
+    PurchaseOrder:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier_code:
+          type: string
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PurchaseOrderStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        exchange_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        expected_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        supplier_reference:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        approved_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        auto_approved:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+          readOnly: true
+      required:
+      - approved_at
+      - approved_by_name
+      - auto_approved
+      - created_at
+      - created_by_name
+      - currency
+      - exchange_rate
+      - expected_date
+      - id
+      - lines
+      - note
+      - number
+      - status
+      - status_label
+      - submitted_at
+      - supplier
+      - supplier_code
+      - supplier_name
+      - supplier_reference
+      - total
+      - warehouse
+      - warehouse_code
+    PurchaseOrderStatusEnum:
+      enum:
+      - draft
+      - pending_approval
+      - approved
+      - partially_received
+      - received
+      - closed
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `pending_approval` - Waiting for approval
+        * `approved` - Approved
+        * `partially_received` - Partially received
+        * `received` - Received
+        * `closed` - Closed short
+        * `cancelled` - Cancelled
+    PurchaseRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PurchaseRequestStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        needed_by:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        note:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        purchase_order:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        purchase_order_number:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestLine'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - decided_at
+      - decided_by_name
+      - id
+      - lines
+      - needed_by
+      - note
+      - number
+      - purchase_order
+      - purchase_order_number
+      - status
+      - status_label
+      - warehouse
+      - warehouse_code
+    PurchaseRequestStatusEnum:
+      enum:
+      - draft
+      - submitted
+      - approved
+      - rejected
+      - ordered
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `submitted` - Waiting for approval
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `ordered` - Ordered
+        * `cancelled` - Cancelled
     Quote:
       type: object
       properties:
@@ -6622,6 +11000,526 @@ components:
       - service
       - status
       - time_zone
+    ReasonEnum:
+      enum:
+      - opening
+      - count_correction
+      - found
+      - damage
+      - write_off
+      - theft_loss
+      - expiry
+      - other
+      type: string
+      description: |-
+        * `opening` - Opening stock
+        * `count_correction` - Count correction
+        * `found` - Found stock
+        * `damage` - Damaged (move to damaged)
+        * `write_off` - Write off damaged stock
+        * `theft_loss` - Theft or loss
+        * `expiry` - Expired
+        * `other` - Other
+    ReceiptLine:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        order_line:
+          type: string
+          format: uuid
+          readOnly: true
+        order_unit_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        rejected_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        rejection_reason:
+          type: string
+          readOnly: true
+        lot_number:
+          type: string
+          readOnly: true
+        serials:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        landed_unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - base_quantity
+      - id
+      - item_name
+      - landed_unit_cost
+      - lot_number
+      - order_line
+      - order_unit_code
+      - quantity
+      - rejected_quantity
+      - rejection_reason
+      - serials
+      - sku
+      - tracking
+      - unit
+      - value
+      - variant
+    ReceiptLineInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          default: '0.0000'
+        rejected_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          default: '0.0000'
+        rejection_reason:
+          type: string
+          maxLength: 255
+        lot_number:
+          type: string
+          maxLength: 60
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+      required:
+      - line
+    Receive:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        freight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          default: '0.0000'
+        delivery_note:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 255
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
+    ReceiveLineInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+      required:
+      - line
+      - quantity
+    ReorderRule:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        min_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        reorder_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - id
+      - item_name
+      - min_quantity
+      - sku
+      - tracking
+      - unit
+      - variant
+      - warehouse
+      - warehouse_code
+    RequestCreate:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        needed_by:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          maxLength: 255
+        submit:
+          type: boolean
+          default: false
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
+      - warehouse
+    RequestLine:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - item_name
+      - note
+      - quantity
+      - sku
+      - tracking
+      - unit
+      - variant
+    RequestLineInput:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        note:
+          type: string
+          maxLength: 255
+      required:
+      - quantity
+      - variant
+    Reservation:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        lot_number:
+          type: string
+          writeOnly: true
+        lot_label:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        reference:
+          type: string
+          description: What the stock is held for
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 255
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - id
+      - item_name
+      - lot_label
+      - quantity
+      - reference
+      - sku
+      - status
+      - tracking
+      - unit
+      - variant
+      - warehouse
+      - warehouse_code
+    ReservationStatusEnum:
+      enum:
+      - active
+      - released
+      - consumed
+      type: string
+      description: |-
+        * `active` - Active
+        * `released` - Released
+        * `consumed` - Consumed
+    ReturnCreate:
+      type: object
+      properties:
+        supplier:
+          type: string
+          format: uuid
+        warehouse:
+          type: string
+          format: uuid
+        purchase_order:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+          maxLength: 255
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
+      - reason
+      - supplier
+      - warehouse
+    ReturnLine:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        lot_number:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        serials:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - id
+      - item_name
+      - location_code
+      - lot_number
+      - quantity
+      - serials
+      - sku
+      - tracking
+      - unit
+      - unit_cost
+      - value
+      - variant
+    ReturnLineInput:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        lot_number:
+          type: string
+          maxLength: 60
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+      required:
+      - quantity
+      - variant
+    Reverse:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - reason
     Role:
       type: object
       properties:
@@ -6712,6 +11610,59 @@ components:
         * `organization` - Whole organization
         * `branch` - Branch
         * `warehouse` - Warehouse
+    SerialNumber:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        serial:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SerialNumberStatusEnum'
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        location_code:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - location
+      - location_code
+      - serial
+      - status
+      - updated_at
+      - variant
+    SerialNumberStatusEnum:
+      enum:
+      - in_stock
+      - in_transit
+      - issued
+      - returned
+      - written_off
+      type: string
+      description: |-
+        * `in_stock` - In stock
+        * `in_transit` - In transit
+        * `issued` - Issued
+        * `returned` - Returned to supplier
+        * `written_off` - Written off
     Specification:
       type: object
       properties:
@@ -6743,6 +11694,178 @@ components:
       - name
       - product
       - value
+    StockBalance:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        lot:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        lot_number:
+          type: string
+          readOnly: true
+        on_hand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        available:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        quarantine:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        damaged:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available
+      - damaged
+      - id
+      - item_name
+      - location
+      - location_code
+      - lot
+      - lot_number
+      - on_hand
+      - quarantine
+      - reserved
+      - sku
+      - tracking
+      - unit
+      - updated_at
+      - variant
+      - warehouse
+      - warehouse_code
+    StockLevel:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        variant:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        item_name:
+          type: string
+        unit:
+          type: string
+        on_hand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        available:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        quarantine:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        damaged:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        incoming:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        in_transit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        min_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+        reorder_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          nullable: true
+        low:
+          type: boolean
+        suggested_order:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - available
+      - damaged
+      - in_transit
+      - incoming
+      - item_name
+      - low
+      - min_quantity
+      - on_hand
+      - quarantine
+      - reorder_quantity
+      - reserved
+      - sku
+      - suggested_order
+      - unit
+      - variant
+      - warehouse
+      - warehouse_code
     StockLocation:
       type: object
       properties:
@@ -6776,6 +11899,316 @@ components:
       - name
       - updated_at
       - warehouse
+    StockMovement:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        lot:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        lot_number:
+          type: string
+          readOnly: true
+        movement_type:
+          allOf:
+          - $ref: '#/components/schemas/MovementTypeEnum'
+          readOnly: true
+        movement_type_label:
+          type: string
+          readOnly: true
+        bucket:
+          allOf:
+          - $ref: '#/components/schemas/BucketEnum'
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        bucket_balance_after:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        document_type:
+          type: string
+          readOnly: true
+        document_id:
+          type: string
+          readOnly: true
+        document_number:
+          type: string
+          readOnly: true
+        reversal_of:
+          type: integer
+          readOnly: true
+          nullable: true
+        reversed:
+          type: boolean
+          readOnly: true
+        serials:
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        posted_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        request_id:
+          type: string
+          readOnly: true
+      required:
+      - bucket
+      - bucket_balance_after
+      - document_id
+      - document_number
+      - document_type
+      - id
+      - item_name
+      - location
+      - location_code
+      - lot
+      - lot_number
+      - movement_type
+      - movement_type_label
+      - note
+      - posted_at
+      - posted_by_name
+      - quantity
+      - request_id
+      - reversal_of
+      - reversed
+      - serials
+      - sku
+      - tracking
+      - unit
+      - unit_cost
+      - value
+      - variant
+      - warehouse
+      - warehouse_code
+    Stocktake:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        location_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StocktakeStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        posted_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/StocktakeLine'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - id
+      - lines
+      - location
+      - location_code
+      - note
+      - number
+      - posted_at
+      - posted_by_name
+      - status
+      - status_label
+      - warehouse
+      - warehouse_code
+    StocktakeCreate:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        note:
+          type: string
+          maxLength: 255
+      required:
+      - warehouse
+    StocktakeLine:
+      type: object
+      description: Read-only item description shared by lines and rows with a ``variant``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        lot:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        lot_number:
+          type: string
+          readOnly: true
+        expected_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        counted_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        variance:
+          type: string
+          nullable: true
+          readOnly: true
+        posted_variance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+      required:
+      - counted_quantity
+      - expected_quantity
+      - id
+      - item_name
+      - location
+      - location_code
+      - lot
+      - lot_number
+      - posted_variance
+      - sku
+      - tracking
+      - unit
+      - variance
+      - variant
+    StocktakeStatusEnum:
+      enum:
+      - counting
+      - posted
+      - cancelled
+      type: string
+      description: |-
+        * `counting` - Counting
+        * `posted` - Posted
+        * `cancelled` - Cancelled
     Supplier:
       type: object
       properties:
@@ -6795,6 +12228,27 @@ components:
         currency:
           type: string
           maxLength: 3
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+        tax_number:
+          type: string
+          maxLength: 40
+        payment_terms_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        notes:
+          type: string
         is_active:
           type: boolean
           readOnly: true
@@ -6813,6 +12267,153 @@ components:
       - is_active
       - name
       - updated_at
+    SupplierContact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        role:
+          type: string
+          maxLength: 80
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_primary:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - supplier
+      - updated_at
+    SupplierInvoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        purchase_order:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        supplier_invoice_number:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SupplierInvoiceStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        mismatches:
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        accepted_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+          readOnly: true
+      required:
+      - accepted_by_name
+      - created_at
+      - created_by_name
+      - currency
+      - due_date
+      - id
+      - invoice_date
+      - lines
+      - mismatches
+      - note
+      - number
+      - order_number
+      - purchase_order
+      - status
+      - status_label
+      - supplier
+      - supplier_invoice_number
+      - supplier_name
+      - total
+    SupplierInvoiceStatusEnum:
+      enum:
+      - matched
+      - mismatch
+      - accepted
+      - cancelled
+      type: string
+      description: |-
+        * `matched` - Matched
+        * `mismatch` - Does not match
+        * `accepted` - Accepted with differences
+        * `cancelled` - Cancelled
     SupplierProduct:
       type: object
       properties:
@@ -6880,6 +12481,307 @@ components:
       - supplier_name
       - updated_at
       - variant
+    SupplierReturn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+          readOnly: true
+        supplier_name:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        purchase_order:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        order_number:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLine'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - id
+      - lines
+      - number
+      - order_number
+      - purchase_order
+      - reason
+      - supplier
+      - supplier_name
+      - warehouse
+      - warehouse_code
+    Transfer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TransferStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        from_warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        from_warehouse_code:
+          type: string
+          readOnly: true
+        to_warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        to_warehouse_code:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        dispatched_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        dispatched_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLine'
+          readOnly: true
+      required:
+      - approved_at
+      - approved_by_name
+      - created_at
+      - created_by_name
+      - dispatched_at
+      - dispatched_by_name
+      - from_warehouse
+      - from_warehouse_code
+      - id
+      - lines
+      - note
+      - number
+      - status
+      - status_label
+      - to_warehouse
+      - to_warehouse_code
+    TransferCreate:
+      type: object
+      properties:
+        from_warehouse:
+          type: string
+          format: uuid
+        to_warehouse:
+          type: string
+          format: uuid
+        note:
+          type: string
+          maxLength: 255
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - from_warehouse
+      - lines
+      - to_warehouse
+    TransferLine:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        from_location:
+          type: string
+          format: uuid
+          readOnly: true
+        from_location_code:
+          type: string
+          readOnly: true
+        lot_number:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        serials:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        dispatched_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        received_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        in_transit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - dispatched_quantity
+      - from_location
+      - from_location_code
+      - id
+      - in_transit
+      - item_name
+      - lot_number
+      - quantity
+      - received_quantity
+      - serials
+      - sku
+      - tracking
+      - unit
+      - unit_cost
+      - variant
+    TransferLineInput:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        from_location:
+          type: string
+          format: uuid
+          nullable: true
+        lot_number:
+          type: string
+          maxLength: 60
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+      required:
+      - quantity
+      - variant
+    TransferReceive:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiveLineInput'
+          maxItems: 500
+          minItems: 1
+      required:
+      - lines
+    TransferStatusEnum:
+      enum:
+      - draft
+      - approved
+      - dispatched
+      - partially_received
+      - received
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `approved` - Approved
+        * `dispatched` - Dispatched
+        * `partially_received` - Partially received
+        * `received` - Received
+        * `cancelled` - Cancelled
     UnitConversion:
       type: object
       properties:

@@ -89,3 +89,23 @@ class StockLocation(UUIDModel):
 
     def __str__(self) -> str:
         return f"{self.warehouse.code}/{self.code}"
+
+
+class DocumentSequence(models.Model):
+    """Next number for a document type (``PO``, ``GRN``, ``TRF``…) in one organization.
+
+    Numbers are taken with a row lock (``apps.organizations.numbering``), so two
+    documents never share a number. A rolled-back transaction gives its number back.
+    """
+
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="+")
+    prefix = models.CharField(max_length=10)
+    next_value = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint("organization", "prefix", name="uniq_sequence_per_org"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.prefix}:{self.next_value}"
