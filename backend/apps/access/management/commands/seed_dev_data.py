@@ -19,6 +19,7 @@ from apps.accounts.models import User
 from apps.catalog.sample_data import seed_sample_catalog
 from apps.inventory.sample_data import seed_sample_stock
 from apps.organizations.models import Branch, Organization, StockLocation, Warehouse
+from apps.pos.models import Register
 
 from .seed_access import ensure_default_roles, sync_permissions
 
@@ -30,6 +31,11 @@ WAREHOUSES = [
     ("WH-DOH", "Doha Store Room", "DOH"),
     ("WH-IND", "Industrial Area Yard", "IND"),
     ("WH-CEN", "Central Warehouse", None),
+]
+REGISTERS = [
+    ("DOH-1", "Doha till 1", "DOH", "WH-DOH"),
+    ("DOH-2", "Doha till 2", "DOH", "WH-DOH"),
+    ("IND-1", "Industrial till 1", "IND", "WH-IND"),
 ]
 USERS = [
     # username, first name, role, scope, branch/warehouse code
@@ -103,6 +109,12 @@ class Command(BaseCommand):
             )
         seed_sample_catalog(org, branches)
         seed_sample_stock(org, warehouses, User.objects.get(username="owner"))
+        for code, name, branch, warehouse in REGISTERS:
+            Register.objects.get_or_create(
+                organization=org, code=code,
+                defaults={"name": name, "branch": branches[branch],
+                          "warehouse": warehouses[warehouse]},
+            )  # fmt: skip
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
         ))  # fmt: skip

@@ -36,6 +36,7 @@ from apps.organizations.api import (
     StockLocationViewSet,
     WarehouseViewSet,
 )
+from apps.pos.api import ApprovalView, RegisterSessionViewSet, RegisterViewSet
 from apps.pricing.api import PriceListLineViewSet, PriceListViewSet, QuoteView
 from apps.purchasing.api import (
     GoodsReceiptViewSet,
@@ -45,6 +46,7 @@ from apps.purchasing.api import (
     SupplierInvoiceViewSet,
     SupplierReturnViewSet,
 )
+from apps.sales.api import SaleReturnViewSet, SaleViewSet
 from apps.suppliers.api import SupplierContactViewSet, SupplierProductViewSet, SupplierViewSet
 
 router = DefaultRouter(trailing_slash=True)
@@ -89,6 +91,11 @@ router.register("purchase-orders", PurchaseOrderViewSet, basename="purchase-orde
 router.register("goods-receipts", GoodsReceiptViewSet, basename="goods-receipt")
 router.register("supplier-invoices", SupplierInvoiceViewSet, basename="supplier-invoice")
 router.register("supplier-returns", SupplierReturnViewSet, basename="supplier-return")
+# Phase 4
+router.register("registers", RegisterViewSet, basename="register")
+router.register("register-sessions", RegisterSessionViewSet, basename="register-session")
+router.register("sales", SaleViewSet, basename="sale")
+router.register("sale-returns", SaleReturnViewSet, basename="sale-return")
 
 assignment_list = UserRoleAssignmentViewSet.as_view({"get": "list", "post": "create"})
 assignment_detail = UserRoleAssignmentViewSet.as_view({"delete": "destroy"})
@@ -115,6 +122,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("pricing/quote/", QuoteView.as_view(), name="pricing-quote"),
     path("stock-valuation/", ValuationView.as_view(), name="stock-valuation"),
     path("purchasing-policy/", PurchasingPolicyView.as_view(), name="purchasing-policy"),
+    path("pos/approvals/", ApprovalView.as_view(), name="pos-approval"),
     path(
         "users/<uuid:user_pk>/role-assignments/",
         assignment_list,

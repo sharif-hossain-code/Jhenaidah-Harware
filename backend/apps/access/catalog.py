@@ -50,6 +50,7 @@ PERMISSIONS: dict[str, str] = {
     "purchasing.invoice": "Record supplier invoices",
     "purchasing.return": "Return goods to suppliers",
     # Sales (Phase 4)
+    "sales.view": "View sales, receipts and returns",
     "sales.create": "Create sales",
     "sales.discount": "Give discounts",
     "sales.cancel": "Cancel sales",
@@ -58,6 +59,7 @@ PERMISSIONS: dict[str, str] = {
     "pos.open_register": "Open a register",
     "pos.close_register": "Close a register",
     "pos.cash_adjustment": "Record cash in/out",
+    "pos.manage": "Create and change registers",
     # Accounting (Phase 7)
     "accounting.view": "View accounting",
     "accounting.post_journal": "Post journal entries",
@@ -124,17 +126,19 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         VIEW_STRUCTURE
         + ["products.view", "products.view_cost", "pricing.view", "customers.view"]
         + ["suppliers.view", "inventory.view", "purchasing.view", "purchasing.invoice"]
+        + ["sales.view"]
         + _module("accounting")
         + _module("reports"),
     ),
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
-        ["products.view", "customers.view", "inventory.view", "sales.create"]
+        ["products.view", "customers.view", "inventory.view", "sales.view", "sales.create"]
         + ["pos.open_register", "pos.close_register"],
     ),
     "Salesperson": (
         "Quotations, customer accounts and sales",
-        ["products.view", "pricing.view", "inventory.view", "sales.create"] + _module("customers"),
+        ["products.view", "pricing.view", "inventory.view", "sales.view", "sales.create"]
+        + _module("customers"),
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",

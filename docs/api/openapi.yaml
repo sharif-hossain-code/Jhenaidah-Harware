@@ -1566,6 +1566,34 @@ paths:
                 items:
                   $ref: '#/components/schemas/Permission'
           description: ''
+  /api/v1/pos/approvals/:
+    post:
+      operationId: pos_approvals_create
+      description: A manager approves one action on the caller's till. Rate-limited
+        like sign-in.
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApprovalInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApprovalInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosApproval'
+          description: ''
   /api/v1/price-list-lines/:
     get:
       operationId: price_list_lines_list
@@ -3611,6 +3639,293 @@ paths:
               schema:
                 $ref: '#/components/schemas/Policy'
           description: ''
+  /api/v1/register-sessions/:
+    get:
+      operationId: register_sessions_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - register-sessions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionList'
+          description: ''
+  /api/v1/register-sessions/{id}/:
+    get:
+      operationId: register_sessions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this register session.
+        required: true
+      tags:
+      - register-sessions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/register-sessions/{id}/cash/:
+    post:
+      operationId: register_sessions_cash_create
+      description: Cash paid into or out of the drawer (needs ``pos.cash_adjustment``
+        or approval).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this register session.
+        required: true
+      tags:
+      - register-sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CashInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CashInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashMovement'
+          description: ''
+  /api/v1/register-sessions/{id}/close/:
+    post:
+      operationId: register_sessions_close_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this register session.
+        required: true
+      tags:
+      - register-sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseSession'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CloseSession'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CloseSession'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterSessionReport'
+          description: ''
+  /api/v1/register-sessions/{id}/report/:
+    get:
+      operationId: register_sessions_report_retrieve
+      description: 'Cash reconciliation: expected cash from records against the count.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this register session.
+        required: true
+      tags:
+      - register-sessions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterSessionReport'
+          description: ''
+  /api/v1/register-sessions/current/:
+    get:
+      operationId: register_sessions_current_retrieve
+      description: The caller's own open session, if any.
+      tags:
+      - register-sessions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '204':
+          description: No response body
+  /api/v1/register-sessions/open/:
+    post:
+      operationId: register_sessions_open_create
+      tags:
+      - register-sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenSession'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OpenSession'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OpenSession'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/registers/:
+    get:
+      operationId: registers_list
+      description: Tills. Listed for people who can open a register (or manage them)
+        in the branch.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - registers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRegisterList'
+          description: ''
+    post:
+      operationId: registers_create
+      description: Tills. Listed for people who can open a register (or manage them)
+        in the branch.
+      tags:
+      - registers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+  /api/v1/registers/{id}/:
+    get:
+      operationId: registers_retrieve
+      description: Tills. Listed for people who can open a register (or manage them)
+        in the branch.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this register.
+        required: true
+      tags:
+      - registers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+    patch:
+      operationId: registers_partial_update
+      description: Tills. Listed for people who can open a register (or manage them)
+        in the branch.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this register.
+        required: true
+      tags:
+      - registers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRegister'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRegister'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRegister'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
   /api/v1/reorder-rules/:
     get:
       operationId: reorder_rules_list
@@ -3913,6 +4228,584 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Role'
+          description: ''
+  /api/v1/sale-returns/:
+    get:
+      operationId: sale_returns_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: pending
+        schema:
+          type: boolean
+      - in: query
+        name: sale
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - sale-returns
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSaleReturnList'
+          description: ''
+    post:
+      operationId: sale_returns_create
+      description: |-
+        Take goods back into quarantine and refund them (needs ``sales.refund`` or a
+        manager's approval). Repeating the same ``idempotency_key`` changes nothing.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: pending
+        schema:
+          type: boolean
+      - in: query
+        name: sale
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - sale-returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleReturn'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleReturn'
+          description: ''
+  /api/v1/sale-returns/{id}/:
+    get:
+      operationId: sale_returns_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale return.
+        required: true
+      - in: query
+        name: pending
+        schema:
+          type: boolean
+      - in: query
+        name: sale
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - sale-returns
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleReturn'
+          description: ''
+  /api/v1/sale-returns/{id}/disposition/:
+    post:
+      operationId: sale_returns_disposition_create
+      description: 'After inspection: put the goods back into sellable stock, or mark
+        them damaged.'
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale return.
+        required: true
+      - in: query
+        name: pending
+        schema:
+          type: boolean
+      - in: query
+        name: sale
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - sale-returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispositionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DispositionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DispositionInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleReturn'
+          description: ''
+  /api/v1/sales/:
+    get:
+      operationId: sales_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSaleListList'
+          description: ''
+  /api/v1/sales/{id}/:
+    get:
+      operationId: sales_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+  /api/v1/sales/{id}/void/:
+    post:
+      operationId: sales_void_create
+      description: Cancel a suspended sale (needs ``sales.cancel`` or a manager's
+        approval).
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VoidInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoidInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+  /api/v1/sales/checkout/:
+    post:
+      operationId: sales_checkout_create
+      description: |-
+        Complete a sale. Repeating a request with the same ``idempotency_key`` returns
+        the first sale (200) and changes nothing.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+  /api/v1/sales/quote/:
+    post:
+      operationId: sales_quote_create
+      description: Price a cart. Lines whose discount needs a manager are flagged,
+        not refused.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleQuote'
+          description: ''
+  /api/v1/sales/suspend/:
+    post:
+      operationId: sales_suspend_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspendInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SuspendInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SuspendInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+  /api/v1/sales/suspended/:
+    get:
+      operationId: sales_suspended_list
+      description: Parked carts in branches where the caller can sell.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Invoice number or customer
+      - in: query
+        name: session
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sale'
           description: ''
   /api/v1/serial-numbers/:
     get:
@@ -7570,6 +8463,25 @@ components:
         * `submitted` - Waiting for approval
         * `posted` - Approved and posted
         * `rejected` - Rejected
+    ApprovalInput:
+      type: object
+      properties:
+        permission:
+          $ref: '#/components/schemas/PermissionEnum'
+        branch:
+          type: string
+          format: uuid
+        username:
+          type: string
+          maxLength: 150
+        password:
+          type: string
+          maxLength: 200
+      required:
+      - branch
+      - password
+      - permission
+      - username
     AuditEvent:
       type: object
       properties:
@@ -7736,6 +8648,80 @@ components:
         * `reserved` - Reserved
         * `quarantine` - Quarantine
         * `damaged` - Damaged
+    CashInput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/CashInputKindEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        reason:
+          type: string
+          maxLength: 200
+        approval:
+          type: string
+      required:
+      - amount
+      - kind
+      - reason
+    CashInputKindEnum:
+      enum:
+      - paid_in
+      - paid_out
+      type: string
+      description: |-
+        * `paid_in` - paid_in
+        * `paid_out` - paid_out
+    CashMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/CashMovementKindEnum'
+        kind_label:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        reason:
+          type: string
+          maxLength: 200
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - approved_by
+      - created_at
+      - created_by
+      - id
+      - kind
+      - kind_label
+      - reason
+    CashMovementKindEnum:
+      enum:
+      - paid_in
+      - paid_out
+      type: string
+      description: |-
+        * `paid_in` - Paid in
+        * `paid_out` - Paid out
     Category:
       type: object
       properties:
@@ -7785,6 +8771,72 @@ components:
       - name
       - path
       - updated_at
+    ChannelEnum:
+      enum:
+      - pos
+      type: string
+      description: '* `pos` - Point of sale'
+    CheckoutInput:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          maxLength: 64
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        customer_name:
+          type: string
+          maxLength: 200
+        customer_phone:
+          type: string
+          maxLength: 30
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInput'
+          maxItems: 200
+          minItems: 1
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentInput'
+          maxItems: 10
+        expected_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        suspended_sale:
+          type: string
+          format: uuid
+          nullable: true
+        approval:
+          type: string
+        note:
+          type: string
+          maxLength: 300
+      required:
+      - idempotency_key
+      - lines
+      - payments
+      - session
+    CloseSession:
+      type: object
+      properties:
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - counted_cash
     Convert:
       type: object
       properties:
@@ -7958,6 +9010,25 @@ components:
         * `area` - Area
         * `volume` - Volume
         * `weight` - Weight
+    DispositionInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        disposition:
+          $ref: '#/components/schemas/DispositionInputDispositionEnum'
+      required:
+      - disposition
+      - line
+    DispositionInputDispositionEnum:
+      enum:
+      - restocked
+      - damaged
+      type: string
+      description: |-
+        * `restocked` - restocked
+        * `damaged` - damaged
     GoodsReceipt:
       type: object
       description: Drop cost and price fields for callers without ``products.view_cost``.
@@ -8180,6 +9251,39 @@ components:
       - line
       - quantity
       - unit_price
+    LineInput:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        unit:
+          type: string
+          format: uuid
+          nullable: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          nullable: true
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+          maxItems: 500
+      required:
+      - quantity
+      - variant
     Liveness:
       type: object
       properties:
@@ -8402,6 +9506,19 @@ components:
       - is_active
       - sku
       - updated_at
+    OpenSession:
+      type: object
+      properties:
+        register:
+          type: string
+          format: uuid
+        opening_float:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - opening_float
+      - register
     OrderCreate:
       type: object
       properties:
@@ -8910,6 +10027,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PurchaseRequest'
+    PaginatedRegisterList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Register'
     PaginatedReorderRuleList:
       type: object
       required:
@@ -8956,6 +10096,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Reservation'
+    PaginatedSaleListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleList'
+    PaginatedSaleReturnList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturn'
     PaginatedSerialNumberList:
       type: object
       required:
@@ -8979,6 +10165,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SerialNumber'
+    PaginatedSessionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
     PaginatedSpecificationList:
       type: object
       required:
@@ -9832,6 +11041,37 @@ components:
           items:
             $ref: '#/components/schemas/Media'
           readOnly: true
+    PatchedRegister:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 100
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+        open_session:
+          type: object
+          additionalProperties: {}
+          readOnly: true
     PatchedReorderRule:
       type: object
       description: Read-only item description shared by lines and rows with a ``variant``.
@@ -10318,6 +11558,76 @@ components:
           type: string
           format: date-time
           readOnly: true
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        method_label:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        tendered:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        change:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+      required:
+      - amount
+      - change
+      - id
+      - method
+      - method_label
+      - reference
+      - tendered
+    PaymentInput:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        tendered:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        reference:
+          type: string
+          maxLength: 60
+      required:
+      - amount
+      - method
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - card
+      - bank_transfer
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `card` - Card
+        * `bank_transfer` - Bank transfer
     Permission:
       type: object
       properties:
@@ -10334,6 +11644,18 @@ components:
       - code
       - description
       - module
+    PermissionEnum:
+      enum:
+      - pos.cash_adjustment
+      - sales.cancel
+      - sales.discount
+      - sales.refund
+      type: string
+      description: |-
+        * `pos.cash_adjustment` - pos.cash_adjustment
+        * `sales.cancel` - sales.cancel
+        * `sales.discount` - sales.discount
+        * `sales.refund` - sales.refund
     Policy:
       type: object
       properties:
@@ -10351,6 +11673,22 @@ components:
           readOnly: true
       required:
       - updated_at
+    PosApproval:
+      type: object
+      properties:
+        token:
+          type: string
+        approved_by:
+          type: string
+        permission:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - approved_by
+      - expires_in
+      - permission
+      - token
     PreferredLanguageEnum:
       enum:
       - en
@@ -11008,6 +12346,25 @@ components:
       - unit_id
       - unit_price
       - variant_id
+    QuoteInput:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInput'
+          maxItems: 200
+          minItems: 1
+      required:
+      - lines
+      - session
     QuoteRequest:
       type: object
       properties:
@@ -11243,6 +12600,78 @@ components:
       required:
       - line
       - quantity
+    Register:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 100
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+        open_session:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - branch
+      - branch_code
+      - code
+      - id
+      - name
+      - open_session
+      - warehouse
+      - warehouse_code
+    RegisterSessionReport:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        summary:
+          type: object
+          additionalProperties: {}
+        cash_movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashMovement'
+        counted_cash:
+          type: string
+          nullable: true
+        difference:
+          type: string
+          nullable: true
+      required:
+      - cash_movements
+      - counted_cash
+      - difference
+      - session
+      - summary
+    RegisterSessionStatusEnum:
+      enum:
+      - open
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `closed` - Closed
     ReorderRule:
       type: object
       description: Read-only item description shared by lines and rows with a ``variant``.
@@ -11486,6 +12915,41 @@ components:
       - reason
       - supplier
       - warehouse
+    ReturnInput:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        sale:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          maxLength: 64
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturnLineInput'
+          maxItems: 200
+          minItems: 1
+        reason:
+          type: string
+          maxLength: 200
+        refund_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        refund_reference:
+          type: string
+          maxLength: 60
+        approval:
+          type: string
+      required:
+      - idempotency_key
+      - lines
+      - reason
+      - refund_method
+      - sale
+      - session
     ReturnLine:
       type: object
       description: Drop cost and price fields for callers without ``products.view_cost``.
@@ -11662,6 +13126,616 @@ components:
       - role_name
       - scope_type
       - warehouse_name
+    Sale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SaleStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        branch_name:
+          type: string
+          readOnly: true
+        branch_address:
+          type: string
+          readOnly: true
+        branch_phone:
+          type: string
+          readOnly: true
+        organization_name:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        session:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        session_number:
+          type: string
+          readOnly: true
+          nullable: true
+        register_code:
+          type: string
+          readOnly: true
+          nullable: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        customer_code:
+          type: string
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_phone:
+          type: string
+          readOnly: true
+        price_type:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        paid_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        change_given:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        refundable:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_by:
+          type: string
+          nullable: true
+          readOnly: true
+        discount_approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        voided_by:
+          type: string
+          nullable: true
+          readOnly: true
+        void_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleLine'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          readOnly: true
+        returns:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - branch
+      - branch_address
+      - branch_code
+      - branch_name
+      - branch_phone
+      - change_given
+      - channel
+      - completed_at
+      - completed_by
+      - created_at
+      - created_by
+      - currency
+      - customer
+      - customer_code
+      - customer_name
+      - customer_phone
+      - discount_approved_by
+      - discount_total
+      - id
+      - lines
+      - note
+      - number
+      - organization_name
+      - paid_total
+      - payments
+      - price_type
+      - refundable
+      - refunded_total
+      - register_code
+      - returns
+      - session
+      - session_number
+      - status
+      - status_label
+      - subtotal
+      - total
+      - void_reason
+      - voided_at
+      - voided_by
+      - warehouse
+      - warehouse_code
+    SaleLine:
+      type: object
+      description: Drop cost and price fields for callers without ``products.view_cost``.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        item_name_ar:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          format: uuid
+          readOnly: true
+        unit_code:
+          type: string
+          readOnly: true
+        tracking:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        resolved_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        serials:
+          readOnly: true
+        returned_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        refunded_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        cost_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - base_quantity
+      - cost_value
+      - discount_amount
+      - id
+      - item_name
+      - item_name_ar
+      - line_no
+      - line_total
+      - quantity
+      - refunded_amount
+      - resolved_unit_price
+      - returned_quantity
+      - serials
+      - sku
+      - tracking
+      - unit
+      - unit_code
+      - unit_price
+      - variant
+    SaleList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SaleStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        register_code:
+          type: string
+          readOnly: true
+          nullable: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        item_count:
+          type: integer
+          readOnly: true
+      required:
+      - branch
+      - branch_code
+      - completed_at
+      - created_at
+      - created_by
+      - customer
+      - customer_name
+      - discount_total
+      - id
+      - item_count
+      - number
+      - refunded_total
+      - register_code
+      - status
+      - status_label
+      - total
+    SaleQuote:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        subtotal:
+          type: string
+        discount_total:
+          type: string
+        total:
+          type: string
+        currency:
+          type: string
+        needs_approval:
+          type: boolean
+      required:
+      - currency
+      - discount_total
+      - lines
+      - needs_approval
+      - subtotal
+      - total
+    SaleReturn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        sale:
+          type: string
+          format: uuid
+          readOnly: true
+        sale_number:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        branch_name:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        refund_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        refund_method_label:
+          type: string
+          readOnly: true
+        refund_reference:
+          type: string
+          readOnly: true
+        refund_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturnLine'
+          readOnly: true
+      required:
+      - approved_by
+      - branch
+      - branch_code
+      - branch_name
+      - created_at
+      - created_by
+      - customer_name
+      - id
+      - lines
+      - number
+      - reason
+      - refund_method
+      - refund_method_label
+      - refund_reference
+      - refund_total
+      - sale
+      - sale_number
+      - warehouse
+      - warehouse_code
+    SaleReturnLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sale_line:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        item_name:
+          type: string
+          readOnly: true
+        unit_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        serials:
+          readOnly: true
+        disposition:
+          allOf:
+          - $ref: '#/components/schemas/SaleReturnLineDispositionEnum'
+          readOnly: true
+        disposition_label:
+          type: string
+          readOnly: true
+        disposition_by:
+          type: string
+          nullable: true
+          readOnly: true
+        disposition_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - disposition
+      - disposition_at
+      - disposition_by
+      - disposition_label
+      - id
+      - item_name
+      - quantity
+      - sale_line
+      - serials
+      - sku
+      - unit_code
+    SaleReturnLineDispositionEnum:
+      enum:
+      - pending
+      - restocked
+      - damaged
+      type: string
+      description: |-
+        * `pending` - Waiting for inspection
+        * `restocked` - Back in stock
+        * `damaged` - Damaged
+    SaleReturnLineInput:
+      type: object
+      properties:
+        sale_line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        serials:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+          maxItems: 500
+      required:
+      - quantity
+      - sale_line
+    SaleStatusEnum:
+      enum:
+      - suspended
+      - completed
+      - voided
+      type: string
+      description: |-
+        * `suspended` - Suspended
+        * `completed` - Completed
+        * `voided` - Voided
     ScopeTypeEnum:
       enum:
       - organization
@@ -11725,6 +13799,116 @@ components:
         * `issued` - Issued
         * `returned` - Returned to supplier
         * `written_off` - Written off
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        register:
+          type: string
+          format: uuid
+          readOnly: true
+        register_code:
+          type: string
+          readOnly: true
+        register_name:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RegisterSessionStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        opened_by:
+          type: string
+          nullable: true
+          readOnly: true
+        opened_by_id:
+          type: string
+          format: uuid
+          readOnly: true
+        opened_at:
+          type: string
+          format: date-time
+          readOnly: true
+        opening_float:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        closed_by:
+          type: string
+          nullable: true
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expected_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        difference:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        closing_note:
+          type: string
+          readOnly: true
+      required:
+      - branch
+      - branch_code
+      - closed_at
+      - closed_by
+      - closing_note
+      - counted_cash
+      - difference
+      - expected_cash
+      - id
+      - number
+      - opened_at
+      - opened_by
+      - opened_by_id
+      - opening_float
+      - register
+      - register_code
+      - register_name
+      - status
+      - status_label
+      - warehouse
+      - warehouse_code
     Specification:
       type: object
       properties:
@@ -12604,6 +14788,31 @@ components:
       - supplier_name
       - warehouse
       - warehouse_code
+    SuspendInput:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        customer_name:
+          type: string
+          maxLength: 200
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInput'
+          maxItems: 200
+          minItems: 1
+        note:
+          type: string
+          maxLength: 300
+      required:
+      - lines
+      - session
     TrackingEnum:
       enum:
       - none
@@ -13076,6 +15285,16 @@ components:
       - product
       - sku
       - updated_at
+    VoidInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+        approval:
+          type: string
+      required:
+      - reason
     Warehouse:
       type: object
       properties:
