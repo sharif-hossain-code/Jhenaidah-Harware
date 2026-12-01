@@ -25,6 +25,7 @@ function cart(lines: { variant: string; unit: string | null; quantity: string }[
     free_delivery_over: null,
     total: null,
     currency: "QAR",
+    weight_kg: "0.000",
     problems: [],
     item_count: lines.length,
     signed_in: false,

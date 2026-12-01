@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 5 (online storefront and checkout, with sandbox payments) awaiting review, on top of Phases 0 to 4. The Phase 4 hardware test is on hold. Delivery dispatch and accounting are not built yet.
+> **Status:** Phase 6 (order fulfilment and delivery) awaiting review, on top of Phases 0 to 5. The Phase 4 hardware test is on hold. Accounting is not built yet.
 
 ## Stack
 
@@ -48,7 +48,7 @@ It also posts opening stock into each warehouse with minimum levels, so **Stock*
 
 The seed adds three tills: `DOH-1` and `DOH-2` in Doha and `IND-1` in the Industrial Area. To try the till, sign in as `doha.cashier`, open **Point of sale** (`/pos`), pick `DOH-1` and count a float. Scan or type `6281000000011` (cement) or `SCR-4X40`, press **Pay**, take cash and print the receipt. A discount or refund asks for a manager: `doha.manager` types their own password at the till. **Close register** asks for the counted cash and then shows the expected amount and the difference. Managers see sales, customer returns and register sessions in the ERP.
 
-The online store opens at http://localhost:3000 (English at `/en`, Arabic at `/ar`). The seed turns it on: prices come from the Doha branch, delivery is from the Central Warehouse (30.00, free over 1000.00) and pickup is at the Doha and Industrial Area stores. Add something to the cart and check out as a guest; the test payment page offers **Pay (test)** and **Decline**. Sign in as `doha.manager` and open **Online orders** to refund it, or mark a pickup order ready and hand it over. The contractor customer has a shop account, `alnoor@example.com` with your `DEV_SEED_PASSWORD`, and sees its own prices in the cart.
+The online store opens at http://localhost:3000 (English at `/en`, Arabic at `/ar`). The seed turns it on: prices come from the Doha branch, delivery is from the Central Warehouse in four zones (Doha city 30.00 and free over 1000.00, Al Rayyan 40.00, Industrial Area 50.00, Al Wakrah 45.00, plus a heavy-load fee) and pickup is at the Doha and Industrial Area stores. Add something to the cart and check out as a guest; the test payment page offers **Pay (test)** and **Decline**. Sign in as `doha.manager` and open **Online orders** to refund it, or mark a pickup order ready and hand it over. The contractor customer has a shop account, `alnoor@example.com` with your `DEV_SEED_PASSWORD`, and sees its own prices in the cart.
 
 Password-reset and order emails are printed to the backend log in development (`make logs`).
 
@@ -99,6 +99,12 @@ Every stock change is a row in an append-only **movement ledger**; the database 
 ## Sales and POS in one paragraph
 
 A cashier opens a **register session** with a counted float, and only they sell on it. The till sends items and quantities, never prices: the server prices every line, checks the total the cashier saw, takes cash, card or bank transfer payments that must add up exactly, issues stock in the same transaction and numbers the invoice per branch (`INV-DOH-000001`). Each checkout and refund carries an idempotency key, so a retried request returns the first sale instead of making a second one. Discounts, voids of suspended sales, refunds and cash paid in or out need the permission, or a manager typing their password at the till for a one-time approval. Returns go into quarantine at the cost they left with, until someone puts them back to stock or marks them damaged. Barcode scanners work as keyboards; receipts print from the browser on 80 mm paper. See ADR-0008.
+
+To deliver an order, sign in as `central.store` and open **Deliveries**: create the pick list, confirm what was picked, plan the delivery and schedule it on Rashid Khan and a vehicle. Then sign in as `driver1`, open **My deliveries**, dispatch it and confirm it with a signature drawn on the screen (or a photo). The customer's order page shows each step. Zones, drivers and vehicles are under **Delivery setup** (sign in as `owner`).
+
+## Delivery in one paragraph
+
+Paid delivery orders keep their stock reserved until the customer receives it. A pick list names the reserved location and lot; a short pick leaves the rest for a later pick list. A delivery carries picked goods, is scheduled on a driver and vehicle of the order's branch (the vehicle's capacity is checked for the date and slot), goes out, and is confirmed with the recipient's name and a signature or photo, or recorded as failed and rescheduled. Confirming consumes the reservations and issues the stock; goods refused at the site stay picked for another delivery. Partial deliveries leave the order open as partly delivered. Proof files are private and only shown after a permission check. See ADR-0010.
 
 ## Online store in one paragraph
 

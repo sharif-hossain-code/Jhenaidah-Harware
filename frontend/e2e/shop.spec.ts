@@ -53,7 +53,7 @@ test("gate: a guest buys online with the sandbox, a manager refunds, the custome
   // Checkout as a guest, delivered: the fee is added to the total.
   await page.getByRole("link", { name: "Checkout" }).click();
   await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
-  await page.getByLabel(/^Delivery/).check();
+  await page.getByRole("radio", { name: /^Delivery/ }).check();
   await page.getByLabel("Full name").fill("Guest Buyer");
   await page.getByLabel("Mobile number").fill("+974 5555 0101");
   await page.getByLabel("Email").fill(email);

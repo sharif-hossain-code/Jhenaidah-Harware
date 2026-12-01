@@ -1131,6 +1131,8 @@ class StaffOrderSerializer(CustomerOrderSerializer):
     lines = StaffOrderLineSerializer(many=True)
     branch_code = serializers.CharField(source="branch.code")
     warehouse_code = serializers.CharField(source="warehouse.code")
+    warehouse_id = serializers.UUIDField(source="warehouse.pk")
+    warehouse_branch = serializers.UUIDField(source="warehouse.branch_id", allow_null=True)
     account_email = serializers.CharField(source="account.email", allow_null=True)
     customer_code = serializers.CharField(source="customer.code", allow_null=True)
     fulfilled_by = serializers.SerializerMethodField()
@@ -1146,6 +1148,8 @@ class StaffOrderSerializer(CustomerOrderSerializer):
             "branch",
             "branch_code",
             "warehouse_code",
+            "warehouse_id",
+            "warehouse_branch",
             "account_email",
             "customer_code",
             "price_type",

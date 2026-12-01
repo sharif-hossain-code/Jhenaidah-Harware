@@ -61,6 +61,16 @@
 | `payments_onlinepayment` | unique (`provider`, `provider_reference`); unique `order` where `applied_to_order`; checks `amount > 0`, `0 <= refunded_amount <= amount`, an applied payment has succeeded | **At most one payment pays an order** |
 | `payments_paymentevent` | unique (`provider`, `event_id`) | **A repeated webhook changes nothing** |
 | `payments_paymentrefund` | unique (`organization`, `idempotency_key`); check `amount > 0` | A repeated refund request cannot refund twice |
+| `shop_onlineorderline` (Phase 6) | check `0 <= delivered_quantity <= picked_quantity <= base_quantity` | **Partial fulfilment never over-delivers or closes a line early** |
+| `shop_ordernotification` (Phase 6) | unique (`order`, `kind`, `channel`, `key`) replaces the Phase 5 rule; `key` names the delivery and its date, slot or attempt | A delivery message is sent once per step |
+| `delivery_deliveryzone` | unique (`organization`, `UPPER(code)`); checks fees `>= 0`, `free_over >= 0` | |
+| `delivery_vehicle` | unique (`organization`, `UPPER(plate_number)`); check `capacity_kg > 0` | |
+| `delivery_driver` | one driver per staff login (`user` one-to-one) | |
+| `delivery_picklist` | unique (`organization`, `number`); unique `order` where status is open | **One pick list at a time per order** |
+| `delivery_picklistline` | checks `quantity > 0`, `0 <= picked_quantity <= quantity` | |
+| `delivery_delivery` | unique (`organization`, `number`); checks: scheduled, out for delivery and delivered need a date, driver and vehicle; delivered needs `delivered_at`; failed needs a reason | |
+| `delivery_deliveryline` | unique (`delivery`, `order_line`); checks `quantity > 0`, `0 <= delivered_quantity <= quantity` | |
+| `delivery_proofofdelivery` | one per delivery; check: a signature or a photo is present | **No delivery without proof** |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
 

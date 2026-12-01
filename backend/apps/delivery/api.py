@@ -780,6 +780,7 @@ class DeliveryViewSet(
         "complete": "deliveries.deliver",
         "fail": "deliveries.deliver",
         "proof": "deliveries.view",
+        "crew": "deliveries.dispatch",
         "mine": "deliveries.deliver",
     }
     driver_actions = {"retrieve", "send_out", "complete", "fail", "proof"}
@@ -953,6 +954,52 @@ class DeliveryViewSet(
         response["X-Content-Type-Options"] = "nosniff"
         response["Content-Disposition"] = f'inline; filename="{delivery.number}-{kind}"'
         return response
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("date", OpenApiTypes.DATE),
+            OpenApiParameter("slot", str, enum=DeliverySlot.values),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    @action(detail=True, methods=["get"])
+    def crew(self, request: Request, pk: str | None = None) -> Response:
+        """Active drivers and vehicles of the order's branch, with each vehicle's load
+        already booked for the date and slot."""
+        delivery = self._delivery("deliveries.dispatch")
+        branch_id = delivery.order.branch_id
+        day = _date_param(request, "date", delivery.scheduled_date or timezone.localdate())
+        slot = request.query_params.get("slot") or delivery.slot or DeliverySlot.MORNING
+        booked = {
+            row["vehicle"]: row["kg"]
+            for row in Delivery.objects.filter(
+                scheduled_date=day,
+                slot=slot,
+                status__in=[DeliveryStatus.SCHEDULED, DeliveryStatus.OUT_FOR_DELIVERY],
+            )
+            .exclude(pk=delivery.pk)
+            .values("vehicle")
+            .annotate(kg=Sum("weight_kg"))
+        }
+        drivers = Driver.objects.filter(branch_id=branch_id, is_active=True)
+        vehicles = Vehicle.objects.filter(branch_id=branch_id, is_active=True)
+        return Response(
+            {
+                "date": day.isoformat(),
+                "slot": slot,
+                "drivers": [{"id": str(d.pk), "name": d.name, "phone": d.phone} for d in drivers],
+                "vehicles": [
+                    {
+                        "id": str(v.pk),
+                        "plate_number": v.plate_number,
+                        "kind_label": v.get_kind_display(),
+                        "capacity_kg": str(v.capacity_kg),
+                        "booked_kg": str(booked.get(v.pk) or Decimal(0)),
+                    }
+                    for v in vehicles
+                ],
+            }
+        )
 
     @extend_schema(responses={200: DeliveryListSerializer(many=True)})
     @action(detail=False, methods=["get"])

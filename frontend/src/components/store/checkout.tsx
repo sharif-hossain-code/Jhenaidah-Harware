@@ -86,6 +86,9 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
   const client = useQueryClient();
   const [method, setMethod] = useState<"delivery" | "pickup">(config.delivery ? "delivery" : "pickup");
   const [pickup, setPickup] = useState(config.pickup_points[0]?.id ?? "");
+  const zones = config.delivery_zones ?? [];
+  const [zone, setZone] = useState(zones[0]?.id ?? "");
+  const chosenZone = zones.find((z) => z.id === zone);
   const [form, setForm] = useState({
     contact_name: account?.name ?? "",
     contact_email: account?.email ?? "",
@@ -101,7 +104,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
   const [placing, setPlacing] = useState(false);
   // One key per attempt: a retry after a lost response cannot place a second order.
   const key = useRef(newKey());
-  const quote = useCart(method === "pickup" ? { method, warehouse: pickup || undefined } : { method });
+  const quote = useCart(method === "pickup" ? { method, warehouse: pickup || undefined } : { method, zone: zone || undefined });
   const set = (name: keyof typeof form) => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [name]: e.target.value }));
     key.current = newKey();
@@ -122,6 +125,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
           idempotency_key: key.current,
           fulfilment_method: method,
           pickup_warehouse: method === "pickup" ? pickup : null,
+          delivery_zone: method === "delivery" && zone ? zone : null,
           contact_name: form.contact_name,
           contact_email: form.contact_email,
           contact_phone: form.contact_phone,
@@ -154,7 +158,9 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
     }
   }
 
-  const deliveryHint = config.free_delivery_over
+  const deliveryHint = zones.length > 0
+    ? t("checkout.deliveryHintZones")
+    : config.free_delivery_over
     ? t("checkout.deliveryHint", {
         fee: formatMoney(lang, config.delivery_fee, config.currency),
         over: formatMoney(lang, config.free_delivery_over, config.currency),
@@ -250,6 +256,36 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
           {method === "delivery" ? (
             <fieldset className="grid gap-3 rounded-lg bg-surface p-4 shadow-sm sm:grid-cols-2">
               <legend className="px-1 font-semibold">{t("checkout.address")}</legend>
+              {zones.length > 0 ? (
+                <div className="sm:col-span-2">
+                  <TextField id="zone" label={t("checkout.zone")} error={errors.delivery_zone}>
+                    <select
+                      id="zone"
+                      value={zone}
+                      onChange={(e) => {
+                        setZone(e.target.value);
+                        key.current = newKey();
+                      }}
+                      className={input}
+                    >
+                      {zones.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {localName(lang, z)} · {formatMoney(lang, z.base_fee, config.currency)}
+                          {z.free_over ? `${lang === "ar" ? "، " : ", "}${t("checkout.zoneFree", { over: formatMoney(lang, z.free_over, config.currency) })}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </TextField>
+                  {chosenZone ? (
+                    <p className="mt-1 text-xs text-muted">
+                      {lang === "ar" ? chosenZone.areas_ar || chosenZone.areas : chosenZone.areas}
+                      {chosenZone.heavy_over_kg
+                        ? ` ${t("checkout.zoneHeavy", { kg: formatQuantity(chosenZone.heavy_over_kg), fee: formatMoney(lang, chosenZone.heavy_fee, config.currency) })}`
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               <TextField id="area" label={t("checkout.area")}>
                 <input id="area" autoComplete="address-level2" value={form.area} onChange={set("area")} className={input} />
               </TextField>

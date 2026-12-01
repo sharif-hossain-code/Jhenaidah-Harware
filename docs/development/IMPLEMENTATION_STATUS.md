@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 1 December 2026 (Phase 5)
+Last updated: 1 December 2026 (Phase 6)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -14,11 +14,44 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 3 | Inventory, suppliers and procurement | **Implemented, awaiting owner approval** |
 | 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** (hardware test on hold at the owner's request) |
 | 5 | E-commerce storefront and online checkout | **Implemented, awaiting owner approval** (sandbox payments only; no real gateway chosen yet) |
-| 6 | Order fulfilment and delivery | Planned |
+| 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges are on the order and paid with it; posting them to accounts waits for Phase 7) |
 | 7 | Accounting and financial control | Planned |
 | 8 | Customer accounts, CRM and credit | Planned |
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 6 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Fulfilment orders and picking lists | Done | `apps/delivery`: `PickList`, `PickListLine`; `/api/v1/pick-lists/` (create from an order, confirm, cancel); `/erp/pick-lists` and `/erp/pick-lists/[id]` |
+| 2 | Reservation-to-pick workflow | Done | `services.create_pick_list` lists the active reservations (location and lot) for what is not yet picked; stock stays reserved until delivered |
+| 3 | Partial fulfilment | Done | Short picks, part deliveries and refused goods; per-line `picked_quantity` and `delivered_quantity`; order fulfilment `partially_fulfilled` until every line is delivered |
+| 4 | Delivery zones and charge rules | Done | `DeliveryZone` (base fee, free from a subtotal, heavy-load fee above a weight); zone chosen at checkout and priced on the server; `/erp/delivery-setup` |
+| 5 | Driver and vehicle records | Done | `Driver` (optionally linked to a staff login), `Vehicle` (plate, type, capacity) per branch; `/api/v1/drivers/`, `/api/v1/vehicles/` |
+| 6 | Delivery assignment and scheduling | Done | `POST /api/v1/deliveries/<id>/schedule/` (date, slot, driver, vehicle; vehicle capacity per date and slot); `GET …/crew/` lists the branch's drivers and vehicles with their booked load |
+| 7 | Dispatch and delivery status transitions | Done | planned → scheduled → out for delivery → delivered or failed; cancel before dispatch; every step in `DeliveryEvent` and the audit log |
+| 8 | Proof of delivery | Done | Recipient name plus signature (drawn on screen) or photo, optional GPS and accepted quantities; PNG or JPEG only, 5 MB; private storage streamed by `GET …/proof/<signature|photo>/` |
+| 9 | Failed delivery and rescheduling | Done | `fail` with a reason code; the goods stay picked and reserved; `schedule` again sends it out on a new attempt |
+| 10 | Customer notifications | Done | Scheduled, on its way (with the driver), delivered and failed emails in the order's language; a delivery timeline on the customer's order page |
+| 11 | Delivery operations dashboard | Done | `/api/v1/delivery-dashboard/` and `/erp/deliveries` (orders to pick and to plan, the day's deliveries by status and driver, failed ones to reschedule); `/api/v1/delivery-report/` and `/erp/delivery-report` (by driver and zone, first-attempt success); `/erp/my-deliveries` for drivers |
+
+### Phase 6 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Orders can be fulfilled from an authorized warehouse | `test_permissions_follow_the_fulfilling_warehouse_and_the_assigned_driver` (a supervisor of another branch gets 403 or 404; a cashier gets 403; a driver sees only their own deliveries); `test_pickup_orders_are_not_delivered`; the pick list names the reserved locations in the fulfilling warehouse (`test_gate_online_order_picked_dispatched_and_delivered`) |
+| Partial fulfilment does not incorrectly close outstanding lines | `test_partial_pick_and_partial_delivery_keep_the_rest_open` (6 of 10 picked, 4 accepted: the order stays confirmed and partly delivered, 6 stay reserved, the next pick list asks only for the 4 never picked, the order completes after the second delivery, and the ledger reconciles); database check `0 <= delivered <= picked <= base_quantity` |
+| Delivery status is distinct from payment and order status | Separate `Delivery.status`; the gate test checks the order stays confirmed and paid while out for delivery and completed and paid after; the customer page shows the three order statuses plus each delivery |
+| Proof of delivery is stored and access-controlled | `test_proof_is_required_and_checked` (no proof, a fake image or a blank name is refused; no double delivery); the permissions test (staff in scope and the driver may open the file, another branch gets 404, anonymous 403; no-store caching); the browser gate test checks the same |
+| Delivery charges are represented correctly in the sale and accounting flow | `test_zone_charges_reach_the_checkout_total` (zone fee, free threshold, heavy-load fee, zone required at checkout; the order total includes the fee and the database checks `total = subtotal + delivery_fee`). **Accounting is Phase 7:** no journals are posted yet, so the delivery fee reaches the order and its payment but not the ledger |
+| Gate: an online order through picking, dispatch and delivery confirmation | Browser test "gate: an online order is picked, dispatched and delivered with proof" (`frontend/e2e/delivery.spec.ts`) and `test_gate_online_order_picked_dispatched_and_delivered` |
+
+Also tested: `test_failed_delivery_is_rescheduled_and_reported` (Arabic failure email, reschedule, second attempt, history, report), `test_vehicle_capacity_and_branch_are_checked`, `test_refund_waits_for_the_road_and_cancels_open_deliveries`, `test_dashboard_lists_work_to_do`, `test_zones_drivers_and_vehicles_are_managed_in_scope`.
+
+New permission keys: `deliveries.view`, `deliveries.pick`, `deliveries.dispatch`, `deliveries.deliver`, `deliveries.manage`. Branch Manager gets all five; Warehouse Supervisor gets view, pick, dispatch and deliver; Inventory Manager gets view; Delivery Staff gets deliver. Zones need `deliveries.manage` organization-wide.
+
+All 11 tasks are done; the accounting part of the charges criterion completes with Phase 7.
 
 ## Phase 5 checklist
 
@@ -195,6 +228,16 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 6 verification log (1 December 2026, Linux)
+
+- Backend `pytest`: 285 passed (11 new for Phase 6), against real PostgreSQL 16.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 47 passed (5 new for delivery helpers). `next build`: succeeded.
+- `seed_dev_data` on the existing development database added the four zones, three drivers (one linked to the new `driver1` login), three vehicles and item weights.
+- Playwright: 16 browser tests passed, 1 of them new (`frontend/e2e/delivery.spec.ts`): a guest orders two bags of cement for delivery to the Al Rayyan zone (40.00 fee) and pays; `central.store` creates and confirms the pick list, plans the delivery and schedules it on Rashid Khan and vehicle 123456; the customer sees it scheduled; `driver1` dispatches it from **My deliveries** and confirms it with a signature drawn on the screen; the proof image is served to the driver with no-store caching and refused to an anonymous browser; the customer sees the order completed, paid and delivered, received by the site foreman. The Phase 5 checkout test now chooses delivery by its radio button, because the checkout also has a delivery zone field.
+- Checked at 390 px (driver's delivery page, Arabic checkout with zones) and 1280 px (deliveries dashboard, delivery setup): no sideways scrolling.
+- As in Phase 5, Django, Celery and `next dev` ran on the host with PostgreSQL and Redis in Docker.
+
 ## Phase 5 verification log (1 December 2026, Linux)
 
 - Backend `pytest`: 274 passed (23 new for Phase 5), against real PostgreSQL 16, including parallel orders racing for the same stock and the same webhook delivered twice at once.
@@ -265,7 +308,11 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 - The storefront is in English and Arabic; the Arabic text needs a review by a native speaker. The ERP and the till are English only.
 - Online payments use the sandbox provider only. A real gateway (and its webhook secret) is a new provider class once the owner chooses one.
-- Online orders are not posted to accounts yet (Phase 7). Delivery zones, slots and dispatch are Phase 6; a delivery order stays confirmed with its stock reserved.
+- Online orders, delivery charges and delivered goods are not posted to accounts yet (Phase 7).
+- Delivery is for online orders only. POS and trade sales cannot be delivered yet, and delivered goods cannot be returned online yet.
+- There is no route planning or live driver tracking. The GPS position is recorded only when the driver confirms a delivery.
+- Proof files are stored on the server's disk (`PRIVATE_MEDIA_ROOT`); production needs a private object store or a backed-up volume (Phase 10).
+- Items without a recorded weight count as zero for vehicle capacity and heavy-load fees.
 - A handed-over online order cannot be refunded online until returns of online orders exist; take the goods back first.
 - Serial-tracked and non-stocked products are not sold online yet.
 - Shop accounts have no password reset or email verification yet. Wishlists and quotation requests are not built.

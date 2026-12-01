@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 
 import { BackLink, Facts, StatusBadge } from "@/components/inventory/parts";
@@ -9,7 +10,7 @@ import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Table, Td
 import { api } from "@/lib/api";
 import { formatPrice, formatQuantity } from "@/lib/decimal";
 import { staffActions, type StaffOnlineOrder } from "@/lib/online-orders";
-import { canInBranch, formatDateTime } from "@/lib/permissions";
+import { canInBranch, canInWarehouse, formatDateTime } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 
 function ReasonForm({
@@ -54,11 +55,20 @@ function ReasonForm({
 export default function OnlineOrderPage() {
   const { id } = useParams<{ id: string }>();
   const { data: me } = useMe();
+  const router = useRouter();
   const client = useQueryClient();
   const order = useQuery({ queryKey: ["online-orders", id], queryFn: () => api<StaffOnlineOrder>(`/online-orders/${id}/`) });
   const [mode, setMode] = useState<"refund" | "cancel" | null>(null);
   // One key per refund attempt, so a double click or a retry cannot refund twice.
   const refundKey = useRef(crypto.randomUUID());
+  const start = useMutation({
+    mutationFn: (kind: "pick" | "plan") =>
+      api<{ id: string }>(kind === "pick" ? "/pick-lists/" : "/deliveries/", { method: "POST", body: { order: id } }).then((r) => ({ kind, id: r.id })),
+    onSuccess: ({ kind, id: target }) => {
+      void client.invalidateQueries({ queryKey: ["online-orders"], exact: false });
+      router.push(kind === "pick" ? `/erp/pick-lists/${target}` : `/erp/deliveries/${target}`);
+    },
+  });
   const act = useMutation({
     mutationFn: ({ path, body }: { path: string; body?: unknown }) =>
       api<StaffOnlineOrder>(`/online-orders/${id}/${path}/`, { method: "POST", body }),
@@ -75,6 +85,8 @@ export default function OnlineOrderPage() {
   const o = order.data;
   const allowed = staffActions(o);
   const can = (code: string) => canInBranch(me, code, o.branch);
+  // Delivery steps are allowed in the fulfilling warehouse or the order's branch (UI hint).
+  const canDelivery = (code: string) => can(code) || canInWarehouse(me, code, { id: o.warehouse_id, branch: o.warehouse_branch });
   const address = Object.values(o.delivery_address ?? {}).filter(Boolean).join(", ");
 
   return (
@@ -118,14 +130,21 @@ export default function OnlineOrderPage() {
             />
           </Card>
           <Card title="Items">
-            <Table head={["SKU", "Item", "Quantity", "Price", "Total"]}>
+            <Table head={["SKU", "Item", "Quantity", ...(o.fulfilment_method === "delivery" ? ["Picked", "Delivered"] : []), "Price", "Total"]}>
               {o.lines.map((l) => (
                 <tr key={l.line_no}>
                   <Td className="font-mono text-xs">{l.sku}</Td>
                   <Td>{l.name}</Td>
                   <Td>
                     {formatQuantity(l.quantity)} {l.unit_code}
+                    {l.base_quantity !== l.quantity ? <span className="block text-xs text-muted">{formatQuantity(l.base_quantity)} base</span> : null}
                   </Td>
+                  {o.fulfilment_method === "delivery" ? (
+                    <>
+                      <Td>{formatQuantity(l.picked_quantity)}</Td>
+                      <Td>{formatQuantity(l.delivered_quantity)}</Td>
+                    </>
+                  ) : null}
                   <Td>{formatPrice(l.unit_price)}</Td>
                   <Td className="font-medium">{formatPrice(l.line_total)}</Td>
                 </tr>
@@ -189,6 +208,34 @@ export default function OnlineOrderPage() {
               </Table>
             </Card>
           ) : null}
+          {o.pick_lists.length > 0 || o.deliveries.length > 0 ? (
+            <Card title="Picking and delivery">
+              <ul className="space-y-2 text-sm">
+                {o.pick_lists.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center gap-2">
+                    <Link className="font-mono text-xs text-blue hover:underline" href={`/erp/pick-lists/${p.id}`}>
+                      {p.number}
+                    </Link>
+                    <StatusBadge status={p.status} label={p.status_label} />
+                    <span className="text-xs text-muted">{formatDateTime(p.picked_at ?? p.created_at)}</span>
+                  </li>
+                ))}
+                {o.deliveries.map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-center gap-2">
+                    <Link className="font-mono text-xs text-blue hover:underline" href={`/erp/deliveries/${d.id}`}>
+                      {d.number}
+                    </Link>
+                    <StatusBadge status={d.status} label={d.status_label} />
+                    <span className="text-xs text-muted">
+                      {d.scheduled_date ?? "not scheduled"}
+                      {d.driver ? ` · ${d.driver}` : ""}
+                      {d.vehicle ? ` · ${d.vehicle}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
           {o.notifications.length > 0 ? (
             <Card title="Customer messages">
               <Table head={["Message", "To", "Status"]}>
@@ -208,7 +255,7 @@ export default function OnlineOrderPage() {
         </div>
         <Card title="Actions">
           <div className="space-y-3">
-            {act.error ? <ErrorNotice error={act.error} /> : null}
+            {act.error || start.error ? <ErrorNotice error={act.error ?? start.error} /> : null}
             {mode === "refund" ? (
               <ReasonForm
                 label="Reason for the refund"
@@ -239,6 +286,16 @@ export default function OnlineOrderPage() {
                     Hand over to customer
                   </Button>
                 ) : null}
+                {allowed.pick && canDelivery("deliveries.pick") ? (
+                  <Button disabled={start.isPending} onClick={() => start.mutate("pick")}>
+                    Create pick list
+                  </Button>
+                ) : null}
+                {allowed.plan && canDelivery("deliveries.dispatch") ? (
+                  <Button disabled={start.isPending} onClick={() => start.mutate("plan")}>
+                    Plan delivery
+                  </Button>
+                ) : null}
                 {allowed.refund && can("sales.refund") ? (
                   <Button variant="secondary" onClick={() => setMode("refund")}>
                     Refund payment
@@ -251,7 +308,7 @@ export default function OnlineOrderPage() {
                 ) : null}
                 {!Object.values(allowed).some(Boolean) ? <p className="text-sm text-muted">Nothing to do for this order.</p> : null}
                 {o.fulfilment_method === "delivery" && o.status === "confirmed" ? (
-                  <p className="text-xs text-muted">Delivery dispatch arrives with the delivery module (Phase 6). The stock stays reserved for this order.</p>
+                  <p className="text-xs text-muted">The stock stays reserved for this order until it is delivered.</p>
                 ) : null}
               </div>
             )}

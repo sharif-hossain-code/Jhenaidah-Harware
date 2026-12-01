@@ -308,6 +308,10 @@ def test_vehicle_capacity_and_branch_are_checked(
         format="json",
     )
     assert r.status_code == 409 and code(r) == "over_capacity"  # 200 kg on a 150 kg pickup
+    crew_view = staff.get(f"/api/v1/deliveries/{delivery_id}/crew/?date={tomorrow}&slot=morning")
+    assert crew_view.status_code == 200
+    assert {v["plate_number"] for v in crew_view.json()["vehicles"]} == {"123456", "SMALL-1"}
+    assert [d["name"] for d in crew_view.json()["drivers"]] == ["Rashid"]
     elsewhere = Vehicle.objects.create(
         organization=org, branch=branch_a, plate_number="BIG-A", capacity_kg=D("9000")
     )

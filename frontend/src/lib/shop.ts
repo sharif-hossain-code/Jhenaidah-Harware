@@ -23,6 +23,7 @@ export type ShopConfig = {
   delivery_fee: string;
   free_delivery_over: string | null;
   payment_timeout_minutes: number;
+  delivery_zones: DeliveryZoneOption[];
   pickup_points: { id: string; name: string; name_ar: string; address: string; phone: string }[];
   contact_phone: string;
   contact_email: string;
@@ -98,6 +99,7 @@ export type Cart = {
   free_delivery_over: string | null;
   total: string | null;
   currency: string;
+  weight_kg: string;
   problems: string[];
   item_count: number;
   signed_in: boolean;
@@ -121,7 +123,7 @@ export type CustomerOrder = {
   status_label: string;
   payment_status: "unpaid" | "paid" | "refund_pending" | "refunded";
   payment_status_label: string;
-  fulfilment_status: "unfulfilled" | "ready_for_pickup" | "fulfilled" | "not_required";
+  fulfilment_status: "unfulfilled" | "partially_fulfilled" | "ready_for_pickup" | "fulfilled" | "not_required";
   fulfilment_status_label: string;
   fulfilment_method: "delivery" | "pickup";
   warehouse: { name: string; name_ar: string; address: string; phone: string };
@@ -151,6 +153,8 @@ export type CustomerOrder = {
   }[];
   payments: { status: "pending" | "succeeded" | "failed" | "cancelled"; amount: string; created_at: string; failure_reason: string }[];
   refunds: { status: "pending" | "succeeded" | "failed"; amount: string; created_at: string; completed_at: string | null }[];
+  delivery_zone: { code: string; name: string; name_ar: string } | null;
+  deliveries: CustomerDelivery[];
   can_pay: boolean;
   can_cancel: boolean;
   created_at: string;
@@ -159,6 +163,34 @@ export type CustomerOrder = {
   ready_at: string | null;
   fulfilled_at: string | null;
   cancelled_at: string | null;
+};
+
+export type CustomerDelivery = {
+  number: string;
+  status: "planned" | "scheduled" | "out_for_delivery" | "delivered" | "failed";
+  status_label: string;
+  scheduled_date: string | null;
+  slot: "morning" | "afternoon" | "evening" | null;
+  dispatched_at: string | null;
+  delivered_at: string | null;
+  failure_reason: string | null;
+  recipient_name: string | null;
+  driver_name: string | null;
+  driver_phone: string | null;
+  lines: { line_no: number; quantity: string; delivered_quantity: string }[];
+};
+
+export type DeliveryZoneOption = {
+  id: string;
+  code: string;
+  name: string;
+  name_ar: string;
+  areas: string;
+  areas_ar: string;
+  base_fee: string;
+  free_over: string | null;
+  heavy_over_kg: string | null;
+  heavy_fee: string;
 };
 
 export type CheckoutResult = { order: CustomerOrder; checkout_url: string | null; payment_error: string | null };
@@ -205,7 +237,7 @@ export function useShopConfig() {
   return useQuery({ queryKey: ["shop", "config"], queryFn: () => api<ShopConfig>("/shop/config/"), staleTime: 300_000 });
 }
 
-export function useCart(params?: { method?: string; warehouse?: string }) {
+export function useCart(params?: { method?: string; warehouse?: string; zone?: string }) {
   return useQuery({
     queryKey: [...CART_KEY, params ?? {}],
     queryFn: () => api<Cart>("/shop/cart/", { params }),
@@ -246,6 +278,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   insufficient_stock: "error.insufficient_stock",
   throttled: "error.throttled",
   not_found: "error.not_found",
+  zone_required: "error.zone_required",
 };
 
 /** The reader's-language message for an API error; field errors stay as the server wrote them. */

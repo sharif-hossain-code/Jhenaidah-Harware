@@ -6,8 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
-import { formatStoreDate, localName, translator, type Lang } from "@/lib/i18n";
-import { formatMoney, formatQuantity, shopErrorMessage, useShopConfig, type CustomerOrder } from "@/lib/shop";
+import { formatStoreDate, formatStoreDay, localName, translator, type Lang } from "@/lib/i18n";
+import { formatMoney, formatQuantity, shopErrorMessage, useShopConfig, type CustomerDelivery, type CustomerOrder } from "@/lib/shop";
 
 import { StoreNotice } from "./shell";
 
@@ -22,7 +22,13 @@ function Pill({ tone, children }: { tone: "info" | "success" | "danger" | "neutr
 }
 
 /** Order, payment and fulfilment state, each shown on its own. */
-export function OrderBadges({ lang, order }: { lang: Lang; order: Pick<CustomerOrder, "status" | "payment_status" | "fulfilment_status"> }) {
+export function OrderBadges({
+  lang,
+  order,
+}: {
+  lang: Lang;
+  order: Pick<CustomerOrder, "status" | "payment_status" | "fulfilment_status"> & Partial<Pick<CustomerOrder, "fulfilment_method">>;
+}) {
   const t = translator(lang);
   const statusTone = order.status === "confirmed" || order.status === "completed" ? "success" : order.status === "pending_payment" ? "info" : "danger";
   const payTone = order.payment_status === "paid" ? "success" : order.payment_status === "unpaid" ? "neutral" : "info";
@@ -31,9 +37,53 @@ export function OrderBadges({ lang, order }: { lang: Lang; order: Pick<CustomerO
       <Pill tone={statusTone}>{t(`status.${order.status}`)}</Pill>
       <Pill tone={payTone}>{t(`payment.${order.payment_status}`)}</Pill>
       {order.fulfilment_status !== "not_required" ? (
-        <Pill tone={order.fulfilment_status === "unfulfilled" ? "neutral" : "success"}>{t(`fulfilment.${order.fulfilment_status}`)}</Pill>
+        <Pill tone={order.fulfilment_status === "unfulfilled" ? "neutral" : "success"}>{order.fulfilment_status === "fulfilled" && order.fulfilment_method === "delivery" ? t("fulfilment.delivered") : t(`fulfilment.${order.fulfilment_status}`)}</Pill>
       ) : null}
     </span>
+  );
+}
+
+/** Each delivery of the order: when, who is bringing it, and who received it. */
+function DeliveryTimeline({ lang, deliveries, partial }: { lang: Lang; deliveries: CustomerDelivery[]; partial: boolean }) {
+  const t = translator(lang);
+  if (deliveries.length === 0 && !partial) return null;
+  const tone = (d: CustomerDelivery) => (d.status === "delivered" ? "success" : d.status === "failed" ? "danger" : "info");
+  return (
+    <section aria-labelledby="deliveries" className="rounded-lg bg-surface p-4 text-sm shadow-sm" data-testid="order-deliveries">
+      <h2 id="deliveries" className="mb-2 font-semibold">
+        {t("delivery.title")}
+      </h2>
+      {partial ? <p className="mb-2 text-muted">{t("delivery.partial")}</p> : null}
+      <ol className="space-y-3">
+        {deliveries.map((d) => (
+          <li key={d.number} className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span dir="ltr" className="font-mono text-xs">
+                {d.number}
+              </span>
+              <Pill tone={tone(d)}>{t(`delivery.status.${d.status}`)}</Pill>
+            </div>
+            {d.scheduled_date && d.status !== "delivered" ? (
+              <p>{t("delivery.when", { date: formatStoreDay(lang, d.scheduled_date), slot: d.slot ? t(`delivery.slot.${d.slot}`) : "" })}</p>
+            ) : null}
+            {d.driver_name ? (
+              <p>
+                {t("delivery.driver", { name: d.driver_name })} ·{" "}
+                <a dir="ltr" className="text-blue hover:underline" href={`tel:${(d.driver_phone ?? "").replace(/\s/g, "")}`}>
+                  {d.driver_phone}
+                </a>
+              </p>
+            ) : null}
+            {d.status === "delivered" && d.recipient_name ? (
+              <p>{t("delivery.receivedBy", { name: d.recipient_name, date: formatStoreDate(lang, d.delivered_at) })}</p>
+            ) : null}
+            {d.status === "failed" ? (
+              <p className="text-danger">{t("delivery.failed", { reason: t(`delivery.reason.${(d.failure_reason ?? "other") as "other"}`) })}</p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -196,13 +246,17 @@ export function OrderView({ lang, number }: { lang: Lang; number: string }) {
               </p>
             ) : (
               <p>
-                {t("order.deliverTo")}: {address || "—"}
+                {t("order.deliverTo")}: <bdi>{address || "—"}</bdi>
+                {o.delivery_zone ? <span className="block text-muted">{localName(lang, o.delivery_zone)}</span> : null}
               </p>
             )}
             <p className="mt-2 text-muted">
               {o.contact_name} · <span dir="ltr">{o.contact_phone}</span>
             </p>
           </section>
+          {o.fulfilment_method === "delivery" ? (
+            <DeliveryTimeline lang={lang} deliveries={o.deliveries ?? []} partial={o.fulfilment_status === "partially_fulfilled"} />
+          ) : null}
           {o.payments.length > 0 ? (
             <section className="rounded-lg bg-surface p-4 text-sm shadow-sm">
               <h2 className="mb-2 font-semibold">{t("order.payments")}</h2>

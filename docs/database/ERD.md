@@ -224,3 +224,38 @@ erDiagram
 Placing an order creates inventory reservations; each line's `allocations` keeps their ids. Handing a pickup order over consumes them and posts `SALES_ISSUE` movements whose document is the online order. Card details are never stored: the payment provider's page takes them.
 
 Stock movements cannot be updated or deleted (database trigger). Documents are never deleted: they are cancelled, rejected or closed. Document lines cascade only with their own document, which is itself protected.
+
+## Fulfilment and delivery (Phase 6)
+
+```mermaid
+erDiagram
+    Organization ||--o{ DeliveryZone : "delivers to"
+    DeliveryZone |o--o{ OnlineOrder : "charged for"
+    Branch ||--o{ Driver : employs
+    Branch ||--o{ Vehicle : owns
+    User |o--o| Driver : "signs in as"
+    OnlineOrder ||--o{ PickList : "picked by"
+    PickList ||--|{ PickListLine : lines
+    OnlineOrderLine ||--o{ PickListLine : "picked on"
+    StockReservation ||--o{ PickListLine : "picked from"
+    OnlineOrder ||--o{ Delivery : "delivered by"
+    Delivery ||--|{ DeliveryLine : lines
+    OnlineOrderLine ||--o{ DeliveryLine : "sent on"
+    Driver |o--o{ Delivery : drives
+    Vehicle |o--o{ Delivery : carries
+    Delivery ||--o{ DeliveryEvent : history
+    Delivery ||--o| ProofOfDelivery : "proved by"
+
+    DeliveryZone { uuid id PK; string code; string name; decimal base_fee; decimal free_over; decimal heavy_over_kg; decimal heavy_fee; bool is_active }
+    Driver { uuid id PK; uuid branch_id FK; uuid user_id FK; string name; string phone; bool is_active }
+    Vehicle { uuid id PK; uuid branch_id FK; string plate_number; string kind; decimal capacity_kg; bool is_active }
+    PickList { uuid id PK; string number; uuid order_id FK; uuid warehouse_id FK; string status; datetime picked_at }
+    PickListLine { uuid id PK; uuid order_line_id FK; uuid reservation_id FK; uuid location_id FK; uuid lot_id FK; decimal quantity; decimal picked_quantity }
+    Delivery { uuid id PK; string number; uuid order_id FK; uuid warehouse_id FK; uuid zone_id FK; string status; date scheduled_date; string slot; uuid driver_id FK; uuid vehicle_id FK; decimal weight_kg; int attempts; string failure_reason }
+    DeliveryLine { uuid id PK; uuid order_line_id FK; decimal quantity; decimal delivered_quantity }
+    DeliveryEvent { bigint id PK; string status; string note; uuid user_id FK; datetime at }
+    ProofOfDelivery { uuid id PK; string recipient_name; file signature; file photo; decimal latitude; decimal longitude; uuid recorded_by_id FK }
+```
+
+`OnlineOrder` gains `delivery_zone` and `weight_kg`; `OnlineOrderLine` gains `picked_quantity` and `delivered_quantity` (base units). Confirming a delivery consumes the line's reservations and posts `SALES_ISSUE` movements whose document is the delivery. Proof files live in private storage, never under a public URL.
+
