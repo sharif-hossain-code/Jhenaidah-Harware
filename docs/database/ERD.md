@@ -259,3 +259,42 @@ erDiagram
 
 `OnlineOrder` gains `delivery_zone` and `weight_kg`; `OnlineOrderLine` gains `picked_quantity` and `delivered_quantity` (base units). Confirming a delivery consumes the line's reservations and posts `SALES_ISSUE` movements whose document is the delivery. Proof files live in private storage, never under a public URL.
 
+
+## Accounting (Phase 7)
+
+```mermaid
+erDiagram
+    Organization ||--o{ Account : "chart of accounts"
+    Account ||--o{ AccountMapping : "mapped by"
+    Organization ||--o{ FiscalYear : has
+    FiscalYear ||--|{ Period : "12 months"
+    Period ||--o{ JournalEntry : contains
+    JournalEntry ||--|{ JournalLine : lines
+    Account ||--o{ JournalLine : "posted to"
+    JournalEntry |o--o| JournalEntry : "reversal of"
+    PostingEvent |o--o| JournalEntry : "posted as"
+    Account ||--o{ CashBankAccount : "ledger account of"
+    CashBankAccount ||--o{ Expense : "paid from"
+    CashBankAccount ||--o{ PartnerPayment : "paid from / into"
+    PartnerPayment ||--o{ PaymentAllocation : settles
+    CashBankAccount ||--o{ BankStatementLine : statement
+    BankStatementLine |o--o| JournalLine : "matched to"
+    Customer |o--o{ JournalLine : "receivable of"
+    Supplier |o--o{ JournalLine : "payable to"
+    Branch |o--o{ JournalLine : "cost centre"
+
+    Account { uuid id PK; string code; string name; string name_ar; string type; string category; bool is_control; bool is_active }
+    AccountMapping { uuid id PK; string key; uuid account_id FK; date effective_from }
+    FiscalYear { uuid id PK; string name; date start_date; date end_date }
+    Period { uuid id PK; int number; date start_date; date end_date; string status; datetime closed_at; datetime locked_at }
+    JournalEntry { uuid id PK; string number; date date; string kind; string status; string source_type; string source_id; string source_number; string memo; decimal total; uuid reversal_of_id FK }
+    JournalLine { bigint id PK; int line_no; uuid account_id FK; decimal debit; decimal credit; uuid branch_id FK; uuid customer_id FK; uuid supplier_id FK; string reference; string party_name; date due_date }
+    PostingEvent { bigint id PK; string kind; string source_id; json payload; string status; int attempts; string error_code; date post_on; uuid journal_id FK }
+    CashBankAccount { uuid id PK; string name; string kind; uuid account_id FK; uuid branch_id FK; string bank_name; bool is_active }
+    Expense { uuid id PK; string number; date date; uuid account_id FK; uuid paid_from_id FK; decimal amount; string status; uuid journal_id FK; uuid void_journal_id FK }
+    PartnerPayment { uuid id PK; string number; string direction; uuid supplier_id FK; uuid customer_id FK; decimal amount; decimal unallocated; string status; uuid journal_id FK; uuid void_journal_id FK }
+    PaymentAllocation { uuid id PK; string reference; decimal amount }
+    BankStatementLine { uuid id PK; date date; string description; decimal amount; bigint matched_line_id FK }
+```
+
+Operational modules never write journals. They add a `PostingEvent` in their own transaction; the outbox posts it after commit (ADR-0011). Journal lines use `NUMERIC(20, 4)`. Receivables and payables are not separate invoice tables: open items are the sums of posted receivable or payable lines by party and `reference`.

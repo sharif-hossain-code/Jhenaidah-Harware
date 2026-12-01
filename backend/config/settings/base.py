@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.shop",
     "apps.payments",
     "apps.delivery",
+    "apps.accounting",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -167,6 +168,7 @@ PAYMENT_SANDBOX_WEBHOOK_SECRET = env(
 )
 CELERY_BEAT_SCHEDULE = {
     "expire-unpaid-online-orders": {"task": "shop.expire_unpaid_orders", "schedule": 60.0},
+    "post-accounting-events": {"task": "accounting.post_pending_events", "schedule": 60.0},
 }
 
 # --- Static files ---------------------------------------------------------
@@ -216,6 +218,17 @@ SPECTACULAR_SETTINGS = {
         "DeliveryFailureReasonEnum": "apps.delivery.models.FailureReason",
         "DeliverySlotEnum": "apps.delivery.models.DeliverySlot",
         "AdjustmentReasonEnum": "apps.inventory.models.AdjustmentReason",
+        "AccountTypeEnum": "apps.accounting.models.AccountType",
+        "AccountCategoryEnum": "apps.accounting.models.AccountCategory",
+        "MappingKeyEnum": "apps.accounting.models.MappingKey",
+        "PeriodStatusEnum": "apps.accounting.models.PeriodStatus",
+        "JournalStatusEnum": "apps.accounting.models.JournalStatus",
+        "JournalKindEnum": "apps.accounting.models.JournalKind",
+        "PostingEventKindEnum": "apps.accounting.models.EventKind",
+        "PostingEventStatusEnum": "apps.accounting.models.EventStatus",
+        "CashBankKindEnum": "apps.accounting.models.CashBankKind",
+        "AccountingDocumentStatusEnum": "apps.accounting.models.DocumentStatus",
+        "PaymentDirectionEnum": "apps.accounting.models.PaymentDirection",
     },
 }
 

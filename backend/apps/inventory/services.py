@@ -363,6 +363,18 @@ def post_movements(
             balance.save()
         for cost in costs.values():
             cost.save()
+        if any(m.value for m in movements):
+            # The accounting journal for this change is posted from the outbox.
+            from apps.accounting.models import EventKind
+            from apps.accounting.outbox import enqueue
+
+            enqueue(
+                movements[0].organization_id,
+                EventKind.STOCK,
+                movements[0].pk,
+                number=document.number,
+                payload={"movement_ids": [m.pk for m in movements]},
+            )
     return movements
 
 

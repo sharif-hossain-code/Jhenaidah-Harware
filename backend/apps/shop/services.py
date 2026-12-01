@@ -31,6 +31,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
+from apps.accounting.models import EventKind
+from apps.accounting.outbox import enqueue
 from apps.audit.services import record_event
 from apps.catalog.models import Product, ProductType, ProductVariant, Tracking, UnitOfMeasure
 from apps.core.decimals import q_money
@@ -890,6 +892,7 @@ def hand_over(order: OnlineOrder, *, user: Any, request: Any = None) -> OnlineOr
                 "updated_at",
             ]
         )
+        enqueue(order.organization_id, EventKind.PICKUP, order.pk, number=order.number)
         record_event(
             "online_order.handed_over",
             actor=user,

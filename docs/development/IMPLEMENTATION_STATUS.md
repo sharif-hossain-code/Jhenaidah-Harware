@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 1 December 2026 (Phase 6)
+Last updated: 1 December 2026 (Phase 7)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -14,11 +14,51 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 3 | Inventory, suppliers and procurement | **Implemented, awaiting owner approval** |
 | 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** (hardware test on hold at the owner's request) |
 | 5 | E-commerce storefront and online checkout | **Implemented, awaiting owner approval** (sandbox payments only; no real gateway chosen yet) |
-| 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges are on the order and paid with it; posting them to accounts waits for Phase 7) |
-| 7 | Accounting and financial control | Planned |
+| 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges now post to their own income account, Phase 7) |
+| 7 | Accounting and financial control | **Implemented, awaiting owner approval and the accountant's validation** (the gate: an accountant must validate the scenarios in `docs/accounting/ACCOUNTING_POLICY.md` before production use) |
 | 8 | Customer accounts, CRM and credit | Planned |
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 7 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Accounting policies documented | Done (draft) | `docs/accounting/ACCOUNTING_POLICY.md`: principles, starting chart, mappings, what each event posts, periods, open items, the 11 scenarios for the accountant. **Not approved yet** |
+| 2 | Chart of accounts | Done | `Account` (type, category, control flag, Arabic name); `accounting/chart.py` starting chart; `/api/v1/accounting/accounts/`; `/erp/accounting/chart` (accounts and dated mappings) |
+| 3 | Fiscal years and periods | Done | `FiscalYear` with 12 monthly `Period`s; `/api/v1/accounting/fiscal-years/`, `/api/v1/accounting/periods/`; `/erp/accounting/periods` |
+| 4 | Journal entries and lines | Done | `JournalEntry`, `JournalLine` (4 decimals, branch, customer or supplier, reference, due date); `/api/v1/accounting/journals/`; `/erp/accounting/journals` |
+| 5 | Posting service with balance validation | Done | `accounting/posting.py` (`post_journal`, `validate_lines`); database trigger refuses an unbalanced posting |
+| 6 | Immutable posted journals and reversal workflow | Done | Triggers in `0002_journal_integrity`; model and QuerySet guards; `reverse` keeps both journals linked; manual journals reversed, expenses and payments voided |
+| 7 | Source-event posting with duplicate prevention | Done | `PostingEvent` outbox, unique per source; Celery task after commit plus a one-minute beat; journal unique per source; failures kept with a reason and retried at `/erp/accounting/events` |
+| 8 | Sales, COGS, purchase, inventory and return mappings | Done | `accounting/rules.py`: stock movements (every type), till sales, returns, cash in/out and counts, online payments and refunds, deliveries and collections (with delivery charges), supplier bills and cancellations; dated `AccountMapping` |
+| 9 | Customer receivables and supplier payables | Done | Receivable and payable lines carry the party, document reference and due date; open items per party and document (`/api/v1/accounting/open-items/`) |
+| 10 | Payment allocation | Done | `PartnerPayment` and `PaymentAllocation` (supplier payments and customer receipts, checked against open items under a lock; the rest stays unallocated); `/erp/accounting/payments` |
+| 11 | Expenses and cash/bank accounts | Done | `CashBankAccount`, `Expense` (posted at once, voided with a reversal); `/erp/accounting/expenses`, `/erp/accounting/bank` |
+| 12 | Bank reconciliation foundation | Done | `BankStatementLine` entered by hand and matched one-to-one to a ledger line of the same amount; ledger against statement balance with the open items that explain the difference |
+| 13 | Period closing and lock controls | Done | Close (refused while postings or drafts wait), reopen, lock (final, in order); late postings need `accounting.lock_period` |
+| 14 | General ledger, trial balance, P&L and balance sheet | Done | `accounting/reports.py`; `/api/v1/accounting/reports/…`; `/erp/accounting/reports` (P&L by branch as the cost centre) |
+| 15 | AR/AP ageing and statements | Done | Ageing by due date (not due, 1–30, 31–60, 61–90, over 90) and party statements with opening and closing balances |
+| 16 | Reconcile accounting inventory to the inventory valuation ledger | Done | Inventory reconciliation (per branch, plus goods in transit, and postings still waiting) and a source reconciliation of eight operational totals against the ledger |
+
+### Phase 7 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Every posted journal balances | `test_database_refuses_to_post_an_unbalanced_journal` (raw SQL posting of an unbalanced, one-line or zero journal is refused by the trigger); `validate_lines` refuses unbalanced drafts; trial balance `balanced` in every scenario test and in the browser test |
+| Posted journals cannot be edited | `test_posted_journals_balance_and_cannot_be_changed` (model save, delete, QuerySet update and raw SQL update, delete and line insert are all refused); the browser test checks a posted journal offers no edit |
+| Reversals preserve audit history | `test_reversal_preserves_history` (both journals stay posted and linked, a second reversal is refused, the net is zero); browser test posts and reverses a journal and follows the links both ways |
+| Duplicate source events cannot create duplicate journals | `test_duplicate_source_events_do_not_duplicate_journals` (repeated enqueue, repeated processing and a second journal for the same source are refused by unique constraints) |
+| Locked periods reject unauthorized postings | `test_closed_and_locked_periods_refuse_postings` (closed: refused unless `accounting.lock_period` chooses to post into it; locked: refused for everyone, cannot reopen); `test_late_events_move_to_an_open_period_and_close_waits_for_them` |
+| Sales, COGS, inventory and payment postings reconcile | `test_till_sale_return_and_count_reconcile`, `test_purchases_payables_payments_and_returns`, `test_partial_deliveries_recognise_revenue_and_the_delivery_charge_once`, `test_refund_before_shipping_cancels_the_payment`: source and inventory reconciliations show zero differences; on the development database after every browser test ran, all eight source rows and inventory reconcile |
+| Reports reconcile to general ledger lines | Every report reads posted journal lines only (`reports.posted_lines`); `test_expenses_bank_reconciliation_and_statements` checks the trial balance, P&L, balance sheet, ageing and statement against the expected ledger amounts |
+| Gate: an accountant validates the accounting scenarios before production use | **Pending.** A human step. The scenarios and a sign-off line are in `docs/accounting/ACCOUNTING_POLICY.md` section 8 |
+
+Also tested: `test_control_accounts_reject_manual_journals`, `test_accounting_api_permissions` (a branch-scoped grant is refused on every accounting endpoint, a cashier gets 403, the accountant can read and post), `test_payments_and_expenses_need_record_payment`. Phase 6's "delivery charges are represented correctly in the sale and accounting flow" is now met: the fee is credited to Delivery charges (4100) once, with the first delivery or at collection, and reconciles to the orders' fees.
+
+New permission keys: `accounting.manage` and `accounting.record_payment`; `accounting.view`, `accounting.post_journal` and `accounting.lock_period` now have their Phase 7 meaning. Every accounting permission is checked organization-wide. The seed adds an `accountant` login (Accountant role, organization-wide).
+
+All 16 tasks are done. The phase is not complete until the accountant has validated the scenarios (the gate).
 
 ## Phase 6 checklist
 
@@ -44,14 +84,14 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | Partial fulfilment does not incorrectly close outstanding lines | `test_partial_pick_and_partial_delivery_keep_the_rest_open` (6 of 10 picked, 4 accepted: the order stays confirmed and partly delivered, 6 stay reserved, the next pick list asks only for the 4 never picked, the order completes after the second delivery, and the ledger reconciles); database check `0 <= delivered <= picked <= base_quantity` |
 | Delivery status is distinct from payment and order status | Separate `Delivery.status`; the gate test checks the order stays confirmed and paid while out for delivery and completed and paid after; the customer page shows the three order statuses plus each delivery |
 | Proof of delivery is stored and access-controlled | `test_proof_is_required_and_checked` (no proof, a fake image or a blank name is refused; no double delivery); the permissions test (staff in scope and the driver may open the file, another branch gets 404, anonymous 403; no-store caching); the browser gate test checks the same |
-| Delivery charges are represented correctly in the sale and accounting flow | `test_zone_charges_reach_the_checkout_total` (zone fee, free threshold, heavy-load fee, zone required at checkout; the order total includes the fee and the database checks `total = subtotal + delivery_fee`). **Accounting is Phase 7:** no journals are posted yet, so the delivery fee reaches the order and its payment but not the ledger |
+| Delivery charges are represented correctly in the sale and accounting flow | `test_zone_charges_reach_the_checkout_total` (zone fee, free threshold, heavy-load fee, zone required at checkout; the order total includes the fee and the database checks `total = subtotal + delivery_fee`). Since Phase 7 the fee also posts to Delivery charges (4100) once per order (`test_partial_deliveries_recognise_revenue_and_the_delivery_charge_once`) |
 | Gate: an online order through picking, dispatch and delivery confirmation | Browser test "gate: an online order is picked, dispatched and delivered with proof" (`frontend/e2e/delivery.spec.ts`) and `test_gate_online_order_picked_dispatched_and_delivered` |
 
 Also tested: `test_failed_delivery_is_rescheduled_and_reported` (Arabic failure email, reschedule, second attempt, history, report), `test_vehicle_capacity_and_branch_are_checked`, `test_refund_waits_for_the_road_and_cancels_open_deliveries`, `test_dashboard_lists_work_to_do`, `test_zones_drivers_and_vehicles_are_managed_in_scope`.
 
 New permission keys: `deliveries.view`, `deliveries.pick`, `deliveries.dispatch`, `deliveries.deliver`, `deliveries.manage`. Branch Manager gets all five; Warehouse Supervisor gets view, pick, dispatch and deliver; Inventory Manager gets view; Delivery Staff gets deliver. Zones need `deliveries.manage` organization-wide.
 
-All 11 tasks are done; the accounting part of the charges criterion completes with Phase 7.
+All 11 tasks are done; the accounting part of the charges criterion was completed in Phase 7.
 
 ## Phase 5 checklist
 
@@ -228,6 +268,16 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 7 verification log (1 December 2026, Linux)
+
+- Backend `pytest`: 299 passed, against real PostgreSQL 16 (14 new for Phase 7: 12 in `apps/accounting`, 2 in `apps/delivery`).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 53 passed (6 new for amount, draft and allocation checks). `next build`: succeeded.
+- Fresh development database: `migrate`, `seed_access`, `seed_dev_data`. The seed installed the chart and this year's periods and posted the sample history automatically.
+- Playwright: 18 browser tests passed, run one file at a time with the Celery worker running, accounting last. New in `frontend/e2e/accounting.spec.ts`: `accountant` sees no waiting or failed postings, drafts a rent journal (the screen shows a 0.01 difference until it balances; inventory is not offered), posts it, reverses it and follows the links both ways (this found and fixed a stale "Reverse" button on the original), then sees the trial balance and balance sheet balanced and the inventory and source reconciliations at zero, including delivery charges; a cashier has no Accounting link and gets 403 from the API.
+- After all browser tests: 20 postings, none failed; trial balance and balance sheet balanced; inventory difference 0.0000; all eight source rows at zero (till sales 50.50, online payments 186.00, delivery charges 40.00, COGS 77.80, among others).
+- As before, Django, Celery and `next dev` ran on the host with PostgreSQL and Redis in Docker.
+
 ## Phase 6 verification log (1 December 2026, Linux)
 
 - Backend `pytest`: 285 passed (11 new for Phase 6), against real PostgreSQL 16.
@@ -306,9 +356,12 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 ## Known limitations
 
+- **The accounting policy is a draft.** The starting chart and posting mappings need the accountant's approval (Phase 7 gate).
+- Not built: a cash-flow statement, gross profit by product, an automated year-end close of profit to retained earnings (the balance sheet shows profit to date), bank statement file import and automatic matching, foreign-currency revaluation.
+- Customer receivables come from online orders only until credit sales exist (Phase 8).
+- A stock movement posted in a period that has since been closed fails as a posting and waits for someone with `accounting.lock_period` to choose the period.
 - The storefront is in English and Arabic; the Arabic text needs a review by a native speaker. The ERP and the till are English only.
 - Online payments use the sandbox provider only. A real gateway (and its webhook secret) is a new provider class once the owner chooses one.
-- Online orders, delivery charges and delivered goods are not posted to accounts yet (Phase 7).
 - Delivery is for online orders only. POS and trade sales cannot be delivered yet, and delivered goods cannot be returned online yet.
 - There is no route planning or live driver tracking. The GPS position is recorded only when the driver confirms a delivery.
 - Proof files are stored on the server's disk (`PRIVATE_MEDIA_ROOT`); production needs a private object store or a backed-up volume (Phase 10).
@@ -321,7 +374,6 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 - Product images and documents are stored as https links. File uploads need object storage (Phase 10 configuration).
 - Price snapshots are stored on sale lines. Quotations (Phase 8) will store them too.
 - Customer credit (sale on account) is not built yet (Phase 8). The till takes cash, card and bank transfer.
-- Sales, payments and returns are not posted to accounts yet (Phase 7).
 - Receipts print through the browser. There is no direct ESC/POS printing or cash-drawer opening yet, and the supervised hardware test is pending.
 - Line discounts on a suspended sale are entered again when it is resumed.
 - A completed sale cannot be voided; it is corrected with a return.
@@ -330,7 +382,6 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 - Changing a product's base unit is blocked once it has conversions or prices, and (with tracking) once it has stock movements.
 - Movements are valued when posted. A back-dated receipt does not revalue later issues.
 - Stock in transit is shown on stock levels but not included in valuation.
-- Supplier invoices are matched but not yet posted to accounts payable (Phase 7).
 - `make e2e` clears the login rate limiter between test files, because the tests sign in more often than the limit allows.
 - Branch-scoped users cannot yet manage staff in their own branch. User and role administration needs an organization-wide grant.
 - Playwright tests are not in CI yet (they need the full stack).

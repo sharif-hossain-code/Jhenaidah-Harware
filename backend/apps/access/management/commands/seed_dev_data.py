@@ -15,6 +15,7 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
 
 from apps.access.models import Role, RoleAssignment, ScopeType
+from apps.accounting.sample_data import seed_sample_accounting
 from apps.accounts.models import User
 from apps.catalog.sample_data import seed_sample_catalog
 from apps.delivery.sample_data import seed_sample_delivery
@@ -49,6 +50,7 @@ USERS = [
     ("stock.manager", "Stock Manager", "Inventory Manager", ScopeType.ORGANIZATION, None),
     ("buyer", "Procurement Officer", "Procurement Officer", ScopeType.ORGANIZATION, None),
     ("driver1", "Rashid Khan", "Delivery Staff", ScopeType.BRANCH, "DOH"),
+    ("accountant", "Accountant", "Accountant", ScopeType.ORGANIZATION, None),
 ]
 
 
@@ -122,8 +124,9 @@ class Command(BaseCommand):
         seed_sample_delivery(
             org, branches, {u.username: u for u in User.objects.filter(username="driver1")}
         )
+        seed_sample_accounting(org, User.objects.get(username="accountant"))
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
             + f"; online store with shop account {BUSINESS_EMAIL}; delivery zones, drivers"
-            + " and vehicles"
+            + " and vehicles; chart of accounts and this year's periods"
         ))  # fmt: skip

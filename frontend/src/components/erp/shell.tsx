@@ -37,6 +37,7 @@ const NAV: NavItem[] = [
   { href: "/erp/delivery-setup", label: "Delivery setup", visible: (me) => canAnywhere(me, "deliveries.manage") },
   { href: "/erp/sale-returns", label: "Customer returns", visible: (me) => canAnywhere(me, "sales.view") },
   { href: "/erp/registers", label: "Registers", visible: (me) => canAnywhere(me, "sales.view") || canAnywhere(me, "pos.manage") },
+  { href: "/erp/accounting", label: "Accounting", visible: (me) => canOrganizationWide(me, "accounting.view") },
   { href: "/erp/branches", label: "Branches", visible: (me) => canAnywhere(me, "branches.view") },
   { href: "/erp/warehouses", label: "Warehouses", visible: (me) => canAnywhere(me, "warehouses.view") },
   { href: "/erp/users", label: "Users", visible: (me) => canOrganizationWide(me, "users.view") },

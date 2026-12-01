@@ -72,9 +72,13 @@ PERMISSIONS: dict[str, str] = {
     "deliveries.deliver": "Record delivery outcomes and proof of delivery for assigned deliveries",
     "deliveries.manage": "Manage delivery zones, drivers and vehicles",
     # Accounting (Phase 7)
-    "accounting.view": "View accounting",
-    "accounting.post_journal": "Post journal entries",
-    "accounting.lock_period": "Lock accounting periods",
+    "accounting.view": "View journals, ledgers and financial reports",
+    "accounting.post_journal": "Post and reverse manual journals; retry automatic postings",
+    "accounting.lock_period": "Close, reopen and lock accounting periods; post into closed ones",
+    "accounting.manage": "Manage the chart of accounts, posting mappings, fiscal years and "
+    "cash and bank accounts",
+    "accounting.record_payment": "Record supplier payments, customer receipts and expenses, "
+    "and reconcile bank statements",
     # Employees (Phase 9)
     "employees.view": "View employees",
     "employees.manage": "Manage employees",

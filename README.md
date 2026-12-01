@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 6 (order fulfilment and delivery) awaiting review, on top of Phases 0 to 5. The Phase 4 hardware test is on hold. Accounting is not built yet.
+> **Status:** Phase 7 (accounting and financial control) awaiting review, on top of Phases 0 to 6. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
 
 ## Stack
 
@@ -49,6 +49,10 @@ It also posts opening stock into each warehouse with minimum levels, so **Stock*
 The seed adds three tills: `DOH-1` and `DOH-2` in Doha and `IND-1` in the Industrial Area. To try the till, sign in as `doha.cashier`, open **Point of sale** (`/pos`), pick `DOH-1` and count a float. Scan or type `6281000000011` (cement) or `SCR-4X40`, press **Pay**, take cash and print the receipt. A discount or refund asks for a manager: `doha.manager` types their own password at the till. **Close register** asks for the counted cash and then shows the expected amount and the difference. Managers see sales, customer returns and register sessions in the ERP.
 
 The online store opens at http://localhost:3000 (English at `/en`, Arabic at `/ar`). The seed turns it on: prices come from the Doha branch, delivery is from the Central Warehouse in four zones (Doha city 30.00 and free over 1000.00, Al Rayyan 40.00, Industrial Area 50.00, Al Wakrah 45.00, plus a heavy-load fee) and pickup is at the Doha and Industrial Area stores. Add something to the cart and check out as a guest; the test payment page offers **Pay (test)** and **Decline**. Sign in as `doha.manager` and open **Online orders** to refund it, or mark a pickup order ready and hand it over. The contractor customer has a shop account, `alnoor@example.com` with your `DEV_SEED_PASSWORD`, and sees its own prices in the cart.
+
+The seed also sets up the books: the starting chart of accounts, this year's fiscal year (from 1 January) and the journals for everything above, posted automatically. Sign in as `accountant` and open **Accounting**: the overview shows automatic postings, **Reports** has the trial balance, profit and loss, balance sheet, ledger, ageing, statements and the reconciliations of the ledger to stock and to the till, online and delivery totals. Automatic postings are made by the Celery worker (`make up` starts it); without a worker they wait, and **Post waiting now** on the overview posts them.
+
+For an existing organization, `python manage.py setup_accounting <slug>` installs the chart, creates the fiscal year (`--year-start`) and posts the history already recorded (`--skip-history` to leave it out); `python manage.py post_accounting_events` posts what is waiting.
 
 Password-reset and order emails are printed to the backend log in development (`make logs`).
 
@@ -105,6 +109,10 @@ To deliver an order, sign in as `central.store` and open **Deliveries**: create 
 ## Delivery in one paragraph
 
 Paid delivery orders keep their stock reserved until the customer receives it. A pick list names the reserved location and lot; a short pick leaves the rest for a later pick list. A delivery carries picked goods, is scheduled on a driver and vehicle of the order's branch (the vehicle's capacity is checked for the date and slot), goes out, and is confirmed with the recipient's name and a signature or photo, or recorded as failed and rescheduled. Confirming consumes the reservations and issues the stock; goods refused at the site stay picked for another delivery. Partial deliveries leave the order open as partly delivered. Proof files are private and only shown after a permission check. See ADR-0010.
+
+## Accounting in one paragraph
+
+Double-entry books in QAR. The till, online payments and refunds, deliveries and collections, stock movements and supplier bills each record a posting event in their own transaction; a Celery task turns it into a balanced journal through dated account mappings, and the event's unique key means a repeated request never posts twice. A failed posting (for example into a closed month) waits on **Automatic postings** with its reason and is retried there; the sale itself is never undone. Posted journals cannot be changed even from SQL (database triggers): mistakes are reversed, and expenses and payments are voided with a reversing journal. Months are closed, reopened or locked for good. Receivables and payables are open items by party and document, which payments settle; reports read posted lines only and include inventory and source reconciliations. Every accounting screen needs an organization-wide grant. See ADR-0011 and `docs/accounting/ACCOUNTING_POLICY.md`.
 
 ## Online store in one paragraph
 

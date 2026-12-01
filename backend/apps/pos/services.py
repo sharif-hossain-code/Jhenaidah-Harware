@@ -19,6 +19,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
+from apps.accounting.models import EventKind
+from apps.accounting.outbox import enqueue
 from apps.core.decimals import q_money
 from apps.organizations.numbering import next_number
 
@@ -90,7 +92,7 @@ def record_cash_movement(
             )
         if kind == CashMovementKind.PAID_OUT and amount > summarize(locked).expected_cash:
             raise PosError("There is not that much cash in the drawer.", "not_enough_cash")
-        return CashMovement.objects.create(
+        movement = CashMovement.objects.create(
             session=locked,
             kind=kind,
             amount=q_money(amount),
@@ -98,6 +100,8 @@ def record_cash_movement(
             created_by=user,
             approved_by=approver,
         )
+        enqueue(locked.organization_id, EventKind.CASH_MOVEMENT, movement.pk, number=locked.number)
+        return movement
 
 
 @dataclass
@@ -182,4 +186,8 @@ def close_session(
         locked.difference = locked.counted_cash - expected
         locked.closing_note = note.strip()
         locked.save()
+        if locked.difference:
+            enqueue(
+                locked.organization_id, EventKind.SESSION_CLOSE, locked.pk, number=locked.number
+            )
     return locked

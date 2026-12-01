@@ -30,6 +30,8 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounting.models import EventKind
+from apps.accounting.outbox import enqueue
 from apps.audit.services import record_event
 from apps.inventory.models import Bucket, MovementType, ReservationStatus, StockReservation
 from apps.inventory.services import DocumentRef, MovementLine, post_movements, release, reserve
@@ -540,6 +542,7 @@ def complete(
         if unknown:
             raise shop.ShopError("A line is not on this delivery.", "unknown_line")
         movements: list[MovementLine] = []
+        recognised: list[dict[str, str]] = []
         for line in lines:
             quantity = (delivered or {}).get(str(line.pk), line.quantity)
             if quantity < 0 or quantity > line.quantity:
@@ -551,7 +554,13 @@ def complete(
             if quantity > 0:
                 order_line = OnlineOrderLine.objects.select_for_update().get(pk=line.order_line_id)
                 movements += _consume(order_line, quantity, user=user, reference=order.number)
+                before = order_line.delivered_quantity
                 order_line.delivered_quantity += quantity
+                recognised.append({
+                    "order_line": str(order_line.pk),
+                    "before": str(before),
+                    "after": str(order_line.delivered_quantity),
+                })  # fmt: skip
                 order_line.save(update_fields=["delivered_quantity", "allocations", "updated_at"])
         if not movements:
             raise shop.ShopError(
@@ -581,9 +590,25 @@ def complete(
                 f"{delivery.number}-photo.{_extension(photo)}", ContentFile(photo), save=False
             )
         record.save()
+        # The delivery charge is earned with the first delivery that hands goods over.
+        first = (
+            not Delivery.objects.filter(order=order, status=DeliveryStatus.DELIVERED)
+            .exclude(pk=delivery.pk)
+            .exists()
+        )
         delivery.status = DeliveryStatus.DELIVERED
         delivery.delivered_at = timezone.now()
         delivery.save(update_fields=["status", "delivered_at", "updated_at"])
+        enqueue(
+            order.organization_id,
+            EventKind.DELIVERY,
+            delivery.pk,
+            number=delivery.number,
+            payload={
+                "lines": recognised,
+                "fee": str(order.delivery_fee if first else 0),
+            },
+        )
         short = [str(line.pk) for line in lines if line.delivered_quantity < line.quantity]
         _event(delivery, user, f"Received by {name}" + (" (part refused)" if short else ""))
         _audit("delivery.delivered", delivery, user, request, recipient=name, short_lines=short)

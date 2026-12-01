@@ -2,6 +2,7 @@ from django.urls import URLPattern, URLResolver, include, path
 from rest_framework.routers import DefaultRouter
 
 from apps.access.api import PermissionViewSet, RoleViewSet, UserRoleAssignmentViewSet
+from apps.accounting import api as acc_api
 from apps.accounts import auth_api
 from apps.accounts.api import UserViewSet
 from apps.audit.api import AuditEventViewSet
@@ -106,6 +107,19 @@ router.register("drivers", delivery_api.DriverViewSet, basename="driver")
 router.register("vehicles", delivery_api.VehicleViewSet, basename="vehicle")
 router.register("pick-lists", delivery_api.PickListViewSet, basename="pick-list")
 router.register("deliveries", delivery_api.DeliveryViewSet, basename="delivery")
+# Accounting (Phase 7)
+router.register("accounting/accounts", acc_api.AccountViewSet, basename="account")
+router.register("accounting/mappings", acc_api.MappingViewSet, basename="account-mapping")
+router.register("accounting/fiscal-years", acc_api.FiscalYearViewSet, basename="fiscal-year")
+router.register("accounting/periods", acc_api.PeriodViewSet, basename="period")
+router.register("accounting/journals", acc_api.JournalViewSet, basename="journal")
+router.register("accounting/events", acc_api.PostingEventViewSet, basename="posting-event")
+router.register("accounting/cash-bank-accounts", acc_api.CashBankViewSet, basename="cash-bank")
+router.register("accounting/expenses", acc_api.ExpenseViewSet, basename="expense")
+router.register("accounting/payments", acc_api.PartnerPaymentViewSet, basename="partner-payment")
+router.register(
+    "accounting/statement-lines", acc_api.StatementLineViewSet, basename="statement-line"
+)
 
 assignment_list = UserRoleAssignmentViewSet.as_view({"get": "list", "post": "create"})
 assignment_detail = UserRoleAssignmentViewSet.as_view({"delete": "destroy"})
@@ -173,6 +187,49 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="delivery-dashboard",
     ),
     path("delivery-report/", delivery_api.DeliveryReportView.as_view(), name="delivery-report"),
+    path("accounting/overview/", acc_api.OverviewView.as_view(), name="accounting-overview"),
+    path(
+        "accounting/bank-reconciliation/",
+        acc_api.BankReconciliationView.as_view(),
+        name="bank-reconciliation",
+    ),
+    path("accounting/open-items/", acc_api.OpenItemsView.as_view(), name="open-items"),
+    path(
+        "accounting/reports/trial-balance/",
+        acc_api.TrialBalanceView.as_view(),
+        name="trial-balance",
+    ),
+    path(
+        "accounting/reports/general-ledger/",
+        acc_api.GeneralLedgerView.as_view(),
+        name="general-ledger",
+    ),
+    path(
+        "accounting/reports/profit-and-loss/",
+        acc_api.ProfitAndLossView.as_view(),
+        name="profit-and-loss",
+    ),
+    path(
+        "accounting/reports/balance-sheet/",
+        acc_api.BalanceSheetView.as_view(),
+        name="balance-sheet",
+    ),
+    path("accounting/reports/ageing/", acc_api.AgeingView.as_view(), name="ageing"),
+    path(
+        "accounting/reports/statement/",
+        acc_api.PartnerStatementView.as_view(),
+        name="partner-statement",
+    ),
+    path(
+        "accounting/reports/inventory-reconciliation/",
+        acc_api.InventoryReconciliationView.as_view(),
+        name="inventory-reconciliation",
+    ),
+    path(
+        "accounting/reports/source-reconciliation/",
+        acc_api.SourceReconciliationView.as_view(),
+        name="source-reconciliation",
+    ),
     path("pricing/quote/", QuoteView.as_view(), name="pricing-quote"),
     path("stock-valuation/", ValuationView.as_view(), name="stock-valuation"),
     path("purchasing-policy/", PurchasingPolicyView.as_view(), name="purchasing-policy"),

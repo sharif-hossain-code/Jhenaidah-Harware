@@ -31,6 +31,8 @@ from rest_framework import status
 from rest_framework.exceptions import APIException
 
 from apps.access.services import has_permission
+from apps.accounting.models import EventKind
+from apps.accounting.outbox import enqueue
 from apps.catalog.models import ProductVariant, Tracking, UnitOfMeasure
 from apps.core.decimals import q_money, q_price, q_quantity
 from apps.customers.models import Customer, PriceType
@@ -497,6 +499,7 @@ def checkout(
             for row in payment_rows:
                 row.sale = sale
                 row.save()
+            enqueue(org_id, EventKind.POS_SALE, sale.pk, number=sale.number)
     except IntegrityError:
         # A duplicate request committed first (same idempotency key).
         existing = _replay(Sale, org_id, key, digest)
@@ -789,6 +792,7 @@ def create_return(
                 document=DocumentRef("sale_return", str(ret.pk), ret.number),
             )
             SaleReturnLine.objects.bulk_create(return_rows)
+            enqueue(org_id, EventKind.SALE_RETURN, ret.pk, number=ret.number)
             for line in sale_lines.values():
                 if line.pk in seen:
                     line.save(update_fields=["returned_quantity", "refunded_amount", "updated_at"])

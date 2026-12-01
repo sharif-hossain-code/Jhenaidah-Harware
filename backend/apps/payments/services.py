@@ -19,6 +19,8 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.accounting.models import EventKind
+from apps.accounting.outbox import enqueue
 from apps.audit.services import record_event
 from apps.sales.services import request_hash
 from apps.shop import services as shop
@@ -131,6 +133,13 @@ def _apply(
         payment.save(
             update_fields=["status", "succeeded_at", "applied_to_order", "amount", "updated_at"]
         )
+        if payment.amount > 0:
+            enqueue(
+                payment.organization_id,
+                EventKind.ONLINE_PAYMENT,
+                payment.pk,
+                number=payment.provider_reference,
+            )
         if not applied:
             late_payments.append(str(payment.pk))
             return "payment_not_applied", payment
@@ -290,6 +299,7 @@ def complete_refund(refund: PaymentRefund, *, reference: str = "") -> str:
         if reference:
             refund.provider_reference = reference
         refund.save(update_fields=["status", "completed_at", "provider_reference", "updated_at"])
+        enqueue(refund.organization_id, EventKind.ONLINE_REFUND, refund.pk)
         payment = OnlinePayment.objects.select_for_update().get(pk=refund.payment_id)
         payment.refunded_amount += refund.amount
         payment.save(update_fields=["refunded_amount", "updated_at"])

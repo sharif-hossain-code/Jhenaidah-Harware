@@ -71,7 +71,20 @@
 | `delivery_delivery` | unique (`organization`, `number`); checks: scheduled, out for delivery and delivered need a date, driver and vehicle; delivered needs `delivered_at`; failed needs a reason | |
 | `delivery_deliveryline` | unique (`delivery`, `order_line`); checks `quantity > 0`, `0 <= delivered_quantity <= quantity` | |
 | `delivery_proofofdelivery` | one per delivery; check: a signature or a photo is present | **No delivery without proof** |
+| `accounting_account` | unique (`organization`, `UPPER(code)`) | |
+| `accounting_accountmapping` | unique (`organization`, `key`, `effective_from`); rows are only added | A mapping change applies from its date |
+| `accounting_fiscalyear` | unique (`organization`, `start_date`); check `end_date > start_date` | |
+| `accounting_period` | unique (`organization`, `start_date`); unique (`fiscal_year`, `number`); check `end_date >= start_date` | |
+| `accounting_journalentry` | unique (`organization`, `number`) when numbered; **unique (`organization`, `source_type`, `source_id`)** for automatic journals; a posted journal has a number; check `total >= 0`; `reversal_of` one-to-one | **One journal per source event; a journal is reversed at most once** |
+| `accounting_journalline` | unique (`entry`, `line_no`); check one side only (`debit > 0, credit = 0` or the opposite) | |
+| `accounting_journalentry` and `accounting_journalline` triggers (`0002_journal_integrity`) | a journal cannot be inserted as posted; posting needs ≥ 2 lines, debits = credits > 0, `total` = debits and accounts in the same organization; a posted journal cannot be updated or deleted; lines of a posted journal cannot be inserted, updated or deleted | **Every posted journal balances and is immutable, even from SQL** |
+| `accounting_postingevent` | **unique (`organization`, `kind`, `source_id`)** | **A repeated source event records nothing new** |
+| `accounting_cashbankaccount` | unique (`organization`, `UPPER(name)`) | |
+| `accounting_expense` | unique (`organization`, `number`); check `amount > 0` | |
+| `accounting_partnerpayment` | unique (`organization`, `number`); checks `amount > 0`, `0 <= unallocated <= amount`, a supplier payment names a supplier only and a customer receipt a customer only | |
+| `accounting_paymentallocation` | unique (`payment`, `reference`); check `amount > 0` | |
+| `accounting_bankstatementline` | `matched_line` one-to-one to a journal line; check `amount <> 0` | A ledger line is matched to one statement line at most |
 
-Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
+Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6), journal lines (20, 4). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
 
 Foreign keys to organizations, branches, warehouses, roles and users use `PROTECT`, so history is never removed by a cascade.

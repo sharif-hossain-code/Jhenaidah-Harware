@@ -4,6 +4,1411 @@ info:
   version: 0.1.0
   description: API for the Jhenaidah ERP, POS and storefront.
 paths:
+  /api/v1/accounting/accounts/:
+    get:
+      operationId: accounting_accounts_list
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LedgerAccount'
+          description: ''
+    post:
+      operationId: accounting_accounts_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LedgerAccount'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LedgerAccount'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LedgerAccount'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerAccount'
+          description: ''
+  /api/v1/accounting/accounts/{id}/:
+    get:
+      operationId: accounting_accounts_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this account.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerAccount'
+          description: ''
+    put:
+      operationId: accounting_accounts_update
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this account.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LedgerAccount'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LedgerAccount'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LedgerAccount'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerAccount'
+          description: ''
+    patch:
+      operationId: accounting_accounts_partial_update
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this account.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLedgerAccount'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLedgerAccount'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLedgerAccount'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerAccount'
+          description: ''
+  /api/v1/accounting/bank-reconciliation/:
+    get:
+      operationId: accounting_bank_reconciliation_retrieve
+      description: |-
+        Book balance against statement balance for one cash or bank account, with the
+        items on each side that are not matched yet.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: cash_bank
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/cash-bank-accounts/:
+    get:
+      operationId: accounting_cash_bank_accounts_list
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CashBank'
+          description: ''
+    post:
+      operationId: accounting_cash_bank_accounts_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashBank'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CashBank'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CashBank'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashBank'
+          description: ''
+  /api/v1/accounting/cash-bank-accounts/{id}/:
+    get:
+      operationId: accounting_cash_bank_accounts_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this cash bank account.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashBank'
+          description: ''
+    put:
+      operationId: accounting_cash_bank_accounts_update
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this cash bank account.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashBank'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CashBank'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CashBank'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashBank'
+          description: ''
+    patch:
+      operationId: accounting_cash_bank_accounts_partial_update
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this cash bank account.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCashBank'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCashBank'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCashBank'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashBank'
+          description: ''
+  /api/v1/accounting/events/:
+    get:
+      operationId: accounting_events_list
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostingEventList'
+          description: ''
+  /api/v1/accounting/events/{id}/:
+    get:
+      operationId: accounting_events_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this posting event.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostingEvent'
+          description: ''
+  /api/v1/accounting/events/{id}/retry/:
+    post:
+      operationId: accounting_events_retry_create
+      description: |-
+        Post a failed event again. Moving it to another date (into an open period)
+        or into a closed period needs ``accounting.lock_period``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this posting event.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RetryInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RetryInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostingEvent'
+          description: ''
+  /api/v1/accounting/events/post-pending/:
+    post:
+      operationId: accounting_events_post_pending_create
+      description: Post waiting events now instead of waiting for the background worker.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/expenses/:
+    get:
+      operationId: accounting_expenses_list
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExpenseList'
+          description: ''
+    post:
+      operationId: accounting_expenses_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Expense'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Expense'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Expense'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+  /api/v1/accounting/expenses/{id}/:
+    get:
+      operationId: accounting_expenses_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+  /api/v1/accounting/expenses/{id}/void/:
+    post:
+      operationId: accounting_expenses_void_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+  /api/v1/accounting/fiscal-years/:
+    get:
+      operationId: accounting_fiscal_years_list
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FiscalYear'
+          description: ''
+    post:
+      operationId: accounting_fiscal_years_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FiscalYear'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FiscalYear'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FiscalYear'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiscalYear'
+          description: ''
+  /api/v1/accounting/fiscal-years/{id}/:
+    get:
+      operationId: accounting_fiscal_years_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this fiscal year.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiscalYear'
+          description: ''
+  /api/v1/accounting/journals/:
+    get:
+      operationId: accounting_journals_list
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedJournalList'
+          description: ''
+    post:
+      operationId: accounting_journals_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalDetail'
+          description: ''
+  /api/v1/accounting/journals/{id}/:
+    get:
+      operationId: accounting_journals_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this journal entry.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalDetail'
+          description: ''
+    put:
+      operationId: accounting_journals_update
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this journal entry.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ManualJournalInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalDetail'
+          description: ''
+    delete:
+      operationId: accounting_journals_destroy
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this journal entry.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/accounting/journals/{id}/post/:
+    post:
+      operationId: accounting_journals_post_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this journal entry.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalDetail'
+          description: ''
+  /api/v1/accounting/journals/{id}/reverse/:
+    post:
+      operationId: accounting_journals_reverse_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this journal entry.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReverseInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReverseInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReverseInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalDetail'
+          description: ''
+  /api/v1/accounting/mappings/:
+    get:
+      operationId: accounting_mappings_list
+      description: Mappings are added, never edited, so journals keep explaining themselves.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mapping'
+          description: ''
+    post:
+      operationId: accounting_mappings_create
+      description: Mappings are added, never edited, so journals keep explaining themselves.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Mapping'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Mapping'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Mapping'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mapping'
+          description: ''
+  /api/v1/accounting/mappings/current/:
+    get:
+      operationId: accounting_mappings_current_retrieve
+      description: The account each rule uses on a date (default today).
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/open-items/:
+    get:
+      operationId: accounting_open_items_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: party
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: side
+        schema:
+          type: string
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/overview/:
+    get:
+      operationId: accounting_overview_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/payments/:
+    get:
+      operationId: accounting_payments_list
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPartnerPaymentList'
+          description: ''
+    post:
+      operationId: accounting_payments_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerPayment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PartnerPayment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PartnerPayment'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerPayment'
+          description: ''
+  /api/v1/accounting/payments/{id}/:
+    get:
+      operationId: accounting_payments_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this partner payment.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerPayment'
+          description: ''
+  /api/v1/accounting/payments/{id}/void/:
+    post:
+      operationId: accounting_payments_void_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this partner payment.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerPayment'
+          description: ''
+  /api/v1/accounting/periods/:
+    get:
+      operationId: accounting_periods_list
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PeriodDetail'
+          description: ''
+  /api/v1/accounting/periods/{id}/:
+    get:
+      operationId: accounting_periods_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this period.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodDetail'
+          description: ''
+  /api/v1/accounting/periods/{id}/close/:
+    post:
+      operationId: accounting_periods_close_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this period.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodDetail'
+          description: ''
+  /api/v1/accounting/periods/{id}/lock/:
+    post:
+      operationId: accounting_periods_lock_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this period.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodDetail'
+          description: ''
+  /api/v1/accounting/periods/{id}/reopen/:
+    post:
+      operationId: accounting_periods_reopen_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this period.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodDetail'
+          description: ''
+  /api/v1/accounting/reports/ageing/:
+    get:
+      operationId: accounting_reports_ageing_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: side
+        schema:
+          type: string
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/balance-sheet/:
+    get:
+      operationId: accounting_reports_balance_sheet_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/general-ledger/:
+    get:
+      operationId: accounting_reports_general_ledger_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: account
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/inventory-reconciliation/:
+    get:
+      operationId: accounting_reports_inventory_reconciliation_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/profit-and-loss/:
+    get:
+      operationId: accounting_reports_profit_and_loss_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/source-reconciliation/:
+    get:
+      operationId: accounting_reports_source_reconciliation_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/statement/:
+    get:
+      operationId: accounting_reports_statement_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: party
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: side
+        schema:
+          type: string
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/reports/trial-balance/:
+    get:
+      operationId: accounting_reports_trial_balance_retrieve
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/accounting/statement-lines/:
+    get:
+      operationId: accounting_statement_lines_list
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StatementLine'
+          description: ''
+    post:
+      operationId: accounting_statement_lines_create
+      description: Every action of these views needs its permission organization-wide.
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementImport'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StatementImport'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StatementImport'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StatementLine'
+          description: ''
+  /api/v1/accounting/statement-lines/{id}/match/:
+    post:
+      operationId: accounting_statement_lines_match_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this bank statement line.
+        required: true
+      tags:
+      - accounting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MatchInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MatchInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementLine'
+          description: ''
+  /api/v1/accounting/statement-lines/{id}/unmatch/:
+    post:
+      operationId: accounting_statement_lines_unmatch_create
+      description: Every action of these views needs its permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this bank statement line.
+        required: true
+      tags:
+      - accounting
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementLine'
+          description: ''
   /api/v1/audit-events/:
     get:
       operationId: audit_events_list
@@ -10409,6 +11814,58 @@ components:
       - email
       - id
       - name
+    AccountCategoryEnum:
+      enum:
+      - cash_bank
+      - receivable
+      - inventory
+      - current_asset
+      - fixed_asset
+      - payable
+      - current_liability
+      - long_term_liability
+      - equity
+      - revenue
+      - other_income
+      - cost_of_sales
+      - expense
+      type: string
+      description: |-
+        * `cash_bank` - Cash and bank
+        * `receivable` - Receivables
+        * `inventory` - Inventory
+        * `current_asset` - Other current assets
+        * `fixed_asset` - Fixed assets
+        * `payable` - Payables
+        * `current_liability` - Other current liabilities
+        * `long_term_liability` - Long-term liabilities
+        * `equity` - Equity
+        * `revenue` - Revenue
+        * `other_income` - Other income
+        * `cost_of_sales` - Cost of sales
+        * `expense` - Operating expenses
+    AccountTypeEnum:
+      enum:
+      - asset
+      - liability
+      - equity
+      - income
+      - expense
+      type: string
+      description: |-
+        * `asset` - Asset
+        * `liability` - Liability
+        * `equity` - Equity
+        * `income` - Income
+        * `expense` - Expense
+    AccountingDocumentStatusEnum:
+      enum:
+      - posted
+      - voided
+      type: string
+      description: |-
+        * `posted` - Posted
+        * `voided` - Voided
     AddLine:
       type: object
       properties:
@@ -10664,6 +12121,19 @@ components:
         * `submitted` - Waiting for approval
         * `posted` - Approved and posted
         * `rejected` - Rejected
+    Allocation:
+      type: object
+      properties:
+        reference:
+          type: string
+          maxLength: 60
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - reference
     ApprovalInput:
       type: object
       properties:
@@ -10849,6 +12319,56 @@ components:
         * `reserved` - Reserved
         * `quarantine` - Quarantine
         * `damaged` - Damaged
+    CashBank:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/CashBankKindEnum'
+        account:
+          type: string
+          format: uuid
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+        bank_name:
+          type: string
+          maxLength: 100
+        account_reference:
+          type: string
+          maxLength: 40
+        is_active:
+          type: boolean
+      required:
+      - account
+      - account_code
+      - account_name
+      - id
+      - kind
+      - name
+    CashBankKindEnum:
+      enum:
+      - cash
+      - bank
+      - clearing
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `bank` - Bank account
+        * `clearing` - Clearing account
     CashInput:
       type: object
       properties:
@@ -12004,6 +13524,99 @@ components:
       - name
       - phone
       - username
+    Expense:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+        account:
+          type: string
+          format: uuid
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        paid_from:
+          type: string
+          format: uuid
+        paid_from_name:
+          type: string
+          readOnly: true
+        supplier:
+          type: string
+          format: uuid
+          nullable: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          maxLength: 300
+        reference:
+          type: string
+          maxLength: 60
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AccountingDocumentStatusEnum'
+          readOnly: true
+        journal:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        journal_number:
+          type: string
+          readOnly: true
+          default: ''
+        void_journal:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        void_journal_number:
+          type: string
+          readOnly: true
+          default: ''
+        void_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account
+      - account_code
+      - account_name
+      - amount
+      - created_at
+      - date
+      - description
+      - id
+      - journal
+      - journal_number
+      - number
+      - paid_from
+      - paid_from_name
+      - status
+      - void_journal
+      - void_journal_number
+      - void_reason
     Fail:
       type: object
       properties:
@@ -12014,6 +13627,33 @@ components:
           maxLength: 300
       required:
       - reason
+    FiscalYear:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 30
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+          readOnly: true
+      required:
+      - end_date
+      - id
+      - periods
+      - start_date
     FulfilmentMethodEnum:
       enum:
       - delivery
@@ -12258,6 +13898,322 @@ components:
       - line
       - quantity
       - unit_price
+    Journal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        period:
+          type: string
+          format: uuid
+          readOnly: true
+        period_name:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/JournalKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/JournalStatusEnum'
+          readOnly: true
+        source_type:
+          type: string
+          readOnly: true
+        source_id:
+          type: string
+          readOnly: true
+        source_number:
+          type: string
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        reversal_of:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reversal_of_number:
+          type: string
+          readOnly: true
+          default: ''
+        reversed_by:
+          type: string
+          nullable: true
+          readOnly: true
+        reversed_by_number:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        posted_by_name:
+          type: string
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - currency
+      - date
+      - id
+      - kind
+      - memo
+      - number
+      - period
+      - period_name
+      - posted_at
+      - posted_by_name
+      - reversal_of
+      - reversal_of_number
+      - reversed_by
+      - reversed_by_number
+      - source_id
+      - source_number
+      - source_type
+      - status
+      - total
+    JournalDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        period:
+          type: string
+          format: uuid
+          readOnly: true
+        period_name:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/JournalKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/JournalStatusEnum'
+          readOnly: true
+        source_type:
+          type: string
+          readOnly: true
+        source_id:
+          type: string
+          readOnly: true
+        source_number:
+          type: string
+          readOnly: true
+        memo:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        reversal_of:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reversal_of_number:
+          type: string
+          readOnly: true
+          default: ''
+        reversed_by:
+          type: string
+          nullable: true
+          readOnly: true
+        reversed_by_number:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        posted_by_name:
+          type: string
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLine'
+          readOnly: true
+        debit_total:
+          type: string
+          readOnly: true
+        credit_total:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - credit_total
+      - currency
+      - date
+      - debit_total
+      - id
+      - kind
+      - lines
+      - memo
+      - number
+      - period
+      - period_name
+      - posted_at
+      - posted_by_name
+      - reversal_of
+      - reversal_of_number
+      - reversed_by
+      - reversed_by_number
+      - source_id
+      - source_number
+      - source_type
+      - status
+      - total
+    JournalKindEnum:
+      enum:
+      - automatic
+      - manual
+      - reversal
+      - document
+      type: string
+      description: |-
+        * `automatic` - Automatic
+        * `manual` - Manual
+        * `reversal` - Reversal
+        * `document` - Payment or expense
+    JournalLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        account:
+          type: string
+          format: uuid
+          readOnly: true
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        branch_code:
+          type: string
+          readOnly: true
+          default: ''
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        supplier:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reference:
+          type: string
+          readOnly: true
+        party_name:
+          type: string
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+      required:
+      - account
+      - account_code
+      - account_name
+      - branch
+      - branch_code
+      - credit
+      - customer
+      - debit
+      - description
+      - due_date
+      - id
+      - line_no
+      - party_name
+      - reference
+      - supplier
+    JournalStatusEnum:
+      enum:
+      - draft
+      - posted
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `posted` - Posted
     LanguageEnum:
       enum:
       - en
@@ -12266,6 +14222,45 @@ components:
       description: |-
         * `en` - English
         * `ar` - Arabic
+    LedgerAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 150
+        name_ar:
+          type: string
+          maxLength: 150
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AccountTypeEnum'
+          readOnly: true
+        category:
+          $ref: '#/components/schemas/AccountCategoryEnum'
+        category_label:
+          type: string
+          readOnly: true
+        is_control:
+          type: boolean
+        is_active:
+          type: boolean
+        description:
+          type: string
+          maxLength: 300
+      required:
+      - category
+      - category_label
+      - code
+      - id
+      - name
+      - type
     LineInput:
       type: object
       properties:
@@ -12344,6 +14339,140 @@ components:
       - id
       - lot_number
       - variant
+    ManualJournalInput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        memo:
+          type: string
+          maxLength: 300
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualLineInput'
+      required:
+      - date
+      - lines
+      - memo
+    ManualLineInput:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+        debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          default: '0.0000'
+        credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,4})?$
+          default: '0.0000'
+        description:
+          type: string
+          maxLength: 300
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - account
+    Mapping:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        key:
+          $ref: '#/components/schemas/MappingKeyEnum'
+        key_label:
+          type: string
+          readOnly: true
+        account:
+          type: string
+          format: uuid
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        effective_from:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account
+      - account_code
+      - account_name
+      - created_at
+      - effective_from
+      - id
+      - key
+      - key_label
+    MappingKeyEnum:
+      enum:
+      - pos_cash
+      - card_clearing
+      - bank
+      - gateway_clearing
+      - cash_transfer
+      - cash_over_short
+      - accounts_receivable
+      - accounts_payable
+      - sales_revenue
+      - sales_discounts
+      - sales_returns
+      - delivery_income
+      - inventory
+      - goods_in_transit
+      - cogs
+      - grni
+      - accrued_freight
+      - purchase_price_variance
+      - inventory_adjustment
+      - inventory_write_off
+      - opening_equity
+      - retained_earnings
+      type: string
+      description: |-
+        * `pos_cash` - Cash taken at the tills
+        * `card_clearing` - Card payments awaiting settlement
+        * `bank` - Bank (transfers at the till)
+        * `gateway_clearing` - Online payments awaiting settlement
+        * `cash_transfer` - Cash paid into or out of the tills
+        * `cash_over_short` - Cash over and short
+        * `accounts_receivable` - Customer receivables
+        * `accounts_payable` - Supplier payables
+        * `sales_revenue` - Sales of goods
+        * `sales_discounts` - Discounts given
+        * `sales_returns` - Sales returns and refunds
+        * `delivery_income` - Delivery charges
+        * `inventory` - Inventory
+        * `goods_in_transit` - Goods in transit between warehouses
+        * `cogs` - Cost of goods sold
+        * `grni` - Goods received, not yet invoiced
+        * `accrued_freight` - Freight on purchases, not yet billed
+        * `purchase_price_variance` - Purchase price differences
+        * `inventory_adjustment` - Stock adjustments and count differences
+        * `inventory_write_off` - Damaged stock written off
+        * `opening_equity` - Opening balances
+        * `retained_earnings` - Retained earnings
+    MatchInput:
+      type: object
+      properties:
+        journal_line:
+          type: integer
+      required:
+      - journal_line
     Me:
       type: object
       properties:
@@ -12949,6 +15078,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Driver'
+    PaginatedExpenseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expense'
     PaginatedGoodsReceiptList:
       type: object
       required:
@@ -12972,6 +15124,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GoodsReceipt'
+    PaginatedJournalList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Journal'
     PaginatedLotList:
       type: object
       required:
@@ -13018,6 +15193,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Media'
+    PaginatedPartnerPaymentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartnerPayment'
     PaginatedPickListList:
       type: object
       required:
@@ -13041,6 +15239,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PickList'
+    PaginatedPostingEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostingEvent'
     PaginatedPriceListLineList:
       type: object
       required:
@@ -13731,6 +15952,103 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Warehouse'
+    PartnerPayment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        direction:
+          $ref: '#/components/schemas/PaymentDirectionEnum'
+        supplier:
+          type: string
+          format: uuid
+          nullable: true
+        customer:
+          type: string
+          format: uuid
+          nullable: true
+        party_name:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+        cash_bank:
+          type: string
+          format: uuid
+        cash_bank_name:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        unallocated:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        allocations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allocation'
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 300
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AccountingDocumentStatusEnum'
+          readOnly: true
+        journal:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        journal_number:
+          type: string
+          readOnly: true
+          default: ''
+        void_journal:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        void_journal_number:
+          type: string
+          readOnly: true
+          default: ''
+        void_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - cash_bank
+      - cash_bank_name
+      - created_at
+      - date
+      - direction
+      - id
+      - journal
+      - journal_number
+      - number
+      - party_name
+      - status
+      - unallocated
+      - void_journal
+      - void_journal_number
+      - void_reason
     PasswordChange:
       type: object
       properties:
@@ -13863,6 +16181,39 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedCashBank:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/CashBankKindEnum'
+        account:
+          type: string
+          format: uuid
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+        bank_name:
+          type: string
+          maxLength: 100
+        account_reference:
+          type: string
+          maxLength: 40
+        is_active:
+          type: boolean
     PatchedCategory:
       type: object
       properties:
@@ -14062,6 +16413,38 @@ components:
           nullable: true
         is_active:
           type: boolean
+    PatchedLedgerAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 150
+        name_ar:
+          type: string
+          maxLength: 150
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AccountTypeEnum'
+          readOnly: true
+        category:
+          $ref: '#/components/schemas/AccountCategoryEnum'
+        category_label:
+          type: string
+          readOnly: true
+        is_control:
+          type: boolean
+        is_active:
+          type: boolean
+        description:
+          type: string
+          maxLength: 300
     PatchedMedia:
       type: object
       properties:
@@ -14912,6 +17295,14 @@ components:
       - method_label
       - reference
       - tendered
+    PaymentDirectionEnum:
+      enum:
+      - supplier_payment
+      - customer_receipt
+      type: string
+      description: |-
+        * `supplier_payment` - Payment to a supplier
+        * `customer_receipt` - Receipt from a customer
     PaymentInput:
       type: object
       properties:
@@ -14954,6 +17345,134 @@ components:
         * `paid` - Paid
         * `refund_pending` - Refund in progress
         * `refunded` - Refunded
+    Period:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        fiscal_year:
+          type: string
+          format: uuid
+          readOnly: true
+        fiscal_year_name:
+          type: string
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PeriodStatusEnum'
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        locked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - closed_at
+      - end_date
+      - fiscal_year
+      - fiscal_year_name
+      - id
+      - locked_at
+      - name
+      - number
+      - start_date
+      - status
+    PeriodDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        fiscal_year:
+          type: string
+          format: uuid
+          readOnly: true
+        fiscal_year_name:
+          type: string
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PeriodStatusEnum'
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        locked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        unposted_events:
+          type: integer
+          readOnly: true
+        draft_journals:
+          type: integer
+          readOnly: true
+        journal_count:
+          type: integer
+          readOnly: true
+      required:
+      - closed_at
+      - draft_journals
+      - end_date
+      - fiscal_year
+      - fiscal_year_name
+      - id
+      - journal_count
+      - locked_at
+      - name
+      - number
+      - start_date
+      - status
+      - unposted_events
+    PeriodStatusEnum:
+      enum:
+      - open
+      - closed
+      - locked
+      type: string
+      description: |-
+        * `open` - Open
+        * `closed` - Closed
+        * `locked` - Locked
     Permission:
       type: object
       properties:
@@ -15175,6 +17694,124 @@ components:
       - expires_in
       - permission
       - token
+    PostInput:
+      type: object
+      properties:
+        into_closed_period:
+          type: boolean
+          default: false
+    PostingEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PostingEventKindEnum'
+          readOnly: true
+        kind_label:
+          type: string
+          readOnly: true
+        source_id:
+          type: string
+          readOnly: true
+        source_number:
+          type: string
+          readOnly: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        date:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PostingEventStatusEnum'
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        post_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        journal:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        journal_number:
+          type: string
+          readOnly: true
+          default: ''
+        processed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - attempts
+      - date
+      - error
+      - error_code
+      - id
+      - journal
+      - journal_number
+      - kind
+      - kind_label
+      - occurred_at
+      - post_on
+      - processed_at
+      - source_id
+      - source_number
+      - status
+    PostingEventKindEnum:
+      enum:
+      - stock
+      - pos_sale
+      - sale_return
+      - cash_movement
+      - session_close
+      - online_payment
+      - online_refund
+      - delivery
+      - pickup
+      - supplier_invoice
+      - supplier_invoice_cancel
+      type: string
+      description: |-
+        * `stock` - Stock movements
+        * `pos_sale` - Till sale
+        * `sale_return` - Till return and refund
+        * `cash_movement` - Cash paid in or out
+        * `session_close` - Till count difference
+        * `online_payment` - Online payment
+        * `online_refund` - Online refund
+        * `delivery` - Delivered online order
+        * `pickup` - Collected online order
+        * `supplier_invoice` - Supplier bill
+        * `supplier_invoice_cancel` - Cancelled supplier bill
+    PostingEventStatusEnum:
+      enum:
+      - pending
+      - posted
+      - failed
+      - skipped
+      type: string
+      description: |-
+        * `pending` - Waiting to post
+        * `posted` - Posted
+        * `failed` - Needs attention
+        * `skipped` - Nothing to post
     PriceList:
       type: object
       properties:
@@ -15923,6 +18560,14 @@ components:
           maxLength: 200
       required:
       - reason
+    ReasonInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - reason
     ReceiptLine:
       type: object
       description: Drop cost and price fields for callers without ``products.view_cost``.
@@ -16384,6 +19029,16 @@ components:
         * `active` - Active
         * `released` - Released
         * `consumed` - Consumed
+    RetryInput:
+      type: object
+      properties:
+        post_on:
+          type: string
+          format: date
+          nullable: true
+        into_closed_period:
+          type: boolean
+          default: false
     ReturnCreate:
       type: object
       properties:
@@ -16540,6 +19195,18 @@ components:
         reason:
           type: string
           maxLength: 200
+      required:
+      - reason
+    ReverseInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+        date:
+          type: string
+          format: date
+          nullable: true
       required:
       - reason
     Role:
@@ -17917,6 +20584,87 @@ components:
       - status_label
       - total
       - warehouse_code
+    StatementImport:
+      type: object
+      properties:
+        cash_bank:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatementLineInput'
+      required:
+      - cash_bank
+      - lines
+    StatementLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        cash_bank:
+          type: string
+          format: uuid
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        matched_line:
+          type: integer
+          readOnly: true
+          nullable: true
+        matched_journal:
+          type: string
+          readOnly: true
+        matched_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - cash_bank
+      - date
+      - description
+      - id
+      - matched_at
+      - matched_journal
+      - matched_line
+      - reference
+    StatementLineInput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+          maxLength: 200
+        reference:
+          type: string
+          maxLength: 60
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - date
+      - description
     StockBalance:
       type: object
       description: Read-only item description shared by lines and rows with a ``variant``.

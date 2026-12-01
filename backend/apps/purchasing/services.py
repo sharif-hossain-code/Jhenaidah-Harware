@@ -14,6 +14,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounting.models import EventKind
+from apps.accounting.outbox import enqueue
 from apps.catalog.models import ProductVariant, UnitOfMeasure
 from apps.catalog.services import ConversionError, conversion_factor, validate_quantity
 from apps.core.decimals import q_money, q_price, q_quantity
@@ -508,6 +510,9 @@ def record_invoice(
                 invoice=invoice, order_line=ol, quantity=item.quantity,
                 unit_price=q_price(item.unit_price),
             )  # fmt: skip
+        if invoice.status == InvoiceStatus.MATCHED:
+            enqueue(invoice.organization_id, EventKind.SUPPLIER_INVOICE, invoice.pk,
+                    number=invoice.number)  # fmt: skip
     return invoice
 
 
@@ -520,6 +525,8 @@ def accept_invoice(invoice: SupplierInvoice, *, user: Any) -> SupplierInvoice:
         invoice.status = InvoiceStatus.ACCEPTED
         invoice.accepted_by = user
         invoice.save(update_fields=["status", "accepted_by", "updated_at"])
+        enqueue(invoice.organization_id, EventKind.SUPPLIER_INVOICE, invoice.pk,
+                number=invoice.number)  # fmt: skip
     return invoice
 
 
@@ -527,8 +534,12 @@ def cancel_invoice(invoice: SupplierInvoice, *, user: Any) -> SupplierInvoice:
     with transaction.atomic():
         invoice = _locked(SupplierInvoice, invoice.pk)
         _require_status(invoice, InvoiceStatus.MATCHED, InvoiceStatus.MISMATCH)
+        was_posted = invoice.status == InvoiceStatus.MATCHED
         invoice.status = InvoiceStatus.CANCELLED
         invoice.save(update_fields=["status", "updated_at"])
+        if was_posted:
+            enqueue(invoice.organization_id, EventKind.SUPPLIER_INVOICE_CANCEL, invoice.pk,
+                    number=invoice.number)  # fmt: skip
     return invoice
 
 
