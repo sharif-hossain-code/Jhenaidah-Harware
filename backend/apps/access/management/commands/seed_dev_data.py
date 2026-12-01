@@ -17,6 +17,7 @@ from django.db import transaction
 from apps.access.models import Role, RoleAssignment, ScopeType
 from apps.accounts.models import User
 from apps.catalog.sample_data import seed_sample_catalog
+from apps.delivery.sample_data import seed_sample_delivery
 from apps.inventory.sample_data import seed_sample_stock
 from apps.organizations.models import Branch, Organization, StockLocation, Warehouse
 from apps.pos.models import Register
@@ -47,6 +48,7 @@ USERS = [
     ("central.store", "Central Storekeeper", "Warehouse Supervisor", ScopeType.WAREHOUSE, "WH-CEN"),
     ("stock.manager", "Stock Manager", "Inventory Manager", ScopeType.ORGANIZATION, None),
     ("buyer", "Procurement Officer", "Procurement Officer", ScopeType.ORGANIZATION, None),
+    ("driver1", "Rashid Khan", "Delivery Staff", ScopeType.BRANCH, "DOH"),
 ]
 
 
@@ -117,7 +119,11 @@ class Command(BaseCommand):
                           "warehouse": warehouses[warehouse]},
             )  # fmt: skip
         seed_sample_store(org, branches, warehouses, password)
+        seed_sample_delivery(
+            org, branches, {u.username: u for u in User.objects.filter(username="driver1")}
+        )
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
-            + f"; online store with shop account {BUSINESS_EMAIL}"
+            + f"; online store with shop account {BUSINESS_EMAIL}; delivery zones, drivers"
+            + " and vehicles"
         ))  # fmt: skip

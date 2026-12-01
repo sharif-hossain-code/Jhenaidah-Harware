@@ -64,6 +64,13 @@ PERMISSIONS: dict[str, str] = {
     # sales.cancel and refunded with sales.refund.
     "orders.fulfil": "Prepare online orders and hand them over to customers",
     "ecommerce.manage": "Change online store settings and choose what is sold online",
+    # Fulfilment and delivery (Phase 6). Pick lists and deliveries are scoped to the
+    # warehouse that fulfils them.
+    "deliveries.view": "View pick lists, deliveries, proof of delivery and delivery reports",
+    "deliveries.pick": "Pick stock for orders",
+    "deliveries.dispatch": "Schedule, assign, dispatch, reschedule and cancel deliveries",
+    "deliveries.deliver": "Record delivery outcomes and proof of delivery for assigned deliveries",
+    "deliveries.manage": "Manage delivery zones, drivers and vehicles",
     # Accounting (Phase 7)
     "accounting.view": "View accounting",
     "accounting.post_journal": "Post journal entries",
@@ -102,21 +109,24 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + ["purchasing.view", "suppliers.view"]
         + _module("sales")
         + _module("pos")
-        + ["orders.fulfil", "reports.view"],
+        + ["orders.fulfil", "reports.view"]
+        + _module("deliveries"),
     ),
     "Inventory Manager": (
         "Stock visibility, adjustments, transfers and stocktakes",
         VIEW_STRUCTURE
         + ["warehouses.manage", "products.view", "products.view_cost", "suppliers.view"]
         + ["purchasing.view", "reports.view", "reports.export"]
-        + _module("inventory"),
+        + _module("inventory")
+        + ["deliveries.view"],
     ),
     "Warehouse Supervisor": (
         "Receiving, picking, dispatch and stock movement",
         VIEW_STRUCTURE
         + ["products.view", "inventory.view", "inventory.receive", "inventory.transfer"]
         + ["inventory.adjust", "inventory.stocktake", "inventory.reserve"]
-        + ["purchasing.view", "purchasing.receive", "suppliers.view"],
+        + ["purchasing.view", "purchasing.receive", "suppliers.view"]
+        + ["deliveries.view", "deliveries.pick", "deliveries.dispatch", "deliveries.deliver"],
     ),
     "Procurement Officer": (
         "Suppliers, purchase requests and purchase orders",
@@ -148,5 +158,8 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         "Employee records, attendance and leave records",
         VIEW_STRUCTURE + ["users.view"] + _module("employees"),
     ),
-    "Delivery Staff": ("Assigned deliveries and proof of delivery", ["products.view"]),
+    "Delivery Staff": (
+        "Assigned deliveries and proof of delivery",
+        ["products.view", "deliveries.deliver"],
+    ),
 }

@@ -1368,6 +1368,878 @@ paths:
               schema:
                 $ref: '#/components/schemas/Customer'
           description: ''
+  /api/v1/deliveries/:
+    get:
+      operationId: deliveries_list
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryListList'
+          description: ''
+    post:
+      operationId: deliveries_create
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanDelivery'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanDelivery'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanDelivery'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{id}/:
+    get:
+      operationId: deliveries_retrieve
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{id}/cancel/:
+    post:
+      operationId: deliveries_cancel_create
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryCancel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryCancel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryCancel'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{id}/complete/:
+    post:
+      operationId: deliveries_complete_create
+      description: |-
+        Proof of delivery: who received it, a signature or photo (PNG or JPEG,
+        up to 5 MB each), optionally the location and accepted quantities.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Complete'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Complete'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{id}/dispatch/:
+    post:
+      operationId: deliveries_dispatch_create
+      description: The delivery leaves the warehouse (the driver or the dispatcher).
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{id}/fail/:
+    post:
+      operationId: deliveries_fail_create
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Fail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Fail'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Fail'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{id}/proof/{kind}/:
+    get:
+      operationId: deliveries_proof_retrieve
+      description: Stream a proof-of-delivery image. Never cached, never public.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+          pattern: ^signature|photo$
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/deliveries/{id}/schedule/:
+    post:
+      operationId: deliveries_schedule_create
+      description: Assign the driver, vehicle, date and slot; also reschedules a failed
+        one.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Schedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Schedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Schedule'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/mine/:
+    get:
+      operationId: deliveries_mine_list
+      description: The signed-in driver's open deliveries, and the ones finished today.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: driver
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Delivery or order number, or name
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - deliveries
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryListList'
+          description: ''
+  /api/v1/delivery-dashboard/:
+    get:
+      operationId: delivery_dashboard_retrieve
+      description: |-
+        What the delivery team needs today: orders to pick and to plan, the day's
+        deliveries by status and driver, and failed deliveries to reschedule.
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      tags:
+      - delivery-dashboard
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/delivery-report/:
+    get:
+      operationId: delivery_report_retrieve
+      description: Deliveries scheduled in a period, by driver and by zone.
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - delivery-report
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/delivery-zones/:
+    get:
+      operationId: delivery_zones_list
+      description: |-
+        Delivery zones apply to the whole store, so changing them needs an
+        organization-wide grant.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - delivery-zones
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryZoneList'
+          description: ''
+    post:
+      operationId: delivery_zones_create
+      description: |-
+        Delivery zones apply to the whole store, so changing them needs an
+        organization-wide grant.
+      tags:
+      - delivery-zones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryZone'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryZone'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryZone'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+  /api/v1/delivery-zones/{id}/:
+    get:
+      operationId: delivery_zones_retrieve
+      description: |-
+        Delivery zones apply to the whole store, so changing them needs an
+        organization-wide grant.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery zone.
+        required: true
+      tags:
+      - delivery-zones
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+    patch:
+      operationId: delivery_zones_partial_update
+      description: |-
+        Delivery zones apply to the whole store, so changing them needs an
+        organization-wide grant.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery zone.
+        required: true
+      tags:
+      - delivery-zones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeliveryZone'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDeliveryZone'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDeliveryZone'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+  /api/v1/drivers/:
+    get:
+      operationId: drivers_list
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - drivers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDriverList'
+          description: ''
+    post:
+      operationId: drivers_create
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - drivers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Driver'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Driver'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Driver'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Driver'
+          description: ''
+  /api/v1/drivers/{id}/:
+    get:
+      operationId: drivers_retrieve
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this driver.
+        required: true
+      tags:
+      - drivers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Driver'
+          description: ''
+    patch:
+      operationId: drivers_partial_update
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this driver.
+        required: true
+      tags:
+      - drivers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDriver'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDriver'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDriver'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Driver'
+          description: ''
   /api/v1/goods-receipts/:
     get:
       operationId: goods_receipts_list
@@ -1944,6 +2816,211 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Permission'
+          description: ''
+  /api/v1/pick-lists/:
+    get:
+      operationId: pick_lists_list
+      parameters:
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - pick-lists
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPickListList'
+          description: ''
+    post:
+      operationId: pick_lists_create
+      parameters:
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - pick-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickListCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickListCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickListCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/pick-lists/{id}/:
+    get:
+      operationId: pick_lists_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pick list.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - pick-lists
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/pick-lists/{id}/cancel/:
+    post:
+      operationId: pick_lists_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pick list.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - pick-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickCancel'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickCancel'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickCancel'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
+          description: ''
+  /api/v1/pick-lists/{id}/confirm/:
+    post:
+      operationId: pick_lists_confirm_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pick list.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - pick-lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickConfirm'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickList'
           description: ''
   /api/v1/pos/approvals/:
     post:
@@ -5345,6 +6422,12 @@ paths:
           type: string
           format: uuid
         description: Pickup point
+      - in: query
+        name: zone
+        schema:
+          type: string
+          format: uuid
+        description: Delivery zone
       tags:
       - shop
       security:
@@ -8959,6 +10042,143 @@ paths:
               schema:
                 $ref: '#/components/schemas/Variant'
           description: ''
+  /api/v1/vehicles/:
+    get:
+      operationId: vehicles_list
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - vehicles
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVehicleList'
+          description: ''
+    post:
+      operationId: vehicles_create
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - vehicles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vehicle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Vehicle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Vehicle'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+  /api/v1/vehicles/{id}/:
+    get:
+      operationId: vehicles_retrieve
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this vehicle.
+        required: true
+      tags:
+      - vehicles
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+    patch:
+      operationId: vehicles_partial_update
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this vehicle.
+        required: true
+      tags:
+      - vehicles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVehicle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVehicle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVehicle'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
   /api/v1/warehouses/:
     get:
       operationId: warehouses_list
@@ -9180,7 +10400,7 @@ components:
           readOnly: true
         reason:
           allOf:
-          - $ref: '#/components/schemas/ReasonEnum'
+          - $ref: '#/components/schemas/AdjustmentReasonEnum'
           readOnly: true
         reason_label:
           type: string
@@ -9239,7 +10459,7 @@ components:
           type: string
           format: uuid
         reason:
-          $ref: '#/components/schemas/ReasonEnum'
+          $ref: '#/components/schemas/AdjustmentReasonEnum'
         note:
           type: string
           maxLength: 255
@@ -9349,6 +10569,26 @@ components:
       required:
       - quantity
       - variant
+    AdjustmentReasonEnum:
+      enum:
+      - opening
+      - count_correction
+      - found
+      - damage
+      - write_off
+      - theft_loss
+      - expiry
+      - other
+      type: string
+      description: |-
+        * `opening` - Opening stock
+        * `count_correction` - Count correction
+        * `found` - Found stock
+        * `damage` - Damaged (move to damaged)
+        * `write_off` - Write off damaged stock
+        * `theft_loss` - Theft or loss
+        * `expiry` - Expired
+        * `other` - Other
     AdjustmentStatusEnum:
       enum:
       - draft
@@ -9686,6 +10926,10 @@ components:
           type: string
           format: uuid
           nullable: true
+        delivery_zone:
+          type: string
+          format: uuid
+          nullable: true
         contact_name:
           type: string
           maxLength: 200
@@ -9776,6 +11020,37 @@ components:
           maxLength: 500
       required:
       - counted_cash
+    Complete:
+      type: object
+      properties:
+        recipient_name:
+          type: string
+          maxLength: 100
+        signature:
+          type: string
+          format: uri
+          nullable: true
+        photo:
+          type: string
+          format: uri
+          nullable: true
+        note:
+          type: string
+          maxLength: 300
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        delivered:
+          description: Accepted quantity per delivery line id; default all
+      required:
+      - recipient_name
     Convert:
       type: object
       properties:
@@ -9998,6 +11273,20 @@ components:
             type: object
             additionalProperties: {}
           readOnly: true
+        delivery_zone:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          readOnly: true
+        deliveries:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: 'What the customer may know: no driver phone once delivered,
+            no proof files.'
+          readOnly: true
         can_pay:
           type: boolean
           readOnly: true
@@ -10043,8 +11332,10 @@ components:
       - contact_phone
       - created_at
       - currency
+      - deliveries
       - delivery_address
       - delivery_fee
+      - delivery_zone
       - expires_at
       - fulfilled_at
       - fulfilment_method
@@ -10125,6 +11416,438 @@ components:
         * `contractor` - Contractor
         * `construction` - Construction company
         * `corporate` - Corporate
+    Delivery:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        order:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        contact_name:
+          type: string
+        contact_phone:
+          type: string
+        area:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+        zone:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        zone_code:
+          type: string
+          nullable: true
+        scheduled_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        slot:
+          allOf:
+          - $ref: '#/components/schemas/DeliverySlotEnum'
+          readOnly: true
+        slot_label:
+          type: string
+        driver:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        driver_name:
+          type: string
+          nullable: true
+        vehicle:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        vehicle_plate:
+          type: string
+          nullable: true
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+          description: Times sent out
+        dispatched_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        failure_reason:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryFailureReasonEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        failure_reason_label:
+          type: string
+        failure_note:
+          type: string
+          readOnly: true
+        cancel_reason:
+          type: string
+          readOnly: true
+        delivery_address: {}
+        order_note:
+          type: string
+        driver_phone:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryLine'
+        events:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        proof:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - area
+      - attempts
+      - cancel_reason
+      - contact_name
+      - contact_phone
+      - created_at
+      - created_by
+      - delivered_at
+      - delivery_address
+      - dispatched_at
+      - driver
+      - driver_name
+      - driver_phone
+      - events
+      - failure_note
+      - failure_reason
+      - failure_reason_label
+      - id
+      - lines
+      - number
+      - order
+      - order_note
+      - order_number
+      - proof
+      - scheduled_date
+      - slot
+      - slot_label
+      - status
+      - status_label
+      - vehicle
+      - vehicle_plate
+      - warehouse
+      - warehouse_code
+      - weight_kg
+      - zone
+      - zone_code
+    DeliveryCancel:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - reason
+    DeliveryFailureReasonEnum:
+      enum:
+      - nobody_at_site
+      - wrong_address
+      - access
+      - refused
+      - damaged
+      - vehicle
+      - other
+      type: string
+      description: |-
+        * `nobody_at_site` - Nobody at the site
+        * `wrong_address` - Address not found
+        * `access` - Site not accessible
+        * `refused` - Customer refused the goods
+        * `damaged` - Goods damaged on the way
+        * `vehicle` - Vehicle problem
+        * `other` - Other
+    DeliveryLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_line:
+          type: string
+          format: uuid
+        line_no:
+          type: integer
+        sku:
+          type: string
+        name:
+          type: string
+        name_ar:
+          type: string
+        base_unit:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+          description: Sent, in base units
+        delivered_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - base_unit
+      - delivered_quantity
+      - id
+      - line_no
+      - name
+      - name_ar
+      - order_line
+      - quantity
+      - sku
+    DeliveryList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        order:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        contact_name:
+          type: string
+        contact_phone:
+          type: string
+        area:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+        zone:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        zone_code:
+          type: string
+          nullable: true
+        scheduled_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        slot:
+          allOf:
+          - $ref: '#/components/schemas/DeliverySlotEnum'
+          readOnly: true
+        slot_label:
+          type: string
+        driver:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        driver_name:
+          type: string
+          nullable: true
+        vehicle:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        vehicle_plate:
+          type: string
+          nullable: true
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+          description: Times sent out
+        dispatched_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        failure_reason:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryFailureReasonEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - area
+      - attempts
+      - contact_name
+      - contact_phone
+      - created_at
+      - delivered_at
+      - dispatched_at
+      - driver
+      - driver_name
+      - failure_reason
+      - id
+      - number
+      - order
+      - order_number
+      - scheduled_date
+      - slot
+      - slot_label
+      - status
+      - status_label
+      - vehicle
+      - vehicle_plate
+      - warehouse
+      - warehouse_code
+      - weight_kg
+      - zone
+      - zone_code
+    DeliverySlotEnum:
+      enum:
+      - morning
+      - afternoon
+      - evening
+      type: string
+      description: |-
+        * `morning` - Morning (8:00 to 12:00)
+        * `afternoon` - Afternoon (12:00 to 16:00)
+        * `evening` - Evening (16:00 to 20:00)
+    DeliveryStatusEnum:
+      enum:
+      - planned
+      - scheduled
+      - out_for_delivery
+      - delivered
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `planned` - Planned
+        * `scheduled` - Scheduled
+        * `out_for_delivery` - Out for delivery
+        * `delivered` - Delivered
+        * `failed` - Delivery failed
+        * `cancelled` - Cancelled
+    DeliveryZone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 100
+        name_ar:
+          type: string
+          maxLength: 100
+        areas:
+          type: string
+          description: Areas covered, for customers
+          maxLength: 300
+        areas_ar:
+          type: string
+          maxLength: 300
+        base_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        free_over:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Free delivery from this subtotal
+        heavy_over_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          description: Orders heavier than this pay the heavy-load fee
+        heavy_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+      required:
+      - code
+      - id
+      - name
     Destination:
       type: object
       properties:
@@ -10179,6 +11902,55 @@ components:
       description: |-
         * `restocked` - restocked
         * `damaged` - damaged
+    Driver:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+        licence_number:
+          type: string
+          maxLength: 40
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        username:
+          type: string
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - branch
+      - branch_code
+      - id
+      - name
+      - phone
+      - username
+    Fail:
+      type: object
+      properties:
+        reason:
+          $ref: '#/components/schemas/DeliveryFailureReasonEnum'
+        note:
+          type: string
+          maxLength: 300
+      required:
+      - reason
     FulfilmentMethodEnum:
       enum:
       - delivery
@@ -10190,12 +11962,14 @@ components:
     FulfilmentStatusEnum:
       enum:
       - unfulfilled
+      - partially_fulfilled
       - ready_for_pickup
       - fulfilled
       - not_required
       type: string
       description: |-
         * `unfulfilled` - Not yet prepared
+        * `partially_fulfilled` - Partly delivered
         * `ready_for_pickup` - Ready for pickup
         * `fulfilled` - Handed over
         * `not_required` - Not required
@@ -11043,6 +12817,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Customer'
+    PaginatedDeliveryListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryList'
+    PaginatedDeliveryZoneList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryZone'
+    PaginatedDriverList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Driver'
     PaginatedGoodsReceiptList:
       type: object
       required:
@@ -11112,6 +12955,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Media'
+    PaginatedPickListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickList'
     PaginatedPriceListLineList:
       type: object
       required:
@@ -11756,6 +13622,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Variant'
+    PaginatedVehicleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vehicle'
     PaginatedWarehouseList:
       type: object
       required:
@@ -12029,6 +13918,87 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedDeliveryZone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 100
+        name_ar:
+          type: string
+          maxLength: 100
+        areas:
+          type: string
+          description: Areas covered, for customers
+          maxLength: 300
+        areas_ar:
+          type: string
+          maxLength: 300
+        base_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        free_over:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Free delivery from this subtotal
+        heavy_over_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          description: Orders heavier than this pay the heavy-load fee
+        heavy_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        sort_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+    PatchedDriver:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+        licence_number:
+          type: string
+          maxLength: 40
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        username:
+          type: string
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
     PatchedMedia:
       type: object
       properties:
@@ -12780,6 +14750,33 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedVehicle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        plate_number:
+          type: string
+          maxLength: 20
+        kind:
+          $ref: '#/components/schemas/VehicleKindEnum'
+        kind_label:
+          type: string
+          readOnly: true
+        capacity_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
     PatchedWarehouse:
       type: object
       properties:
@@ -12922,6 +14919,166 @@ components:
         * `sales.cancel` - sales.cancel
         * `sales.discount` - sales.discount
         * `sales.refund` - sales.refund
+    PickCancel:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+    PickConfirm:
+      type: object
+      properties:
+        picked:
+          type: object
+          additionalProperties:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        note:
+          type: string
+          maxLength: 300
+    PickList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PickListStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        order:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        contact_name:
+          type: string
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+        note:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        picked_by:
+          type: string
+          nullable: true
+          readOnly: true
+        picked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickListLine'
+      required:
+      - contact_name
+      - created_at
+      - created_by
+      - id
+      - lines
+      - note
+      - number
+      - order
+      - order_number
+      - picked_at
+      - picked_by
+      - status
+      - status_label
+      - warehouse
+      - warehouse_code
+    PickListCreate:
+      type: object
+      properties:
+        order:
+          type: string
+          format: uuid
+      required:
+      - order
+    PickListLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+        sku:
+          type: string
+        name:
+          type: string
+        base_unit:
+          type: string
+        location_code:
+          type: string
+        lot_number:
+          type: string
+          nullable: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+          description: To pick, in base units
+        picked_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+      required:
+      - base_unit
+      - id
+      - line_no
+      - location_code
+      - lot_number
+      - name
+      - picked_quantity
+      - quantity
+      - sku
+    PickListStatusEnum:
+      enum:
+      - open
+      - picked
+      - cancelled
+      type: string
+      description: |-
+        * `open` - To pick
+        * `picked` - Picked
+        * `cancelled` - Cancelled
+    PlanDelivery:
+      type: object
+      properties:
+        order:
+          type: string
+          format: uuid
+        quantities:
+          type: object
+          additionalProperties:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - order
     Policy:
       type: object
       properties:
@@ -13703,26 +15860,6 @@ components:
           maxLength: 200
       required:
       - reason
-    ReasonEnum:
-      enum:
-      - opening
-      - count_correction
-      - found
-      - damage
-      - write_off
-      - theft_loss
-      - expiry
-      - other
-      type: string
-      description: |-
-        * `opening` - Opening stock
-        * `count_correction` - Count correction
-        * `found` - Found stock
-        * `damage` - Damaged (move to damaged)
-        * `write_off` - Write off damaged stock
-        * `theft_loss` - Theft or loss
-        * `expiry` - Expired
-        * `other` - Other
     ReceiptLine:
       type: object
       description: Drop cost and price fields for callers without ``products.view_cost``.
@@ -15049,6 +17186,25 @@ components:
       required:
       - result
       - return_url
+    Schedule:
+      type: object
+      properties:
+        scheduled_date:
+          type: string
+          format: date
+        slot:
+          $ref: '#/components/schemas/DeliverySlotEnum'
+        driver:
+          type: string
+          format: uuid
+        vehicle:
+          type: string
+          format: uuid
+      required:
+      - driver
+      - scheduled_date
+      - slot
+      - vehicle
     ScopeTypeEnum:
       enum:
       - organization
@@ -15397,6 +17553,20 @@ components:
             type: object
             additionalProperties: {}
           readOnly: true
+        delivery_zone:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          readOnly: true
+        deliveries:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: 'What the customer may know: no driver phone once delivered,
+            no proof files.'
+          readOnly: true
         can_pay:
           type: boolean
           readOnly: true
@@ -15466,6 +17636,25 @@ components:
             type: object
             additionalProperties: {}
           readOnly: true
+        weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+          description: Known weight of the goods
+        pick_lists:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        ready_to_ship:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Per order line id: picked and not yet on a delivery, in base
+            units.'
+          readOnly: true
       required:
       - account_email
       - branch
@@ -15482,8 +17671,10 @@ components:
       - created_at
       - currency
       - customer_code
+      - deliveries
       - delivery_address
       - delivery_fee
+      - delivery_zone
       - expires_at
       - fulfilled_at
       - fulfilled_by
@@ -15500,8 +17691,10 @@ components:
       - payment_status
       - payment_status_label
       - payments
+      - pick_lists
       - price_type
       - ready_at
+      - ready_to_ship
       - refunded_total
       - refunds
       - status
@@ -15510,6 +17703,7 @@ components:
       - total
       - warehouse
       - warehouse_code
+      - weight_kg
     StaffOrderLine:
       type: object
       properties:
@@ -15543,7 +17737,21 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
         base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        picked_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        delivered_quantity:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
@@ -15553,10 +17761,13 @@ components:
       required:
       - allocations
       - base_quantity
+      - delivered_quantity
+      - id
       - line_no
       - line_total
       - name
       - name_ar
+      - picked_quantity
       - quantity
       - sku
       - slug
@@ -17045,6 +19256,52 @@ components:
       - product
       - sku
       - updated_at
+    Vehicle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        plate_number:
+          type: string
+          maxLength: 20
+        kind:
+          $ref: '#/components/schemas/VehicleKindEnum'
+        kind_label:
+          type: string
+          readOnly: true
+        capacity_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+      required:
+      - branch
+      - branch_code
+      - capacity_kg
+      - id
+      - kind_label
+      - plate_number
+    VehicleKindEnum:
+      enum:
+      - van
+      - pickup
+      - truck
+      - flatbed
+      type: string
+      description: |-
+        * `van` - Van
+        * `pickup` - Pickup truck
+        * `truck` - Truck
+        * `flatbed` - Flatbed lorry
     VoidInput:
       type: object
       properties:

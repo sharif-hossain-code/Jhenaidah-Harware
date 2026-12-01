@@ -111,6 +111,7 @@ class OrderPaymentStatus(models.TextChoices):
 
 class FulfilmentStatus(models.TextChoices):
     UNFULFILLED = "unfulfilled", "Not yet prepared"
+    PARTIALLY_FULFILLED = "partially_fulfilled", "Partly delivered"
     READY_FOR_PICKUP = "ready_for_pickup", "Ready for pickup"
     FULFILLED = "fulfilled", "Handed over"
     NOT_REQUIRED = "not_required", "Not required"
@@ -136,12 +137,18 @@ class OnlineOrder(UUIDModel):
     pricing_branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="+")
     status = models.CharField(max_length=16, choices=OrderStatus.choices)
     payment_status = models.CharField(max_length=16, choices=OrderPaymentStatus.choices)
-    fulfilment_status = models.CharField(max_length=16, choices=FulfilmentStatus.choices)
+    fulfilment_status = models.CharField(max_length=20, choices=FulfilmentStatus.choices)
     fulfilment_method = models.CharField(max_length=10, choices=FulfilmentMethod.choices)
     contact_name = models.CharField(max_length=200)
     contact_email = models.EmailField()
     contact_phone = models.CharField(max_length=30)
     delivery_address = models.JSONField(default=dict, blank=True)
+    delivery_zone = models.ForeignKey(
+        "delivery.DeliveryZone", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    weight_kg = models.DecimalField(
+        max_digits=12, decimal_places=3, default=0, help_text="Known weight of the goods"
+    )
     note = models.CharField(max_length=300, blank=True)
     language = models.CharField(max_length=2, choices=LANGUAGES, default="en")
     price_type = models.CharField(max_length=10)
@@ -220,14 +227,26 @@ class OnlineOrderLine(UUIDModel):
     unit_price = PriceField()
     line_total = AmountField()
     price_snapshot = models.JSONField(default=dict)
-    # [{"reservation": id, "location": id, "lot": id|None, "quantity": "2.0000"}]
+    # [{"reservation": id, "location": id, "lot": id|None, "quantity": "2.0000"}]. A
+    # partly delivered reservation is replaced by a new one, which is appended here.
     allocations = models.JSONField(default=list, blank=True)
+    # Base units picked and delivered so far (Phase 6). Never more than ordered.
+    picked_quantity = QuantityField(default=0)
+    delivered_quantity = QuantityField(default=0)
 
     class Meta:
         ordering = ["line_no"]
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gt=0), name="online_line_qty_gt_0"),
             models.CheckConstraint(condition=Q(unit_price__gte=0), name="online_line_price_gte_0"),
+            models.CheckConstraint(
+                condition=Q(
+                    delivered_quantity__gte=0,
+                    delivered_quantity__lte=F("picked_quantity"),
+                    picked_quantity__lte=F("base_quantity"),
+                ),
+                name="online_line_delivered_lte_picked_lte_qty",
+            ),
         ]
 
 
@@ -237,6 +256,10 @@ class NotificationKind(models.TextChoices):
     READY = "ready", "Ready for pickup"
     CANCELLED = "cancelled", "Order cancelled"
     REFUNDED = "refunded", "Refund issued"
+    DELIVERY_SCHEDULED = "dlv_sched", "Delivery scheduled"
+    OUT_FOR_DELIVERY = "dlv_out", "Out for delivery"
+    DELIVERED = "dlv_done", "Delivered"
+    DELIVERY_FAILED = "dlv_failed", "Delivery failed"
 
 
 class NotificationStatus(models.TextChoices):
@@ -252,6 +275,10 @@ class OrderNotification(UUIDModel):
     order = models.ForeignKey(OnlineOrder, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=12, choices=NotificationKind.choices)
     channel = models.CharField(max_length=10, default="email")
+    # Tells repeated messages of one kind apart, e.g. "DLV-000003/2" for the second
+    # attempt of a delivery. Empty for once-per-order messages.
+    key = models.CharField(max_length=60, blank=True, default="")
+    details = models.JSONField(default=dict, blank=True, help_text="Values for the message")
     recipient = models.CharField(max_length=254)
     status = models.CharField(
         max_length=8, choices=NotificationStatus.choices, default=NotificationStatus.QUEUED
@@ -262,5 +289,7 @@ class OrderNotification(UUIDModel):
     class Meta:
         ordering = ["created_at"]
         constraints = [
-            models.UniqueConstraint("order", "kind", "channel", name="uniq_order_notification"),
+            models.UniqueConstraint(
+                "order", "kind", "channel", "key", name="uniq_order_notification_key"
+            ),
         ]

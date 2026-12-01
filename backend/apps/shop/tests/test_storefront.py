@@ -28,7 +28,7 @@ def test_catalogue_shows_retail_prices_and_stock_labels_only(
     assert r.status_code == 200, r.content
     cards = {c["name"]: c for c in r.json()["results"]}
     assert "PVC pipe 110 mm" not in cards  # not sold online
-    assert "Wood screw 4x40" not in cards  # serial items wait for Phase 6
+    assert "Wood screw 4x40" not in cards  # serial items are not sold online yet
     cement = cards["Portland cement 50 kg"]
     assert cement["price"] == "18.5000" and cement["unit"]["code"] == "bag"
     assert cement["stock"] == "in_stock"

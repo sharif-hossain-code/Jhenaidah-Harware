@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.sales",
     "apps.shop",
     "apps.payments",
+    "apps.delivery",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -127,6 +128,11 @@ CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False  # the frontend reads it to send X-CSRFToken
 PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000").rstrip("/")
+
+# Proof-of-delivery signatures and photos (Phase 6). Never under a public URL: the
+# API streams them after a permission check. Production should use object storage.
+PRIVATE_MEDIA_ROOT = env("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private-media"))
+PROOF_MAX_BYTES = 5 * 1024 * 1024
 # Browsers send the frontend's Origin through the same-origin proxy, so trust it.
 CSRF_TRUSTED_ORIGINS: list[str] = env.list("CSRF_TRUSTED_ORIGINS", default=[FRONTEND_URL])
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
@@ -205,6 +211,11 @@ SPECTACULAR_SETTINGS = {
         "OnlineOrderStatusEnum": "apps.shop.models.OrderStatus",
         "OnlinePaymentStatusEnum": "apps.payments.models.PaymentStatus",
         "LanguageEnum": "apps.shop.models.LANGUAGES",
+        "PickListStatusEnum": "apps.delivery.models.PickListStatus",
+        "DeliveryStatusEnum": "apps.delivery.models.DeliveryStatus",
+        "DeliveryFailureReasonEnum": "apps.delivery.models.FailureReason",
+        "DeliverySlotEnum": "apps.delivery.models.DeliverySlot",
+        "AdjustmentReasonEnum": "apps.inventory.models.AdjustmentReason",
     },
 }
 

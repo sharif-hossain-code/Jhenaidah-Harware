@@ -215,11 +215,15 @@ def request_refund(
         if amount <= 0:
             raise shop.ShopConflict("This payment was already refunded.", "already_refunded")
         if payment.applied_to_order:
-            if locked_order.fulfilment_status == shop.FulfilmentStatus.FULFILLED:
+            if locked_order.fulfilment_status in (
+                shop.FulfilmentStatus.FULFILLED,
+                shop.FulfilmentStatus.PARTIALLY_FULFILLED,
+            ):
                 raise shop.ShopConflict(
                     "The goods were already handed over. Take them back as a return first.",
                     "already_fulfilled",
                 )
+            shop.require_nothing_on_the_road(locked_order)
             if locked_order.payment_status not in (
                 OrderPaymentStatus.PAID,
                 OrderPaymentStatus.REFUND_PENDING,

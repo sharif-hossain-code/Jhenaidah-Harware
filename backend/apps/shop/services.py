@@ -127,7 +127,7 @@ def fulfilment_warehouses(store: StoreSettings) -> list[Warehouse]:
 def online_products(store: StoreSettings) -> QuerySet[Product]:
     """Products shown online: active, stocked, not serial-tracked, marked to sell online.
 
-    Serial-tracked items need a serial chosen at handover, which waits for Phase 6.
+    Serial-tracked items need a serial chosen at handover, which online orders do not support yet.
     """
     return Product.objects.filter(
         organization_id=store.organization_id,
@@ -279,16 +279,32 @@ class CartQuote:
     delivery_fee: Decimal
     currency: str
     problems: list[str] = field(default_factory=list)
+    weight_kg: Decimal = Decimal(0)
 
     @property
     def ok(self) -> bool:
         return bool(self.lines) and not any(p.problem for p in self.lines)
 
 
-def delivery_fee_for(store: StoreSettings, subtotal: Decimal) -> Decimal:
-    if store.free_delivery_over is not None and subtotal >= store.free_delivery_over:
-        return ZERO
-    return q_money(store.delivery_fee)
+def delivery_zones(store: StoreSettings) -> list[Any]:
+    from apps.delivery.models import DeliveryZone
+
+    return list(DeliveryZone.objects.filter(organization_id=store.organization_id, is_active=True))
+
+
+def delivery_fee_for(
+    store: StoreSettings, subtotal: Decimal, zone: Any = None, weight_kg: Decimal = ZERO
+) -> Decimal:
+    """The delivery charge. With a zone: its base fee (free from its threshold) plus
+    its heavy-load fee above its weight limit. Without zones: the store's flat fee."""
+    if zone is None:
+        if store.free_delivery_over is not None and subtotal >= store.free_delivery_over:
+            return ZERO
+        return q_money(store.delivery_fee)
+    fee = ZERO if zone.free_over is not None and subtotal >= zone.free_over else zone.base_fee
+    if zone.heavy_over_kg is not None and weight_kg > zone.heavy_over_kg:
+        fee += zone.heavy_fee
+    return q_money(fee)
 
 
 def price_cart(
@@ -297,6 +313,7 @@ def price_cart(
     *,
     customer: Any = None,
     warehouses: Sequence[Warehouse] | None = None,
+    zone: Any = None,
 ) -> CartQuote:
     """Price every line on the server and check stock in ``warehouses`` (default: any
     warehouse the store fulfils from)."""
@@ -348,12 +365,22 @@ def price_cart(
         if needed[p.variant.pk] > have:
             p.problem = "insufficient_stock"
     subtotal = sum((p.quote.line_total for p in priced if p.quote and not p.problem), ZERO)
+    # Items without a recorded weight count as zero; staff see the known weight.
+    weight = sum(
+        (
+            p.quote.base_quantity * (p.variant.weight_kg or ZERO)
+            for p in priced
+            if p.quote and p.variant and not p.problem
+        ),
+        ZERO,
+    )
     return CartQuote(
         lines=priced,
         subtotal=subtotal,
-        delivery_fee=delivery_fee_for(store, subtotal),
+        delivery_fee=delivery_fee_for(store, subtotal, zone, weight),
         currency=store.organization.currency,
         problems=sorted({p.problem for p in priced if p.problem}),
+        weight_kg=weight.quantize(Decimal("0.001")),
     )
 
 
@@ -381,6 +408,7 @@ class CheckoutInput:
     language: str
     expected_total: Decimal
     idempotency_key: str
+    delivery_zone: Any = None
 
     def digest(self, account: ShopAccount | None) -> str:
         return request_hash(
@@ -392,6 +420,7 @@ class CheckoutInput:
                 "email": self.contact_email.lower(),
                 "phone": self.contact_phone,
                 "address": self.delivery_address,
+                "zone": str(self.delivery_zone.pk) if self.delivery_zone else None,
                 "note": self.note,
                 "expected_total": str(self.expected_total),
             }
@@ -442,7 +471,8 @@ def place_order(
     lines = stored_lines(cart)
     if not lines:
         raise ShopError("Your cart is empty.", "empty_cart")
-    cart_quote = price_cart(store, lines, customer=customer, warehouses=[warehouse])
+    zone = data.delivery_zone if data.fulfilment_method == FulfilmentMethod.DELIVERY else None
+    cart_quote = price_cart(store, lines, customer=customer, warehouses=[warehouse], zone=zone)
     if not cart_quote.ok:
         if "insufficient_stock" in cart_quote.problems:
             raise InsufficientStock(
@@ -504,6 +534,12 @@ def _fulfilment_warehouse(store: StoreSettings, data: CheckoutInput) -> Warehous
             raise ShopError("Home delivery is not available.", "delivery_unavailable")
         if not (data.delivery_address.get("area") and data.delivery_address.get("street")):
             raise ShopError("Enter the delivery area and street.", "address_required")
+        zones = delivery_zones(store)
+        zone_ids = {z.pk for z in zones}
+        if zones and (data.delivery_zone is None or data.delivery_zone.pk not in zone_ids):
+            raise ShopError("Choose the delivery zone.", "zone_required")
+        if not zones:
+            data.delivery_zone = None
         return store.delivery_warehouse
     if data.fulfilment_method == FulfilmentMethod.PICKUP:
         points = {w.pk: w for w in pickup_points(store)}
@@ -543,6 +579,8 @@ def _create_order(
         contact_email=data.contact_email,
         contact_phone=data.contact_phone,
         delivery_address=data.delivery_address if is_delivery else {},
+        delivery_zone=data.delivery_zone if is_delivery else None,
+        weight_kg=cart_quote.weight_kg,
         note=data.note,
         language=data.language,
         price_type=customer.effective_price_type if customer else "retail",
@@ -689,18 +727,34 @@ def cancel_order(
 def cancel_for_refund(order: OnlineOrder, *, user: Any, reason: str) -> None:
     """A paid order being refunded before handover: release its stock. Inside the
     refund's transaction, with the order locked."""
-    if order.fulfilment_status == FulfilmentStatus.FULFILLED:
+    if order.fulfilment_status in (
+        FulfilmentStatus.FULFILLED,
+        FulfilmentStatus.PARTIALLY_FULFILLED,
+    ):
         raise ShopConflict(
             "The goods were already handed over. Take them back as a return.", "already_fulfilled"
         )
+    require_nothing_on_the_road(order)
     _close(order, OrderStatus.CANCELLED, user=user, reason=reason)
     order.payment_status = OrderPaymentStatus.REFUND_PENDING
     order.save(update_fields=["payment_status", "updated_at"])
 
 
+def require_nothing_on_the_road(order: OnlineOrder) -> None:
+    from apps.delivery.models import Delivery, DeliveryStatus
+
+    if Delivery.objects.filter(order=order, status=DeliveryStatus.OUT_FOR_DELIVERY).exists():
+        raise ShopConflict(
+            "A delivery of this order is on the road. Record its outcome first.",
+            "out_for_delivery",
+        )
+
+
 def _close(order: OnlineOrder, status_: str, *, user: Any, reason: str) -> None:
+    from apps.delivery.services import close_for_order
     from apps.payments.models import OnlinePayment, PaymentStatus
 
+    close_for_order(order, user=user, reason=reason)
     _release_stock(order, user)
     order.status = status_
     order.fulfilment_status = FulfilmentStatus.NOT_REQUIRED
@@ -766,7 +820,7 @@ def mark_ready(order: OnlineOrder, *, user: Any, request: Any = None) -> OnlineO
         _require_paid_open(order)
         if order.fulfilment_method != FulfilmentMethod.PICKUP:
             raise ShopConflict(
-                "Delivery orders are dispatched with delivery management (Phase 6).",
+                "Delivery orders go out with a pick list and a delivery.",
                 "not_pickup",
             )
         if order.fulfilment_status != FulfilmentStatus.UNFULFILLED:
@@ -794,7 +848,7 @@ def hand_over(order: OnlineOrder, *, user: Any, request: Any = None) -> OnlineOr
         _require_paid_open(order)
         if order.fulfilment_method != FulfilmentMethod.PICKUP:
             raise ShopConflict(
-                "Delivery orders are dispatched with delivery management (Phase 6).",
+                "Delivery orders go out with a pick list and a delivery.",
                 "not_pickup",
             )
         if order.fulfilment_status == FulfilmentStatus.FULFILLED:
@@ -820,6 +874,9 @@ def hand_over(order: OnlineOrder, *, user: Any, request: Any = None) -> OnlineOr
                 user=user,
                 document=DocumentRef("online_order", str(order.pk), order.number),
             )
+        for line in order.lines.all():
+            line.picked_quantity = line.delivered_quantity = line.base_quantity
+            line.save(update_fields=["picked_quantity", "delivered_quantity", "updated_at"])
         order.fulfilment_status = FulfilmentStatus.FULFILLED
         order.status = OrderStatus.COMPLETED
         order.fulfilled_at = timezone.now()

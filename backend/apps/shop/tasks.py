@@ -21,7 +21,7 @@ def send_order_notification(notification_id: str) -> str:
     )
     if notification is None or notification.status == NotificationStatus.SENT:
         return "skipped"
-    subject, body = render(notification.order, notification.kind)
+    subject, body = render(notification.order, notification.kind, notification.details)
     try:
         send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [notification.recipient])
     except Exception as exc:  # noqa: BLE001 - recorded, and visible to staff

@@ -17,6 +17,7 @@ from apps.catalog.api import (
     VariantViewSet,
 )
 from apps.customers.api import CustomerGroupViewSet, CustomerViewSet
+from apps.delivery import api as delivery_api
 from apps.inventory.api import (
     LotViewSet,
     ReorderRuleViewSet,
@@ -99,6 +100,12 @@ router.register("register-sessions", RegisterSessionViewSet, basename="register-
 router.register("sales", SaleViewSet, basename="sale")
 router.register("sale-returns", SaleReturnViewSet, basename="sale-return")
 router.register("online-orders", shop_api.OnlineOrderViewSet, basename="online-order")
+# Phase 6: fulfilment and delivery
+router.register("delivery-zones", delivery_api.DeliveryZoneViewSet, basename="delivery-zone")
+router.register("drivers", delivery_api.DriverViewSet, basename="driver")
+router.register("vehicles", delivery_api.VehicleViewSet, basename="vehicle")
+router.register("pick-lists", delivery_api.PickListViewSet, basename="pick-list")
+router.register("deliveries", delivery_api.DeliveryViewSet, basename="delivery")
 
 assignment_list = UserRoleAssignmentViewSet.as_view({"get": "list", "post": "create"})
 assignment_detail = UserRoleAssignmentViewSet.as_view({"delete": "destroy"})
@@ -160,6 +167,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("payments/", include(payment_patterns)),
     path("store-settings/", shop_api.StoreSettingsView.as_view(), name="store-settings"),
     path("organization/", OrganizationView.as_view(), name="organization"),
+    path(
+        "delivery-dashboard/",
+        delivery_api.DeliveryDashboardView.as_view(),
+        name="delivery-dashboard",
+    ),
+    path("delivery-report/", delivery_api.DeliveryReportView.as_view(), name="delivery-report"),
     path("pricing/quote/", QuoteView.as_view(), name="pricing-quote"),
     path("stock-valuation/", ValuationView.as_view(), name="stock-valuation"),
     path("purchasing-policy/", PurchasingPolicyView.as_view(), name="purchasing-policy"),

@@ -255,6 +255,7 @@ class ShopConfigView(ShopView):
                     str(store.free_delivery_over) if store.free_delivery_over is not None else None
                 ),
                 "payment_timeout_minutes": store.payment_timeout_minutes,
+                "delivery_zones": [_zone(z) for z in services.delivery_zones(store)],
                 "pickup_points": [
                     {
                         "id": str(w.pk),
@@ -269,6 +270,30 @@ class ShopConfigView(ShopView):
                 "sandbox_payments": settings.PAYMENT_PROVIDER == "sandbox",
             }
         )
+
+
+def _zone(zone: Any) -> dict[str, Any]:
+    """A delivery zone and its public charge rules."""
+    return {
+        "id": str(zone.pk),
+        "code": zone.code,
+        **_localized(zone, "name"),
+        **_localized(zone, "areas"),
+        "base_fee": str(zone.base_fee),
+        "free_over": str(zone.free_over) if zone.free_over is not None else None,
+        "heavy_over_kg": str(zone.heavy_over_kg) if zone.heavy_over_kg is not None else None,
+        "heavy_fee": str(zone.heavy_fee),
+    }
+
+
+def _zone_param(request: Request, store: StoreSettings) -> Any:
+    zid = uuid_param(request, "zone")
+    if not zid:
+        return None
+    found = [z for z in services.delivery_zones(store) if z.pk == zid]
+    if not found:
+        raise serializers.ValidationError({"zone": "Not a delivery zone."})
+    return found[0]
 
 
 class ShopCategoriesView(ShopView):
@@ -650,6 +675,7 @@ def cart_payload(
         ),
         "total": total,
         "currency": quote.currency,
+        "weight_kg": str(quote.weight_kg),
         "problems": quote.problems,
         "item_count": len(lines),
         "signed_in": account is not None,
@@ -673,6 +699,7 @@ class CartView(ShopView):
         parameters=[
             OpenApiParameter("method", str, enum=["delivery", "pickup"]),
             OpenApiParameter("warehouse", OpenApiTypes.UUID, description="Pickup point"),
+            OpenApiParameter("zone", OpenApiTypes.UUID, description="Delivery zone"),
         ],
         responses={200: OpenApiTypes.OBJECT},
     )
@@ -686,6 +713,7 @@ class CartView(ShopView):
             lines,
             customer=account.customer if account else None,
             warehouses=_warehouse_param(request, store),
+            zone=_zone_param(request, store),
         )
         return Response(cart_payload(store, quote, account, request.query_params.get("method")))
 
@@ -707,6 +735,7 @@ class CartView(ShopView):
             lines,
             customer=account.customer if account else None,
             warehouses=_warehouse_param(request, store),
+            zone=_zone_param(request, store),
         )
         return Response(cart_payload(store, quote, account, request.query_params.get("method")))
 
@@ -725,6 +754,7 @@ class CheckoutSerializer(serializers.Serializer[Any]):
     idempotency_key = serializers.CharField(max_length=64)
     fulfilment_method = serializers.ChoiceField(choices=FulfilmentMethod.choices)
     pickup_warehouse = serializers.UUIDField(required=False, allow_null=True)
+    delivery_zone = serializers.UUIDField(required=False, allow_null=True)
     contact_name = serializers.CharField(max_length=200)
     contact_email = serializers.EmailField()
     contact_phone = serializers.CharField(max_length=30)
@@ -770,6 +800,8 @@ class CustomerOrderSerializer(serializers.ModelSerializer[OnlineOrder]):
     can_pay = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
     key = serializers.CharField(source="access_token")
+    delivery_zone = serializers.SerializerMethodField()
+    deliveries = serializers.SerializerMethodField()
 
     class Meta:
         model = OnlineOrder
@@ -799,6 +831,8 @@ class CustomerOrderSerializer(serializers.ModelSerializer[OnlineOrder]):
             "lines",
             "payments",
             "refunds",
+            "delivery_zone",
+            "deliveries",
             "can_pay",
             "can_cancel",
             "created_at",
@@ -840,6 +874,45 @@ class CustomerOrderSerializer(serializers.ModelSerializer[OnlineOrder]):
             for r in obj.refunds.all()
         ]
 
+    def get_delivery_zone(self, obj: OnlineOrder) -> dict[str, str] | None:
+        z = obj.delivery_zone
+        return {"code": z.code, **_localized(z, "name")} if z else None
+
+    def get_deliveries(self, obj: OnlineOrder) -> list[dict[str, Any]]:
+        """What the customer may know: no driver phone once delivered, no proof files."""
+        from apps.delivery.models import DeliveryStatus
+
+        result = []
+        for d in obj.deliveries.all():
+            if d.status == DeliveryStatus.CANCELLED:
+                continue
+            proof = getattr(d, "proof", None)
+            on_road = d.status == DeliveryStatus.OUT_FOR_DELIVERY
+            result.append(
+                {
+                    "number": d.number,
+                    "status": d.status,
+                    "status_label": d.get_status_display(),
+                    "scheduled_date": d.scheduled_date.isoformat() if d.scheduled_date else None,
+                    "slot": d.slot or None,
+                    "dispatched_at": d.dispatched_at.isoformat() if d.dispatched_at else None,
+                    "delivered_at": d.delivered_at.isoformat() if d.delivered_at else None,
+                    "failure_reason": d.failure_reason or None,
+                    "recipient_name": proof.recipient_name if proof else None,
+                    "driver_name": d.driver.name if on_road and d.driver else None,
+                    "driver_phone": d.driver.phone if on_road and d.driver else None,
+                    "lines": [
+                        {
+                            "line_no": ln.order_line.line_no,
+                            "quantity": str(ln.quantity),
+                            "delivered_quantity": str(ln.delivered_quantity),
+                        }
+                        for ln in d.lines.all()
+                    ],
+                }
+            )
+        return result
+
     def get_can_pay(self, obj: OnlineOrder) -> bool:
         return obj.is_open_for_payment and obj.expires_at > timezone.now()
 
@@ -848,8 +921,19 @@ class CustomerOrderSerializer(serializers.ModelSerializer[OnlineOrder]):
 
 
 def _orders_qs() -> QuerySet[OnlineOrder]:
-    return OnlineOrder.objects.select_related("warehouse__branch").prefetch_related(
+    from apps.delivery.models import Delivery, DeliveryLine, PickList
+
+    return OnlineOrder.objects.select_related(
+        "warehouse__branch", "delivery_zone"
+    ).prefetch_related(
         Prefetch("lines", OnlineOrderLine.objects.select_related("variant__product", "unit")),
+        Prefetch(
+            "deliveries",
+            Delivery.objects.select_related("driver", "vehicle", "proof")
+            .prefetch_related(Prefetch("lines", DeliveryLine.objects.select_related("order_line")))
+            .order_by("created_at"),
+        ),
+        Prefetch("pick_lists", PickList.objects.order_by("created_at")),
         Prefetch("payments", OnlinePayment.objects.order_by("created_at")),
         Prefetch(
             "refunds", PaymentRefund.objects.select_related("requested_by").order_by("created_at")
@@ -888,6 +972,13 @@ class CheckoutView(ShopView):
             pickup = Warehouse.objects.filter(
                 pk=v["pickup_warehouse"], organization_id=store.organization_id
             ).first()
+        zone = None
+        if v.get("delivery_zone") and v["fulfilment_method"] == FulfilmentMethod.DELIVERY:
+            zone = next(
+                (z for z in services.delivery_zones(store) if z.pk == v["delivery_zone"]), None
+            )
+            if zone is None:
+                raise serializers.ValidationError({"delivery_zone": "Not a delivery zone."})
         address = {k: str(val).strip() for k, val in (v.get("delivery_address") or {}).items()}
         cart = current_cart(request, store, account)
         assert cart is not None
@@ -898,6 +989,7 @@ class CheckoutView(ShopView):
             data=services.CheckoutInput(
                 fulfilment_method=v["fulfilment_method"],
                 pickup_warehouse=pickup,
+                delivery_zone=zone,
                 contact_name=v["contact_name"].strip(),
                 contact_email=v["contact_email"].strip(),
                 contact_phone=v["contact_phone"].strip(),
@@ -1024,7 +1116,14 @@ def _staff_name(user: Any) -> str | None:
 
 class StaffOrderLineSerializer(CustomerOrderLineSerializer):
     class Meta(CustomerOrderLineSerializer.Meta):
-        fields = [*CustomerOrderLineSerializer.Meta.fields, "base_quantity", "allocations"]
+        fields = [
+            *CustomerOrderLineSerializer.Meta.fields,
+            "id",
+            "base_quantity",
+            "picked_quantity",
+            "delivered_quantity",
+            "allocations",
+        ]
         read_only_fields = fields
 
 
@@ -1037,6 +1136,8 @@ class StaffOrderSerializer(CustomerOrderSerializer):
     fulfilled_by = serializers.SerializerMethodField()
     cancelled_by = serializers.SerializerMethodField()
     notifications = serializers.SerializerMethodField()
+    pick_lists = serializers.SerializerMethodField()
+    ready_to_ship = serializers.SerializerMethodField()
 
     class Meta(CustomerOrderSerializer.Meta):
         fields = [
@@ -1052,6 +1153,9 @@ class StaffOrderSerializer(CustomerOrderSerializer):
             "cancelled_by",
             "cancel_reason",
             "notifications",
+            "weight_kg",
+            "pick_lists",
+            "ready_to_ship",
         ]
         read_only_fields = fields
 
@@ -1093,6 +1197,54 @@ class StaffOrderSerializer(CustomerOrderSerializer):
             }
             for r in obj.refunds.all()
         ]
+
+    def get_deliveries(self, obj: OnlineOrder) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": str(d.pk),
+                "number": d.number,
+                "status": d.status,
+                "status_label": d.get_status_display(),
+                "scheduled_date": d.scheduled_date.isoformat() if d.scheduled_date else None,
+                "slot": d.slot or None,
+                "driver": d.driver.name if d.driver else None,
+                "vehicle": d.vehicle.plate_number if d.vehicle else None,
+                "attempts": d.attempts,
+                "delivered_at": d.delivered_at.isoformat() if d.delivered_at else None,
+            }
+            for d in obj.deliveries.all()
+        ]
+
+    def get_pick_lists(self, obj: OnlineOrder) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": str(p.pk),
+                "number": p.number,
+                "status": p.status,
+                "status_label": p.get_status_display(),
+                "created_at": p.created_at.isoformat(),
+                "picked_at": p.picked_at.isoformat() if p.picked_at else None,
+            }
+            for p in obj.pick_lists.all()
+        ]
+
+    def get_ready_to_ship(self, obj: OnlineOrder) -> dict[str, str]:
+        """Per order line id: picked and not yet on a delivery, in base units."""
+        from apps.delivery.models import OPEN_DELIVERY_STATUSES
+
+        planned: dict[Any, Decimal] = {}
+        for d in obj.deliveries.all():
+            if d.status in OPEN_DELIVERY_STATUSES:
+                for ln in d.lines.all():
+                    planned[ln.order_line_id] = (
+                        planned.get(ln.order_line_id, Decimal(0)) + ln.quantity
+                    )
+        return {
+            str(line.pk): str(
+                line.picked_quantity - line.delivered_quantity - planned.get(line.pk, Decimal(0))
+            )
+            for line in obj.lines.all()
+        }
 
     def get_notifications(self, obj: OnlineOrder) -> list[dict[str, Any]]:
         return [
