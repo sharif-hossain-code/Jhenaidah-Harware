@@ -1,0 +1,134 @@
+"""Permission keys and default roles.
+
+This module is the single place where permission keys are defined. Add a key
+here when a phase introduces the feature it protects, then run
+``manage.py seed_access``. Keys for modules that are not built yet are included
+so that roles can be configured ahead of time; they protect nothing until the
+corresponding endpoints exist.
+"""
+
+PERMISSIONS: dict[str, str] = {
+    # Organization structure and administration (Phase 1)
+    "organization.view": "View organization settings",
+    "organization.manage": "Change organization settings",
+    "branches.view": "View branches",
+    "branches.manage": "Create and change branches",
+    "warehouses.view": "View warehouses and stock locations",
+    "warehouses.manage": "Create and change warehouses and stock locations",
+    "users.view": "View staff users",
+    "users.manage": "Create, change and deactivate staff users and their role assignments",
+    "roles.view": "View roles and permissions",
+    "roles.manage": "Create and change roles",
+    "audit.view": "View the audit log",
+    # Catalogue (Phase 2)
+    "products.view": "View products",
+    "products.create": "Create products",
+    "products.update": "Change products",
+    "products.archive": "Archive products",
+    "products.view_cost": "See purchase prices and costs",
+    "catalog.manage": "Manage categories, brands and units of measure",
+    "pricing.view": "View price lists",
+    "pricing.manage": "Create and change price lists and prices",
+    "pricing.override_minimum": "Sell below a product's minimum price",
+    "customers.view": "View customers and customer groups",
+    "customers.manage": "Create and change customers and customer groups",
+    "suppliers.view": "View suppliers",
+    "suppliers.manage": "Create and change suppliers and supplier product references",
+    # Inventory (Phase 3)
+    "inventory.view": "View stock",
+    "inventory.receive": "Receive stock",
+    "inventory.adjust": "Adjust stock",
+    "inventory.transfer": "Transfer stock",
+    # Purchasing (Phase 3)
+    "purchasing.create": "Create purchase requests and orders",
+    "purchasing.approve": "Approve purchase orders",
+    "purchasing.receive": "Receive against purchase orders",
+    # Sales (Phase 4)
+    "sales.create": "Create sales",
+    "sales.discount": "Give discounts",
+    "sales.cancel": "Cancel sales",
+    "sales.refund": "Refund sales",
+    # POS (Phase 4)
+    "pos.open_register": "Open a register",
+    "pos.close_register": "Close a register",
+    "pos.cash_adjustment": "Record cash in/out",
+    # Accounting (Phase 7)
+    "accounting.view": "View accounting",
+    "accounting.post_journal": "Post journal entries",
+    "accounting.lock_period": "Lock accounting periods",
+    # Employees (Phase 9)
+    "employees.view": "View employees",
+    "employees.manage": "Manage employees",
+    # Reports
+    "reports.view": "View reports",
+    "reports.export": "Export reports",
+}
+
+ALL = list(PERMISSIONS)
+
+
+def _module(prefix: str) -> list[str]:
+    return [code for code in PERMISSIONS if code.startswith(prefix + ".")]
+
+
+VIEW_STRUCTURE = ["organization.view", "branches.view", "warehouses.view"]
+
+# Default roles from section 4.1. Organizations may edit permissions afterwards;
+# the seed command only adds missing roles and never overwrites edits.
+DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
+    "Super Admin": ("Unrestricted administration", ALL),
+    "Business Owner": ("Business overview, approvals, finance and reporting", ALL),
+    "General Manager": (
+        "Cross-branch operations and approvals",
+        [c for c in ALL if c not in ("roles.manage", "organization.manage")],
+    ),
+    "Branch Manager": (
+        "Branch sales, staff, stock and branch reports",
+        VIEW_STRUCTURE
+        + ["products.view", "pricing.view", "customers.view", "inventory.view"]
+        + ["inventory.transfer"]
+        + _module("sales")
+        + _module("pos")
+        + ["reports.view"],
+    ),
+    "Inventory Manager": (
+        "Stock visibility, adjustments, transfers and stocktakes",
+        VIEW_STRUCTURE
+        + ["warehouses.manage", "products.view", "products.view_cost", "suppliers.view"]
+        + _module("inventory"),
+    ),
+    "Warehouse Supervisor": (
+        "Receiving, picking, dispatch and stock movement",
+        VIEW_STRUCTURE
+        + ["products.view", "inventory.view", "inventory.receive", "inventory.transfer"]
+        + ["purchasing.receive"],
+    ),
+    "Procurement Officer": (
+        "Suppliers, purchase requests and purchase orders",
+        VIEW_STRUCTURE
+        + ["products.view", "products.view_cost", "inventory.view", "purchasing.create"]
+        + _module("suppliers"),
+    ),
+    "Accountant": (
+        "Journals, payments, receivables, payables and reports",
+        VIEW_STRUCTURE
+        + ["products.view", "products.view_cost", "pricing.view", "customers.view"]
+        + ["suppliers.view"]
+        + _module("accounting")
+        + _module("reports"),
+    ),
+    "Cashier": (
+        "POS, register sessions, receipts and permitted refunds",
+        ["products.view", "customers.view", "inventory.view", "sales.create"]
+        + ["pos.open_register", "pos.close_register"],
+    ),
+    "Salesperson": (
+        "Quotations, customer accounts and sales",
+        ["products.view", "pricing.view", "inventory.view", "sales.create"] + _module("customers"),
+    ),
+    "HR Manager": (
+        "Employee records, attendance and leave records",
+        VIEW_STRUCTURE + ["users.view"] + _module("employees"),
+    ),
+    "Delivery Staff": ("Assigned deliveries and proof of delivery", ["products.view"]),
+}

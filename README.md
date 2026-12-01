@@ -1,1 +1,115 @@
-# Jhenaidah-Harware
+# Jhenaidah Building Materials & Hardware Platform
+
+One integrated platform (ERP, POS and online store) for a multi-branch building materials and hardware business in Qatar.
+
+The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
+
+> **Status:** Phase 2 (product catalogue, units and pricing) awaiting review, on top of Phases 0 and 1. Stock, POS and the storefront are not built yet.
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| API | Python 3.13, Django 5.2 LTS, Django REST Framework, drf-spectacular |
+| Background jobs | Celery with Redis as broker |
+| Database | PostgreSQL 16 |
+| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query, React Hook Form + Zod |
+| Tooling | uv, Ruff, mypy, pytest, ESLint, Vitest, Playwright, Docker Compose, GitHub Actions |
+
+Architecture: a modular monolith. One Django project with domain apps under `backend/apps/`, one Next.js app for ERP, POS and storefront. See [`docs/architecture/ARCHITECTURE_DECISIONS.md`](docs/architecture/ARCHITECTURE_DECISIONS.md).
+
+## Quick start (Docker)
+
+Requirements: Docker with Compose v2.
+
+```bash
+cp .env.example .env        # optional; Compose has working dev defaults
+make up                     # or: docker compose up --build -d
+make ps                     # every service should report (healthy)
+make smoke                  # API readiness + Celery round trip
+DEV_SEED_PASSWORD='pick-a-dev-password' make seed   # sample org, branches, users, products, prices
+```
+
+Then sign in at http://localhost:3000/login with one of the sample users (all use your `DEV_SEED_PASSWORD`):
+
+| Username | Role and scope |
+|---|---|
+| `owner` | Business Owner, whole organization |
+| `doha.manager` | Branch Manager, Doha Showroom (DOH) only |
+| `doha.cashier` | Cashier, Doha Showroom only |
+| `ind.manager` | Branch Manager, Industrial Area (IND) only |
+| `central.store` | Warehouse Supervisor, Central Warehouse (WH-CEN) only |
+
+The seed also creates 8 sample building materials (tiles, cement, rebar, cable, paint, screws, sand, pipe) with pack units, retail, wholesale, contractor and customer price lists, a contractor customer (`C-0001`) and a supplier. Try **Price check** with `CEM-OPC-50`, 600 bags and customer Al Noor.
+
+Password-reset emails are printed to the backend log in development (`make logs`).
+
+| URL | What |
+|---|---|
+| http://localhost:3000 | Web app |
+| http://localhost:3000/login | Staff sign-in, then the ERP administration at `/erp` |
+| http://localhost:3000/status | Live system status page |
+| http://localhost:8000/api/v1/health/ | API liveness |
+| http://localhost:8000/api/v1/health/ready/ | API readiness (PostgreSQL + Redis), 503 when degraded |
+| http://localhost:8000/api/v1/docs/ | Swagger UI (development only; staff-only elsewhere) |
+
+Stop with `make down`. Database and Redis data live in named volumes and survive restarts. `docker compose down -v` deletes them.
+
+## Running without Docker
+
+Backend (needs PostgreSQL and Redis; `docker compose up -d db redis` is the easiest way):
+
+```bash
+cd backend
+uv sync
+cp ../.env.example ../.env   # then set DATABASE_URL / REDIS_URL / DJANGO_SECRET_KEY
+uv run python manage.py migrate
+uv run python manage.py runserver
+uv run celery -A config worker -l info     # in another terminal
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+API_INTERNAL_URL=http://localhost:8000 npm run dev
+```
+
+## Access control in one paragraph
+
+Users get **roles** (sets of permission keys such as `branches.manage`) through **role assignments**, each scoped to the whole organization, one branch (including its warehouses) or one warehouse. The backend checks every request against these assignments, and lists only rows in the caller's scope. Hiding a screen is never the protection. The full model is in ADR-0004.
+
+## Catalogue and pricing in one paragraph
+
+A product has one or more variants, each with its own SKU, barcodes and reference prices per **base unit**. Pack units such as boxes or rolls are fixed **conversions** (`1 box = 1.44 m2`) that are deactivated and replaced, never edited. Every price comes from one backend service, `resolve_price`, which checks customer, customer-group, retail or wholesale, branch and promotion price lists, with quantity breaks and validity dates, then any manual price the user is allowed to give. See ADR-0006.
+
+## Checks
+
+`make check` runs what CI runs:
+
+- Backend: `ruff check`, `ruff format --check`, `mypy`, `pytest` (against real PostgreSQL and Redis)
+- Frontend: `eslint`, `tsc --noEmit`, `vitest`
+- Browser tests (Playwright) run against the live stack: `DEV_SEED_PASSWORD=... make e2e` after `make seed`. They are not in CI yet.
+- CI additionally verifies migrations are up to date, that `docs/api/openapi.yaml` matches the code (`make schema` regenerates it) and that the frontend builds.
+
+## Repository layout
+
+```text
+backend/            Django project (config/) and domain apps (apps/)
+frontend/           Next.js app (src/app, src/components, src/lib)
+docs/               Architecture decisions, API schema, development status
+.github/workflows/  CI
+docker-compose.yml  Local development stack
+```
+
+## Troubleshooting
+
+- **Port already in use:** another PostgreSQL, Redis or dev server is running locally. Stop it or change the host port in `docker-compose.yml`.
+- **Backend stays unhealthy:** `docker compose logs backend`. Readiness returns 503 with the failing dependency named.
+- **Status page says "Unreachable":** the frontend cannot reach `API_INTERNAL_URL` (`http://backend:8000` inside Compose).
+- **Dependencies changed:** run `make up` again. It rebuilds images and recreates the `node_modules` volume (`--renew-anon-volumes`), so new packages are picked up.
+
+## Contributing
+
+Read [`AGENTS.md`](AGENTS.md) before making changes. Work in small, reviewable pull requests, one phase at a time.

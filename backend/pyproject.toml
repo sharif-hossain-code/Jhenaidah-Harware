@@ -1,0 +1,62 @@
+[project]
+name = "jhenaidah-backend"
+version = "0.1.0"
+description = "Jhenaidah Building Materials & Hardware platform API (modular monolith)"
+requires-python = ">=3.12"
+dependencies = [
+    "Django==5.2.19",
+    "djangorestframework==3.18.3",
+    "drf-spectacular==0.30.0",
+    "django-environ==0.14.0",
+    "django-cors-headers==4.9.0",
+    "psycopg[binary]==3.3.9",
+    "redis==8.2.0",
+    "celery==5.7.0",
+    "python-json-logger==4.2.0",
+    "gunicorn==27.0.1",
+    "openpyxl==3.1.5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "django-stubs==5.2.9",
+    "djangorestframework-stubs==3.16.9",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["apps", "tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106"]
+"conftest.py" = ["S105", "S106"]
+"config/settings/test.py" = ["S105"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict_optional = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+exclude = ["migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"

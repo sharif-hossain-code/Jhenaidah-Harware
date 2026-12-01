@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* Brand tokens from the product development document (section 10.1).
+   The full design system is documented in docs/design/ as it is built. */
+:root {
+  --brand-navy: #173b57;
+  --brand-blue: #246bce;
+  --brand-gold: #e5a52b;
+  --background: #f4f6f8;
+  --foreground: #252d36;
+  --surface: #ffffff;
+  --muted: #5b6672;
+  --success: #1f7a4d;
+  --danger: #b42318;
+  --border: #dde3e9;
+}
+
+@theme inline {
+  --color-navy: var(--brand-navy);
+  --color-blue: var(--brand-blue);
+  --color-gold: var(--brand-gold);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-border: var(--border);
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
