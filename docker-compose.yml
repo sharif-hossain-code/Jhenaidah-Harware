@@ -78,7 +78,7 @@ services:
       target: dev
     <<: *backend-env
     restart: unless-stopped
-    command: celery -A config worker --loglevel=INFO --concurrency=2
+    command: celery -A config worker --beat --loglevel=INFO --concurrency=2
     volumes:
       - ./backend:/app
     depends_on:

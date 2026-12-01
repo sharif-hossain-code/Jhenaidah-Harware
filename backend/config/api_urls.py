@@ -36,6 +36,7 @@ from apps.organizations.api import (
     StockLocationViewSet,
     WarehouseViewSet,
 )
+from apps.payments.api import SandboxCompleteView, SandboxPaymentView, WebhookView
 from apps.pos.api import ApprovalView, RegisterSessionViewSet, RegisterViewSet
 from apps.pricing.api import PriceListLineViewSet, PriceListViewSet, QuoteView
 from apps.purchasing.api import (
@@ -47,6 +48,7 @@ from apps.purchasing.api import (
     SupplierReturnViewSet,
 )
 from apps.sales.api import SaleReturnViewSet, SaleViewSet
+from apps.shop import api as shop_api
 from apps.suppliers.api import SupplierContactViewSet, SupplierProductViewSet, SupplierViewSet
 
 router = DefaultRouter(trailing_slash=True)
@@ -96,6 +98,7 @@ router.register("registers", RegisterViewSet, basename="register")
 router.register("register-sessions", RegisterSessionViewSet, basename="register-session")
 router.register("sales", SaleViewSet, basename="sale")
 router.register("sale-returns", SaleReturnViewSet, basename="sale-return")
+router.register("online-orders", shop_api.OnlineOrderViewSet, basename="online-order")
 
 assignment_list = UserRoleAssignmentViewSet.as_view({"get": "list", "post": "create"})
 assignment_detail = UserRoleAssignmentViewSet.as_view({"delete": "destroy"})
@@ -116,8 +119,46 @@ auth_patterns = [
     ),
 ]
 
+shop_patterns = [
+    path("config/", shop_api.ShopConfigView.as_view(), name="shop-config"),
+    path("categories/", shop_api.ShopCategoriesView.as_view(), name="shop-categories"),
+    path("products/", shop_api.ShopProductsView.as_view(), name="shop-products"),
+    path("products/<slug:slug>/", shop_api.ShopProductDetailView.as_view(), name="shop-product"),
+    path("sitemap/", shop_api.ShopSitemapView.as_view(), name="shop-sitemap"),
+    path("account/", shop_api.AccountView.as_view(), name="shop-account"),
+    path("account/register/", shop_api.AccountRegisterView.as_view(), name="shop-register"),
+    path("account/login/", shop_api.AccountLoginView.as_view(), name="shop-login"),
+    path("account/logout/", shop_api.AccountLogoutView.as_view(), name="shop-logout"),
+    path("cart/", shop_api.CartView.as_view(), name="shop-cart"),
+    path("checkout/", shop_api.CheckoutView.as_view(), name="shop-checkout"),
+    path("orders/", shop_api.CustomerOrdersView.as_view(), name="shop-orders"),
+    path("orders/track/", shop_api.TrackOrderView.as_view(), name="shop-track"),
+    path("orders/<str:number>/", shop_api.CustomerOrderView.as_view(), name="shop-order"),
+    path(
+        "orders/<str:number>/pay/", shop_api.CustomerOrderPayView.as_view(), name="shop-order-pay"
+    ),
+    path(
+        "orders/<str:number>/cancel/",
+        shop_api.CustomerOrderCancelView.as_view(),
+        name="shop-order-cancel",
+    ),
+]
+
+payment_patterns = [
+    path("webhooks/<str:provider>/", WebhookView.as_view(), name="payment-webhook"),
+    path("sandbox/<str:reference>/", SandboxPaymentView.as_view(), name="payment-sandbox"),
+    path(
+        "sandbox/<str:reference>/complete/",
+        SandboxCompleteView.as_view(),
+        name="payment-sandbox-complete",
+    ),
+]
+
 urlpatterns: list[URLPattern | URLResolver] = [
     path("auth/", include(auth_patterns)),
+    path("shop/", include(shop_patterns)),
+    path("payments/", include(payment_patterns)),
+    path("store-settings/", shop_api.StoreSettingsView.as_view(), name="store-settings"),
     path("organization/", OrganizationView.as_view(), name="organization"),
     path("pricing/quote/", QuoteView.as_view(), name="pricing-quote"),
     path("stock-valuation/", ValuationView.as_view(), name="stock-valuation"),

@@ -297,6 +297,11 @@ def _allocate(warehouse: Any, priced: Sequence[PricedLine]) -> list[list[Allocat
     return result
 
 
+def allocate_stock(warehouse: Any, priced: Sequence[PricedLine]) -> list[list[Allocation]]:
+    """The POS allocation rules, shared with online orders. Call inside a transaction."""
+    return _allocate(warehouse, priced)
+
+
 def _allocate_serials(
     warehouse: Any, p: PricedLine, free: dict[Any, Decimal], balances: list[StockBalance]
 ) -> list[Allocation]:

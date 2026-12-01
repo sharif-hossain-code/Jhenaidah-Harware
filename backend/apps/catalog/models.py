@@ -6,10 +6,13 @@ no options has exactly one variant). Stock, prices and barcodes always refer
 to a variant. See ADR-0006.
 """
 
+from typing import Any
+
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower, Upper
+from django.utils.text import slugify
 
 from apps.core.decimals import FactorField, PriceField, QuantityField
 from apps.core.models import UUIDModel
@@ -131,13 +134,43 @@ class Product(UUIDModel):
     # Lot/serial tracking; fixed once the product has stock movements.
     tracking = models.CharField(max_length=6, choices=Tracking.choices, default=Tracking.NONE)
     is_active = models.BooleanField(default=True)
+    # Online store (Phase 5): shown in the storefront only when ``sell_online`` is set.
+    sell_online = models.BooleanField(default=False)
+    slug = models.SlugField(max_length=220, blank=True)
 
     class Meta:
         ordering = ["name"]
         indexes = [models.Index(fields=["organization", "is_active"])]
+        constraints = [
+            models.UniqueConstraint(
+                "organization", "slug", condition=~models.Q(slug=""), name="uniq_product_slug"
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self.slug and self.name:
+            self.slug = unique_product_slug(self)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "slug"}
+        super().save(*args, **kwargs)
+
+
+def unique_product_slug(product: Product) -> str:
+    """A URL name from the product name, unique in the organization (``-2``, ``-3``…)."""
+    base = slugify(product.name)[:200] or "product"
+    taken = set(
+        Product.objects.filter(organization_id=product.organization_id, slug__startswith=base)
+        .exclude(pk=product.pk)
+        .values_list("slug", flat=True)
+    )
+    slug, n = base, 1
+    while slug in taken:
+        n += 1
+        slug = f"{base}-{n}"
+    return slug
 
 
 class ProductVariant(UUIDModel):

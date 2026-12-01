@@ -60,6 +60,10 @@ PERMISSIONS: dict[str, str] = {
     "pos.close_register": "Close a register",
     "pos.cash_adjustment": "Record cash in/out",
     "pos.manage": "Create and change registers",
+    # Online store (Phase 5). Online orders are viewed with sales.view, cancelled with
+    # sales.cancel and refunded with sales.refund.
+    "orders.fulfil": "Prepare online orders and hand them over to customers",
+    "ecommerce.manage": "Change online store settings and choose what is sold online",
     # Accounting (Phase 7)
     "accounting.view": "View accounting",
     "accounting.post_journal": "Post journal entries",
@@ -98,7 +102,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + ["purchasing.view", "suppliers.view"]
         + _module("sales")
         + _module("pos")
-        + ["reports.view"],
+        + ["orders.fulfil", "reports.view"],
     ),
     "Inventory Manager": (
         "Stock visibility, adjustments, transfers and stocktakes",
@@ -133,7 +137,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
         ["products.view", "customers.view", "inventory.view", "sales.view", "sales.create"]
-        + ["pos.open_register", "pos.close_register"],
+        + ["pos.open_register", "pos.close_register", "orders.fulfil"],
     ),
     "Salesperson": (
         "Quotations, customer accounts and sales",

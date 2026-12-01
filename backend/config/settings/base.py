@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "apps.purchasing",
     "apps.pos",
     "apps.sales",
+    "apps.shop",
+    "apps.payments",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -147,6 +149,20 @@ BUSINESS_TIME_ZONE = env("BUSINESS_TIME_ZONE", default="Asia/Qatar")
 DEFAULT_CURRENCY = env("DEFAULT_CURRENCY", default="QAR")
 DEFAULT_COUNTRY = env("DEFAULT_COUNTRY", default="QA")
 
+# --- Online store and payments (Phase 5, ADR-0009) -------------------------
+# The organization the public storefront sells for. Empty: the only one with store
+# settings.
+STOREFRONT_ORGANIZATION = env("STOREFRONT_ORGANIZATION", default="")
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="sandbox")
+# The sandbox fakes a hosted checkout and signs its own webhooks. Off in production.
+PAYMENT_SANDBOX_ENABLED = env.bool("PAYMENT_SANDBOX_ENABLED", default=True)
+PAYMENT_SANDBOX_WEBHOOK_SECRET = env(
+    "PAYMENT_SANDBOX_WEBHOOK_SECRET", default="sandbox-webhook-secret-for-development-only"
+)
+CELERY_BEAT_SCHEDULE = {
+    "expire-unpaid-online-orders": {"task": "shop.expire_unpaid_orders", "schedule": 60.0},
+}
+
 # --- Static files ---------------------------------------------------------
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
@@ -169,6 +185,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": env("THROTTLE_LOGIN", default="10/min"),
         "password": env("THROTTLE_PASSWORD", default="5/hour"),
+        "checkout": env("THROTTLE_CHECKOUT", default="30/min"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -185,6 +202,8 @@ SPECTACULAR_SETTINGS = {
         "SaleStatusEnum": "apps.sales.models.SaleStatus",
         "RegisterSessionStatusEnum": "apps.pos.models.SessionStatus",
         "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
+        "OnlineOrderStatusEnum": "apps.shop.models.OrderStatus",
+        "OnlinePaymentStatusEnum": "apps.payments.models.PaymentStatus",
     },
 }
 
