@@ -52,6 +52,12 @@ def _conflict(qs: QuerySet[Any], instance: Any, message: str) -> None:
         raise serializers.ValidationError(message)
 
 
+def _has_stock_history(product: Product) -> bool:
+    from apps.inventory.models import StockMovement
+
+    return StockMovement.objects.filter(variant__product=product).exists()
+
+
 def can_view_cost(request: Request) -> bool:
     return has_permission_anywhere(request.user, "products.view_cost")
 
@@ -379,7 +385,7 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
         fields = [
             "id", "name", "name_ar", "description", "description_ar",
             "category", "category_name", "brand", "brand_name", "product_type",
-            "base_unit", "base_unit_code", "warranty_months", "is_active", "variants",
+            "base_unit", "base_unit_code", "warranty_months", "tracking", "is_active", "variants",
             "created_at", "updated_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_active", "created_at", "updated_at"]
@@ -412,6 +418,13 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
                 )
             ):
                 raise serializers.ValidationError({"base_unit": FIXED_BASE_UNIT})
+            changes_stock_rules = (
+                "tracking" in attrs and attrs["tracking"] != self.instance.tracking
+            ) or (new_base is not None and new_base != self.instance.base_unit)
+            if changes_stock_rules and _has_stock_history(self.instance):
+                raise serializers.ValidationError(
+                    "Tracking and base unit are fixed once the item has stock movements."
+                )
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> Product:

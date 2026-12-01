@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 30 November 2026 (Phase 2)
+Last updated: 1 December 2026 (Phase 3)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -11,7 +11,7 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 0 | Repository and engineering foundation | **Implemented, awaiting owner approval** |
 | 1 | Identity, organization and access control | **Implemented, awaiting owner approval** |
 | 2 | Product catalogue, units and pricing | **Implemented, awaiting owner approval** |
-| 3 | Inventory, suppliers and procurement | Planned |
+| 3 | Inventory, suppliers and procurement | **Implemented, awaiting owner approval** |
 | 4 | Sales foundation and physical POS | Planned |
 | 5 | E-commerce storefront and online checkout | Planned |
 | 6 | Order fulfilment and delivery | Planned |
@@ -19,6 +19,42 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 8 | Customer accounts, CRM and credit | Planned |
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 3 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Stock locations and balances | Done | `apps/inventory/models.py` (`StockBalance` per location, item and lot: on hand, reserved, quarantine, damaged); `/api/v1/stock-balances/`, `/api/v1/stock-levels/` |
+| 2 | Immutable movement ledger | Done | `StockMovement` + trigger in `apps/inventory/migrations/0002_immutable_stock_movements.py`; `/api/v1/stock-movements/` |
+| 3 | Posting services | Done | `apps/inventory/services.py` (`post_movements`, `reverse_movement`, `reconcile`); `check_stock_ledger` command |
+| 4 | Reservations | Done | `reserve()` / `release()`; `/api/v1/stock-reservations/` |
+| 5 | Transfers with approval, dispatch and partial receipt | Done | `apps/inventory/documents.py`; `/api/v1/stock-transfers/` (approve, dispatch, receive, cancel, destinations) |
+| 6 | Adjustments with reasons and approval | Done | `/api/v1/stock-adjustments/` (submit, approve, reject; creator cannot approve) |
+| 7 | Stocktakes | Done | `/api/v1/stocktakes/` (snapshot, counts, post differences) |
+| 8 | Batch and serial tracking | Done | `Product.tracking`; `Lot`, `SerialNumber`; `/api/v1/lots/`, `/api/v1/serial-numbers/`; tracking and base unit fixed once stock moves |
+| 9 | Weighted average costing and valuation | Done | `VariantCost`; `/api/v1/stock-valuation/` (with CSV) |
+| 10 | Suppliers and supplier contacts | Done | Supplier profile fields; `/api/v1/supplier-contacts/` |
+| 11 | Purchase requests and approvals | Done | `apps/purchasing`; `/api/v1/purchase-requests/` (submit, approve, reject, convert to order) |
+| 12 | Purchase orders | Done | `/api/v1/purchase-orders/` (approval limit, cancel, close short); `/api/v1/purchasing-policy/` |
+| 13 | Goods receipts with partial receipts | Done | `POST /api/v1/purchase-orders/{id}/receive/`, `/api/v1/goods-receipts/` (rejects, freight, lots, serials) |
+| 14 | Supplier invoice matching | Done | `/api/v1/supplier-invoices/` (three-way match, price tolerance, duplicate bill check, accept by another person) |
+| 15 | Supplier returns | Done | `/api/v1/supplier-returns/` (at average cost) |
+| 16 | Warehouse and procurement screens | Done | `/erp/stock`, `/erp/stock/movements`, `/erp/stock/valuation`, `/erp/transfers`, `/erp/adjustments`, `/erp/stocktakes`, `/erp/purchase-requests`, `/erp/purchase-orders`, `/erp/supplier-invoices`, `/erp/supplier-returns`, `/erp/suppliers/[id]` |
+| 17 | Low-stock and movement reports | Done | Low-stock filter and reorder levels on `/erp/stock`; movement report with filters; CSV exports need `reports.export` and are audited |
+
+### Phase 3 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Every stock change is an auditable movement | `test_every_change_is_a_movement_and_balances_reconcile`; every document action writes an audit event with the request ID |
+| Posted movements cannot be edited or deleted | `test_posted_movements_cannot_be_changed_or_deleted` (ORM), `test_database_refuses_raw_updates_and_deletes` (raw SQL hits the trigger) |
+| Balances reconcile to movements | `reconcile()` and `check_stock_ledger`; `test_reconcile_reports_a_tampered_balance`; the seeded stack and the browser-test data reconcile |
+| Concurrent operations do not oversell; negative stock blocked | `apps/inventory/tests/test_concurrency.py`: parallel issues and reservations on real PostgreSQL threads; `test_balance_constraints_block_negative_stock_in_the_database` |
+| Partial receipts and transfers work | `test_gate_purchase_order_to_goods_receipt_to_stock`, transfer tests in `test_documents.py`; browser test "transfer with a partial receipt" |
+| Valuation reproducible from stored data | `test_weighted_average_cost_and_reproducible_valuation`: valuation equals the sum of posted movement values and survives a rebuild |
+| Gate: PO → GRN → stock balance | Backend test above, and browser test "gate: purchase order → goods receipt → stock balance" (buyer orders, warehouse receives 30 of 50 with 2 rejected, ledger shows +30 bags) |
+
+New permission keys: `inventory.approve`, `inventory.reserve`, `inventory.stocktake`, `purchasing.view`, `purchasing.invoice`, `purchasing.return`. Migration `access/0003` also adds, once, `inventory.receive` to Branch Manager, `inventory.adjust` to Warehouse Supervisor, and `reports.view` / `reports.export` to Inventory Manager.
 
 ## Phase 2 checklist
 
@@ -84,6 +120,19 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 3 verification log (1 December 2026, Linux, Docker 29)
+
+- Backend `pytest`: 230 passed (53 new for Phase 3), against real PostgreSQL 16, including the concurrency tests.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 22 passed. `next build`: succeeded.
+- The Phase 2 database migrated forward. `seed_dev_data` added the two new users and the sample opening stock, and `check_stock_ledger` reported that balances and costs agree with the ledger.
+- Playwright (`make e2e`): 11 browser tests passed, 4 of them new. The new tests cover:
+  - the gate: a buyer's purchase order, a partial goods receipt with rejects by the warehouse, and the movement in the ledger;
+  - a transfer dispatched by one branch and partly received at another warehouse;
+  - an adjustment that its creator cannot approve, approved by the inventory manager;
+  - the low-stock report, and a cashier who sees stock but cannot create transfers or adjustments, including a direct API call answering 403.
+- Manual pass as owner at 390 px over stock, movements, valuation, transfers, adjustments, stocktakes, purchase requests, purchase orders, supplier invoices and supplier returns: no browser console errors and no horizontal page scrolling (wide tables scroll inside their card).
+
 ## Phase 2 verification log (30 November 2026, Linux, Docker 29)
 
 - Backend `pytest`: 177 passed (99 new for Phase 2), against real PostgreSQL 16.
@@ -114,7 +163,11 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 - Product images and documents are stored as https links. File uploads need object storage (Phase 10 configuration).
 - Price snapshots are produced by the pricing engine but not yet stored anywhere. Sales lines (Phase 4) and quotations (Phase 8) will store them.
 - Tax is not modelled (Qatar has no VAT today).
-- Changing a product's base unit is blocked once it has conversions or prices. Phase 3 will also block it once it has stock.
+- Changing a product's base unit is blocked once it has conversions or prices, and (with tracking) once it has stock movements.
+- Movements are valued when posted. A back-dated receipt does not revalue later issues.
+- Stock in transit is shown on stock levels but not included in valuation.
+- Supplier invoices are matched but not yet posted to accounts payable (Phase 7).
+- `make e2e` clears the login rate limiter between test files, because the tests sign in more often than the limit allows.
 - Branch-scoped users cannot yet manage staff in their own branch. User and role administration needs an organization-wide grant.
 - Playwright tests are not in CI yet (they need the full stack).
 - No account lockout beyond rate limiting (10 login attempts per minute per client IP).

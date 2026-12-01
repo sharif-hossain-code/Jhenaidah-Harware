@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Pager } from "@/components/erp/pager";
@@ -35,7 +36,7 @@ export default function SuppliersPage() {
     <>
       <PageHeader
         title="Suppliers"
-        description="Link suppliers to items on each product page. Contacts, purchase orders and receiving arrive in Phase 3."
+        description="Open a supplier for contacts and terms. Link suppliers to items on each product page."
       />
       {canManage ? (
         <div className="mb-6">
@@ -83,7 +84,11 @@ export default function SuppliersPage() {
               {suppliers.data.results.map((s) => (
                 <tr key={s.id}>
                   <Td className="font-mono">{s.code}</Td>
-                  <Td>{s.name}</Td>
+                  <Td>
+                    <Link className="text-blue hover:underline" href={`/erp/suppliers/${s.id}`}>
+                      {s.name}
+                    </Link>
+                  </Td>
                   <Td>
                     <span dir="rtl" lang="ar">
                       {s.name_ar}

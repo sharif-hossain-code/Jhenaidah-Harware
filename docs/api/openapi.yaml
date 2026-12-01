@@ -5183,6 +5183,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Transfer'
           description: ''
+  /api/v1/stock-transfers/destinations/:
+    get:
+      operationId: stock_transfers_destinations_list
+      description: |-
+        Every active warehouse in the organization: stock can be sent anywhere,
+        even where the sender has no access. Receiving is still checked there.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Document number
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Comma-separated statuses
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - stock-transfers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Destination'
+          description: ''
   /api/v1/stock-valuation/:
     get:
       operationId: stock_valuation_retrieve
@@ -7888,6 +7923,27 @@ components:
         * `contractor` - Contractor
         * `construction` - Construction company
         * `corporate` - Corporate
+    Destination:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 200
+        branch:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - code
+      - id
+      - name
     DimensionEnum:
       enum:
       - count
@@ -9740,6 +9796,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        tracking:
+          $ref: '#/components/schemas/TrackingEnum'
         is_active:
           type: boolean
           readOnly: true
@@ -10498,6 +10556,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        tracking:
+          $ref: '#/components/schemas/TrackingEnum'
         is_active:
           type: boolean
           readOnly: true
@@ -10566,6 +10626,8 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        tracking:
+          $ref: '#/components/schemas/TrackingEnum'
         is_active:
           type: boolean
           readOnly: true
@@ -12542,6 +12604,16 @@ components:
       - supplier_name
       - warehouse
       - warehouse_code
+    TrackingEnum:
+      enum:
+      - none
+      - lot
+      - serial
+      type: string
+      description: |-
+        * `none` - Not tracked
+        * `lot` - By lot or batch
+        * `serial` - By serial number
     Transfer:
       type: object
       properties:

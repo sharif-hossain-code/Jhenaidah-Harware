@@ -218,3 +218,13 @@ def test_reservations_and_reorder_rules(client_for, cashier_a, supervisor_a, sto
                                       format="json").status_code == 403  # fmt: skip
     assert client_for(supervisor_a).post("/api/v1/reorder-rules/", rule,
                                          format="json").status_code == 201  # fmt: skip
+
+
+def test_transfer_destinations_list_every_warehouse(
+    client_for, supervisor_a, cashier_a, warehouse_a, warehouse_b, central_warehouse
+):
+    # A supervisor of one warehouse may send stock to any warehouse of the organization.
+    url = "/api/v1/stock-transfers/destinations/"
+    codes = [w["code"] for w in client_for(supervisor_a).get(url).json()]
+    assert codes == ["WA", "WB", "WC"]
+    assert client_for(cashier_a).get(url).status_code == 403

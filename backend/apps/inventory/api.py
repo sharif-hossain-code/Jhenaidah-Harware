@@ -779,6 +779,12 @@ DOC_PARAMS = [
 ]
 
 
+class DestinationSerializer(serializers.ModelSerializer[Warehouse]):
+    class Meta:
+        model = Warehouse
+        fields = ["id", "code", "name", "branch"]
+
+
 @extend_schema(parameters=DOC_PARAMS)
 class StockTransferViewSet(WarehouseDocumentViewSet):
     queryset = StockTransfer.objects.none()
@@ -789,10 +795,21 @@ class StockTransferViewSet(WarehouseDocumentViewSet):
         "list": "inventory.view", "retrieve": "inventory.view", "create": "inventory.transfer",
         "approve": "inventory.approve", "dispatch_transfer": "inventory.transfer",
         "receive": "inventory.receive", "cancel": "inventory.transfer",
+        "destinations": "inventory.transfer",
     }  # fmt: skip
 
     def select_related_fields(self) -> list[str]:
         return [*super().select_related_fields(), "approved_by", "dispatched_by"]
+
+    @extend_schema(responses=DestinationSerializer(many=True))
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def destinations(self, request: Request) -> Response:
+        """Every active warehouse in the organization: stock can be sent anywhere,
+        even where the sender has no access. Receiving is still checked there."""
+        warehouses = Warehouse.objects.filter(
+            organization_id=current_org_id(request), is_active=True
+        ).order_by("code")
+        return Response(DestinationSerializer(warehouses, many=True).data)
 
     def get_queryset(self) -> QuerySet[Any]:
         qs = super().get_queryset()

@@ -39,8 +39,12 @@ Then sign in at http://localhost:3000/login with one of the sample users (all us
 | `doha.cashier` | Cashier, Doha Showroom only |
 | `ind.manager` | Branch Manager, Industrial Area (IND) only |
 | `central.store` | Warehouse Supervisor, Central Warehouse (WH-CEN) only |
+| `stock.manager` | Inventory Manager, whole organization (approves adjustments) |
+| `buyer` | Procurement Officer, whole organization (orders, does not receive) |
 
 The seed also creates 8 sample building materials (tiles, cement, rebar, cable, paint, screws, sand, pipe) with pack units, retail, wholesale, contractor and customer price lists, a contractor customer (`C-0001`) and a supplier. Try **Price check** with `CEM-OPC-50`, 600 bags and customer Al Noor.
+
+It also posts opening stock into each warehouse with minimum levels, so **Stock** shows some items as low. To walk through the Phase 3 gate: sign in as `buyer`, create a purchase order for cement to WH-CEN, then sign in as `central.store`, open the order and record a receipt; the stock and movements pages show the new quantity.
 
 Password-reset emails are printed to the backend log in development (`make logs`).
 
@@ -84,13 +88,17 @@ Users get **roles** (sets of permission keys such as `branches.manage`) through 
 
 A product has one or more variants, each with its own SKU, barcodes and reference prices per **base unit**. Pack units such as boxes or rolls are fixed **conversions** (`1 box = 1.44 m2`) that are deactivated and replaced, never edited. Every price comes from one backend service, `resolve_price`, which checks customer, customer-group, retail or wholesale, branch and promotion price lists, with quantity breaks and validity dates, then any manual price the user is allowed to give. See ADR-0006.
 
+## Inventory and purchasing in one paragraph
+
+Every stock change is a row in an append-only **movement ledger**; the database refuses edits and deletes, and mistakes are fixed with a reversing movement. Balances per location, item and lot are kept in step inside the same transaction, with row locks so two sales can never take the same unit, and database checks make negative stock impossible. Stock is valued at weighted average cost. Transfers, adjustments, stocktakes, purchase orders, goods receipts, supplier invoices and returns all post through one service, and approvals need a second person. `docker compose exec backend python manage.py check_stock_ledger` recomputes balances and average costs from the ledger and reports any difference; it changes nothing. See ADR-0007.
+
 ## Checks
 
 `make check` runs what CI runs:
 
 - Backend: `ruff check`, `ruff format --check`, `mypy`, `pytest` (against real PostgreSQL and Redis)
 - Frontend: `eslint`, `tsc --noEmit`, `vitest`
-- Browser tests (Playwright) run against the live stack: `DEV_SEED_PASSWORD=... make e2e` after `make seed`. They are not in CI yet.
+- Browser tests (Playwright) run against the live stack: `DEV_SEED_PASSWORD=... make e2e` after `make seed`. They are not in CI yet. They create documents each run, so reseeding is not needed between runs.
 - CI additionally verifies migrations are up to date, that `docs/api/openapi.yaml` matches the code (`make schema` regenerates it) and that the frontend builds.
 
 ## Repository layout

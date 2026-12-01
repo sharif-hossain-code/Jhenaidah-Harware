@@ -254,3 +254,12 @@ def test_serial_numbers_follow_the_stock(owner, materials, warehouse_a, warehous
     assert SerialNumber.objects.get(serial="SN-1").status == SerialStatus.RETURNED
     with pytest.raises(StockError, match="whole numbers"):
         stock_in(drill, warehouse_a, "0.5", "150", serials=["SN-4"])
+
+
+def test_tracking_is_fixed_once_stock_moves(client_for, owner, materials, warehouse_a, stock_in):
+    url = f"/api/v1/products/{materials['paint'].product_id}/"
+    assert client_for(owner).patch(url, {"tracking": "lot"}, format="json").status_code == 200
+    client_for(owner).patch(url, {"tracking": "none"}, format="json")
+    stock_in(materials["paint"], warehouse_a, "10", "7")
+    response = client_for(owner).patch(url, {"tracking": "lot"}, format="json")
+    assert response.status_code == 400

@@ -180,6 +180,7 @@ export type Product = {
   base_unit: string;
   base_unit_code: string;
   warranty_months: number;
+  tracking?: "none" | "lot" | "serial";
   is_active: boolean;
   variants: Variant[];
 };
@@ -222,7 +223,30 @@ export type Customer = {
   is_active: boolean;
 };
 
-export type Supplier = { id: string; code: string; name: string; name_ar: string; currency: string; is_active: boolean };
+export type Supplier = {
+  id: string;
+  code: string;
+  name: string;
+  name_ar: string;
+  currency: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  tax_number?: string;
+  payment_terms_days?: number;
+  notes?: string;
+  is_active: boolean;
+};
+
+export type SupplierContact = {
+  id: string;
+  supplier: string;
+  name: string;
+  role: string;
+  phone: string;
+  email: string;
+  is_primary: boolean;
+};
 
 export type SupplierProduct = {
   id: string;
