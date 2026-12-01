@@ -44,6 +44,14 @@
 | `purchasing_goodsreceiptline` | check: accepted and rejected `>= 0` and not both zero | |
 | `purchasing_supplierinvoice` | unique (`supplier`, `UPPER(supplier_invoice_number)`) unless cancelled | The same supplier bill cannot be entered twice |
 | `purchasing_supplierinvoiceline`, `purchasing_supplierreturnline`, `purchasing_purchaserequestline` | checks `quantity > 0` (and `unit_price >= 0` on invoice lines) | |
+| `pos_register` | unique (`organization`, `UPPER(code)`) | |
+| `pos_registersession` | unique (`organization`, `number`); unique `register` where open; unique `opened_by` where open; checks `opening_float >= 0`, `counted_cash >= 0` | **One open session per till and per cashier** |
+| `pos_cashmovement` | check `amount > 0` | |
+| `sales_sale` | unique (`organization`, `number`) when numbered; unique (`organization`, `idempotency_key`) when set; checks: a completed sale has a number, a completed sale's `paid_total = total`, amounts `>= 0`, `refunded_total <= total` | **A repeated checkout cannot create a second sale** |
+| `sales_saleline` | checks `quantity > 0`, `unit_price >= 0`, `returned_quantity <= quantity`, `refunded_amount <= line_total` | Cannot return more than was sold |
+| `sales_salepayment` | checks `amount > 0`, `change = tendered - amount`, `change >= 0`, change only on cash | |
+| `sales_salereturn` | unique (`organization`, `number`); unique (`organization`, `idempotency_key`); check `refund_total >= 0` | A repeated refund cannot pay twice |
+| `sales_salereturnline` | checks `quantity > 0`, `amount >= 0` | |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
 

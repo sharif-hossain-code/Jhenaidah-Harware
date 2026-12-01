@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 1 December 2026 (Phase 3)
+Last updated: 1 December 2026 (Phase 4)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -12,13 +12,54 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 1 | Identity, organization and access control | **Implemented, awaiting owner approval** |
 | 2 | Product catalogue, units and pricing | **Implemented, awaiting owner approval** |
 | 3 | Inventory, suppliers and procurement | **Implemented, awaiting owner approval** |
-| 4 | Sales foundation and physical POS | Planned |
+| 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** |
 | 5 | E-commerce storefront and online checkout | Planned |
 | 6 | Order fulfilment and delivery | Planned |
 | 7 | Accounting and financial control | Planned |
 | 8 | Customer accounts, CRM and credit | Planned |
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 4 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Sales order and line domain | Done | `apps/sales/models.py` (`Sale`, `SaleLine` with price snapshot, stock allocations and issue cost, `SalePayment`) |
+| 2 | Customer selection and walk-in policy | Done | Customer account (its price type) or walk-in at retail with an optional name and phone; till customer picker |
+| 3 | Centralized pricing and discount authorization | Done | `apps/sales/services.py` (`quote`, `checkout`) price through `resolve_price`; `expected_total` check (409 `price_changed`); discounts need `sales.discount` or a manager approval (`apps/pos/approvals.py`, `/api/v1/pos/approvals/`) |
+| 4 | Registers and register sessions | Done | `apps/pos`; `/api/v1/registers/`, `/api/v1/register-sessions/` (open, current, close, cash, report) |
+| 5 | Cart and barcode lookup | Done | `/pos` scan field (barcode, SKU or name, keyboard-wedge scanners); `src/lib/cart.ts`; `POST /api/v1/sales/quote/` |
+| 6 | Checkout and payment allocation | Done | `POST /api/v1/sales/checkout/`: cash with change, card and bank transfer with references, split payments that must add up |
+| 7 | Receipt and invoice numbering | Done | `INV-<branch>-000001`, `RET-<branch>-…`, `SES-…` from the locked counter |
+| 8 | Receipt rendering and print | Done | `/pos/receipts/[id]`, `/pos/return-receipts/[id]` (80 mm print layout, browser print) |
+| 9 | Suspended and resumed sales | Done | `suspend`, `suspended`, `void` actions; resume completes the same sale |
+| 10 | Cash movements and register close with reconciliation | Done | Paid in and out with reasons; close stores expected, counted and difference; `/pos/sessions/[id]` and `/erp/registers/sessions/[id]` |
+| 11 | POS returns and refunds foundation | Done | `/api/v1/sale-returns/` (proportional refund, into quarantine at issue cost, cash in drawer check; disposition to stock or damaged) |
+| 12 | Cashier and manager screens | Done | `/pos`; `/erp/sales`, `/erp/sales/[id]`, `/erp/registers`, `/erp/sale-returns` |
+| 13 | Hardware test: barcode scanner and receipt printer | **Pending the owner** | The software side is tested in the browser (scan field with Enter, print layout and print call). A supervised test with the shop's chosen scanner and printer has not been done |
+
+### Phase 4 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| A cashier can open a register, scan, sell, take payment and print a receipt | Browser test "gate: open a register, scan, sell, take payment, print, refund and close" (`frontend/e2e/pos.spec.ts`); `test_cashier_sells_and_stock_is_issued_once` |
+| A sale posts its stock issue exactly once | `test_cashier_sells_and_stock_is_issued_once`, `test_duplicate_checkout_returns_the_same_sale`, `apps/sales/tests/test_concurrent_checkout.py` (parallel checkouts on real PostgreSQL threads); `reconcile()` is clean afterwards |
+| Split payments sum to the amount due | `test_split_payments_must_add_up`; database checks on `sales_sale` and `sales_salepayment` |
+| Closing a register reconciles expected and counted cash | `test_register_close_reconciles_expected_and_counted_cash`, `test_another_cashier_cannot_close_a_session_but_a_manager_can`; the browser test closes 1.00 short and sees the difference |
+| Discounts, voids and refunds require permissions | `test_discount_needs_permission_or_a_managers_approval` (including a reused or stolen token), `test_suspend_resume_and_void`, `test_refunds_need_permission_and_never_exceed_the_sale`; the browser test gets a manager's approval for a discount and a refund |
+| Duplicate checkout requests do not create duplicate sales | `test_duplicate_checkout_returns_the_same_sale`, `test_the_same_checkout_sent_twice_at_once_makes_one_sale`, and the unique index on (`organization`, `idempotency_key`) |
+| Gate: supervised end-to-end test with the selected POS hardware | **Not done.** Needs the owner with the chosen scanner and printer. See "Hardware test" below |
+
+New permission keys: `sales.view` (Cashier, Salesperson, Accountant) and `pos.manage` (Branch Manager, through the POS module). `seed_access` adds them to the existing default roles once.
+
+### Hardware test (for the owner)
+
+1. Plug the scanner in as a USB keyboard (most do this out of the box) and set it to send Enter after each code.
+2. Install the receipt printer's driver so it shows in the computer's printer list, with 80 mm paper.
+3. Sign in as a cashier, open a register at `/pos`, and scan three different products. Each scan should add the item once.
+4. Take a cash payment, press **Print receipt**, then **Print**, and choose the receipt printer. Check the receipt is readable, fits the paper width and shows the invoice number and total.
+5. Do a refund and print the refund receipt, then close the register.
+6. Note the scanner and printer models and anything that did not work.
 
 ## Phase 3 checklist
 
@@ -120,6 +161,22 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 4 verification log (1 December 2026, Linux, Docker 29)
+
+- Backend `pytest`: 251 passed (21 new for Phase 4), against real PostgreSQL 16, including two concurrent checkout tests.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 30 passed (8 new for money and cart helpers). `next build`: succeeded.
+- The Phase 3 database migrated forward; `seed_dev_data` added the three registers.
+- Playwright (`make e2e`): 12 browser tests passed, 1 of them new. The new test, as `doha.cashier`:
+  - opens `DOH-1` with a float, scans the cement barcode twice and pays cash with 10.00 change;
+  - opens the receipt and prints it (the print call is counted, no printer attached);
+  - sells screws with a 10% discount, approved by `doha.manager` at the till;
+  - refunds one bag of the first sale in cash, approved by `doha.manager`;
+  - closes the register 1.00 short and sees the expected cash, the count and the difference;
+  - sees the registers page without the "Add register" button; then `doha.manager` finds the invoice in the ERP.
+- Manual pass at 390 px over the till (open, cart, close), sales, sale detail, registers, session report and customer returns: no browser console errors. The sale detail page scrolled sideways at 390 px; fixed, and the till got the same fix.
+- No receipt printer or scanner was attached. The hardware gate is open.
+
 ## Phase 3 verification log (1 December 2026, Linux, Docker 29)
 
 - Backend `pytest`: 230 passed (53 new for Phase 3), against real PostgreSQL 16, including the concurrency tests.
@@ -161,7 +218,13 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 - Arabic/RTL interface is not built yet. Arabic names are stored and shown right-to-left in tables.
 - Product images and documents are stored as https links. File uploads need object storage (Phase 10 configuration).
-- Price snapshots are produced by the pricing engine but not yet stored anywhere. Sales lines (Phase 4) and quotations (Phase 8) will store them.
+- Price snapshots are stored on sale lines. Quotations (Phase 8) will store them too.
+- Customer credit (sale on account) is not built yet (Phase 8). The till takes cash, card and bank transfer.
+- Sales, payments and returns are not posted to accounts yet (Phase 7).
+- Receipts print through the browser. There is no direct ESC/POS printing or cash-drawer opening yet, and the supervised hardware test is pending.
+- Line discounts on a suspended sale are entered again when it is resumed.
+- A completed sale cannot be voided; it is corrected with a return.
+- Card payments are recorded with the terminal's approval code. There is no card terminal integration.
 - Tax is not modelled (Qatar has no VAT today).
 - Changing a product's base unit is blocked once it has conversions or prices, and (with tracking) once it has stock movements.
 - Movements are valued when posted. A back-dated receipt does not revalue later issues.

@@ -29,6 +29,13 @@ export function canInWarehouse(
   );
 }
 
+/** UI hint: may the user use `code` in this branch (or organization-wide)? */
+export function canInBranch(me: Me | undefined, code: string, branchId: string | undefined): boolean {
+  if (!me || !branchId) return false;
+  const { organization, branches } = me.permissions;
+  return organization.includes(code) || branches.some((b) => b.id === branchId && b.permissions.includes(code));
+}
+
 export function canOrganizationWide(me: Me | undefined, code: string): boolean {
   return Boolean(me?.permissions.organization.includes(code));
 }

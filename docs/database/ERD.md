@@ -160,4 +160,35 @@ erDiagram
     SupplierContact { uuid id PK; uuid supplier_id FK; string name; string role; string email; string phone; bool is_primary }
 ```
 
+## Point of sale and sales (Phase 4)
+
+```mermaid
+erDiagram
+    Branch ||--o{ Register : has
+    Warehouse ||--o{ Register : "sells from"
+    Register ||--o{ RegisterSession : "opened as"
+    RegisterSession ||--o{ CashMovement : "paid in / out"
+    RegisterSession |o--o{ Sale : "sold on"
+    Customer |o--o{ Sale : buys
+    Sale ||--|{ SaleLine : lines
+    Sale ||--o{ SalePayment : "paid by"
+    ProductVariant ||--o{ SaleLine : sells
+    UnitOfMeasure ||--o{ SaleLine : "sale unit"
+    Sale ||--o{ SaleReturn : "returned by"
+    RegisterSession |o--o{ SaleReturn : "refunded on"
+    SaleReturn ||--|{ SaleReturnLine : lines
+    SaleLine ||--o{ SaleReturnLine : returns
+
+    Register { uuid id PK; uuid branch_id FK; uuid warehouse_id FK; string code; string name; bool is_active }
+    RegisterSession { uuid id PK; string number; uuid register_id FK; string status; uuid opened_by_id FK; decimal opening_float; decimal expected_cash; decimal counted_cash; decimal difference }
+    CashMovement { uuid id PK; uuid session_id FK; string kind; decimal amount; string reason; uuid approved_by_id FK }
+    Sale { uuid id PK; string number; string status; uuid session_id FK; uuid customer_id FK; string price_type; decimal subtotal; decimal discount_total; decimal total; decimal paid_total; decimal change_given; decimal refunded_total; string idempotency_key; uuid discount_approved_by_id FK }
+    SaleLine { uuid id PK; uuid variant_id FK; uuid unit_id FK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total; json price_snapshot; json allocations; decimal cost_value; decimal returned_quantity; decimal refunded_amount }
+    SalePayment { uuid id PK; string method; decimal amount; decimal tendered; decimal change; string reference }
+    SaleReturn { uuid id PK; string number; uuid sale_id FK; string refund_method; decimal refund_total; string idempotency_key; uuid approved_by_id FK }
+    SaleReturnLine { uuid id PK; uuid sale_line_id FK; decimal quantity; decimal amount; json allocations; string disposition }
+```
+
+A sale's stock issue is ordinary `SALES_ISSUE` stock movements whose document is the sale. Returns post `CUSTOMER_RETURN` movements into quarantine, and inspection posts `RELEASE` or `DAMAGE`.
+
 Stock movements cannot be updated or deleted (database trigger). Documents are never deleted: they are cancelled, rejected or closed. Document lines cascade only with their own document, which is itself protected.
