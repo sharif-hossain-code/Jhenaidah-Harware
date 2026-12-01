@@ -605,8 +605,17 @@ class AccountView(ShopView):
 # --- Cart ----------------------------------------------------------------------------
 
 
-def cart_payload(store: StoreSettings, quote: services.CartQuote, account: Any) -> dict[str, Any]:
+def cart_payload(
+    store: StoreSettings, quote: services.CartQuote, account: Any, method: str | None = None
+) -> dict[str, Any]:
+    """The priced cart. ``total`` is what checkout will charge for ``method`` (the
+    browser sends it back as ``expected_total``); without a method it is null."""
     lines = []
+    total = None
+    if method == FulfilmentMethod.DELIVERY:
+        total = str(quote.subtotal + quote.delivery_fee)
+    elif method == FulfilmentMethod.PICKUP:
+        total = str(quote.subtotal)
     products = {
         p.pk: p
         for p in Product.objects.filter(
@@ -639,6 +648,7 @@ def cart_payload(store: StoreSettings, quote: services.CartQuote, account: Any) 
         "free_delivery_over": (
             str(store.free_delivery_over) if store.free_delivery_over is not None else None
         ),
+        "total": total,
         "currency": quote.currency,
         "problems": quote.problems,
         "item_count": len(lines),
@@ -677,7 +687,7 @@ class CartView(ShopView):
             customer=account.customer if account else None,
             warehouses=_warehouse_param(request, store),
         )
-        return Response(cart_payload(store, quote, account))
+        return Response(cart_payload(store, quote, account, request.query_params.get("method")))
 
     @extend_schema(
         request=inline_serializer(
@@ -698,7 +708,7 @@ class CartView(ShopView):
             customer=account.customer if account else None,
             warehouses=_warehouse_param(request, store),
         )
-        return Response(cart_payload(store, quote, account))
+        return Response(cart_payload(store, quote, account, request.query_params.get("method")))
 
 
 # --- Checkout and the customer's orders ----------------------------------------------

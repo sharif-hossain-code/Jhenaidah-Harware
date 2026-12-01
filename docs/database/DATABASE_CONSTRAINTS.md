@@ -52,6 +52,15 @@
 | `sales_salepayment` | checks `amount > 0`, `change = tendered - amount`, `change >= 0`, change only on cash | |
 | `sales_salereturn` | unique (`organization`, `number`); unique (`organization`, `idempotency_key`); check `refund_total >= 0` | A repeated refund cannot pay twice |
 | `sales_salereturnline` | checks `quantity > 0`, `amount >= 0` | |
+| `catalog_product` | unique (`organization`, `slug`) when the slug is set | One web address per product |
+| `shop_storesettings` | one per organization; checks `delivery_fee >= 0`, `payment_timeout_minutes >= 5` | |
+| `shop_shopaccount` | unique (`organization`, `LOWER(email)`); one account per customer | |
+| `shop_onlineorder` | unique (`organization`, `number`); unique (`organization`, `idempotency_key`); checks: amounts `>= 0`, `total = subtotal + delivery_fee`, `0 <= paid_total <= total`, `0 <= refunded_total <= paid_total`, pickup has no delivery fee, a paid order is paid in full | **A repeated checkout cannot create a second order** |
+| `shop_onlineorderline` | checks `quantity > 0`, `unit_price >= 0` | |
+| `shop_ordernotification` | unique (`order`, `kind`, `channel`) | Each customer message is sent once |
+| `payments_onlinepayment` | unique (`provider`, `provider_reference`); unique `order` where `applied_to_order`; checks `amount > 0`, `0 <= refunded_amount <= amount`, an applied payment has succeeded | **At most one payment pays an order** |
+| `payments_paymentevent` | unique (`provider`, `event_id`) | **A repeated webhook changes nothing** |
+| `payments_paymentrefund` | unique (`organization`, `idempotency_key`); check `amount > 0` | A repeated refund request cannot refund twice |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
 

@@ -182,6 +182,8 @@ export type Product = {
   warranty_months: number;
   tracking?: "none" | "lot" | "serial";
   is_active: boolean;
+  sell_online: boolean;
+  slug: string;
   variants: Variant[];
 };
 

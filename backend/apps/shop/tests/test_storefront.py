@@ -131,6 +131,13 @@ def test_cart_is_priced_on_the_server(store, shopper, materials, stock_in, wareh
     assert cart["subtotal"] == "105.90" and cart["delivery_fee"] == "25.00"
     # Persisted on the server for this session.
     assert shopper.get("/api/v1/shop/cart/").json()["subtotal"] == "105.90"
+    # The total checkout will charge depends on how the order is fulfilled.
+    assert shopper.get("/api/v1/shop/cart/").json()["total"] is None
+    # Nothing is stocked at the delivery warehouse, so only the fee would be charged.
+    delivery = shopper.get("/api/v1/shop/cart/?method=delivery").json()
+    assert delivery["problems"] == ["insufficient_stock"] and delivery["total"] == "25.00"
+    pickup = f"/api/v1/shop/cart/?method=pickup&warehouse={warehouse_a.pk}"
+    assert shopper.get(pickup).json()["total"] == "105.90"
 
     too_many = add(shopper, (materials["cement"], "11"))
     assert too_many["lines"][0]["problem"] == "insufficient_stock"

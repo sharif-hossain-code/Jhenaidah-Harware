@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 1 December 2026 (Phase 4)
+Last updated: 1 December 2026 (Phase 5)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -12,13 +12,47 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 1 | Identity, organization and access control | **Implemented, awaiting owner approval** |
 | 2 | Product catalogue, units and pricing | **Implemented, awaiting owner approval** |
 | 3 | Inventory, suppliers and procurement | **Implemented, awaiting owner approval** |
-| 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** |
-| 5 | E-commerce storefront and online checkout | Planned |
+| 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** (hardware test on hold at the owner's request) |
+| 5 | E-commerce storefront and online checkout | **Implemented, awaiting owner approval** (sandbox payments only; no real gateway chosen yet) |
 | 6 | Order fulfilment and delivery | Planned |
 | 7 | Accounting and financial control | Planned |
 | 8 | Customer accounts, CRM and credit | Planned |
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 5 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Public product and category APIs | Done | `apps/shop/api.py`: `/api/v1/shop/config/`, `categories/`, `products/` (filters, sorting, brand facets), `products/<slug>/`, `sitemap/`. Retail prices and stock labels only |
+| 2 | Responsive storefront shell and navigation | Done | `src/app/(store)/[lang]/layout.tsx`, `src/components/store/shell.tsx` (search, language switch, account, cart count) |
+| 3 | Category, search and product detail pages | Done | `/[lang]`, `/[lang]/c/[slug]`, `/[lang]/search`, `/[lang]/p/[slug]` (server-rendered) |
+| 4 | Product filters and sorting | Done | Brand, in stock only; best match, name, price both ways, newest; kept in the address bar |
+| 5 | Cart persistence with server-side price validation | Done | `Cart` per session or account, `PUT /api/v1/shop/cart/` stores items, units and quantities; every read reprices and checks stock; guest cart merges on sign-in |
+| 6 | Customer registration and login | Done | `ShopAccount` (separate from staff users), `/api/v1/shop/account/` register, login, logout, profile; rate limited; `/[lang]/account` |
+| 7 | Guest checkout policy | Done | `StoreSettings.allow_guest_checkout`; when off, a guest checkout is refused with `sign_in_required` and the page asks the customer to sign in |
+| 8 | Delivery or pickup selection | Done | Delivery from one warehouse with a flat fee and optional free-delivery threshold, or pickup at chosen warehouses; stock is checked where the order will be fulfilled |
+| 9 | Online order creation | Done | `POST /api/v1/shop/checkout/`: idempotency key, `expected_total` check, stock reservation, `WEB-000001` numbers, unpaid orders expire |
+| 10 | Payment provider abstraction with a sandbox adapter | Done | `apps/payments/providers/` (`PaymentProvider` protocol, `SandboxProvider`); hosted test page `/sandbox-pay/[ref]` |
+| 11 | Webhook verification and idempotency | Done | `POST /api/v1/payments/webhooks/<provider>/`: HMAC signature with a time limit; events stored once by (provider, event id); late or second payments refunded automatically |
+| 12 | Customer order history and tracking | Done | `/[lang]/account` (my orders), `/[lang]/orders/[number]` (status, pay now, cancel, payments and refunds), `/[lang]/track` (number and email) |
+| 13 | SEO metadata, sitemap and robots | Done | Titles, descriptions, canonical and language alternates, schema.org `Product` data; `src/app/sitemap.ts`, `src/app/robots.ts` |
+| 14 | Complete Arabic translation and RTL support | Done, needs native review | `src/lib/i18n.ts` (every storefront string in both languages, checked by a test); Arabic pages are right to left. The ERP and the till stay English |
+
+Staff side: `/erp/online-orders` and `/erp/online-orders/[id]` (mark ready, hand over, cancel, refund), `/erp/store-settings`, and "Sell in the online store" plus a web address on each product. Customer emails (placed, paid, ready, cancelled, refunded) in the order's language, sent once by a Celery task.
+
+### Phase 5 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Never trust browser prices | `test_cart_is_priced_on_the_server` (a `unit_price` sent by the browser is ignored), `test_browser_prices_are_never_trusted` (a changed total is refused with 409 `price_changed`); the cart sends only items, units and quantities (`shop.test.ts`) |
+| Stock is reserved through the same inventory services the POS uses | `test_order_reserves_stock_and_payment_confirms_it`, `test_reserved_stock_cannot_be_sold_twice`, `test_pickup_order_is_handed_over_and_issues_stock`, `test_unpaid_orders_expire_and_release_stock`, `test_parallel_orders_never_reserve_more_than_is_free` (parallel orders on real PostgreSQL); allocation is `sales.services.allocate_stock`, reservations are `inventory.reserve`, and handover posts `SALES_ISSUE` through `post_movements` |
+| Duplicate payment events do not duplicate orders, payments or journals | `test_duplicate_and_forged_webhooks_change_nothing`, `test_the_same_event_delivered_twice_at_once_is_applied_once`, `test_duplicate_checkout_returns_the_same_order`, `test_a_payment_after_cancellation_is_refunded_automatically`; unique indexes on `payments_paymentevent` and `payments_onlinepayment`. No journals are posted yet (Phase 7) |
+| The customer sees accurate order, payment and fulfilment status | The order page shows the three statuses separately; the browser tests check them after payment, after a declined payment, after a refund and after handover |
+| English and Arabic checkout are both usable | Browser tests "gate: a guest buys online…" (English) and "Arabic checkout: a declined payment is retried, then the order is picked up" (`frontend/e2e/shop.spec.ts`) |
+| Gate: complete a sandbox online purchase and refund test | Browser test "gate: a guest buys online with the sandbox, a manager refunds, the customer sees it" |
+
+New permission keys: `orders.fulfil` (Branch Manager, Cashier) and `ecommerce.manage` (Business Owner and General Manager; store settings need it organization-wide). Online orders are viewed with `sales.view`, cancelled with `sales.cancel` and refunded with `sales.refund` in the order's branch.
 
 ## Phase 4 checklist
 
@@ -36,7 +70,7 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 10 | Cash movements and register close with reconciliation | Done | Paid in and out with reasons; close stores expected, counted and difference; `/pos/sessions/[id]` and `/erp/registers/sessions/[id]` |
 | 11 | POS returns and refunds foundation | Done | `/api/v1/sale-returns/` (proportional refund, into quarantine at issue cost, cash in drawer check; disposition to stock or damaged) |
 | 12 | Cashier and manager screens | Done | `/pos`; `/erp/sales`, `/erp/sales/[id]`, `/erp/registers`, `/erp/sale-returns` |
-| 13 | Hardware test: barcode scanner and receipt printer | **Pending the owner** | The software side is tested in the browser (scan field with Enter, print layout and print call). A supervised test with the shop's chosen scanner and printer has not been done |
+| 13 | Hardware test: barcode scanner and receipt printer | **Pending the owner (on hold at the owner's request)** | The software side is tested in the browser (scan field with Enter, print layout and print call). A supervised test with the shop's chosen scanner and printer has not been done |
 
 ### Phase 4 acceptance criteria
 
@@ -161,6 +195,19 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 5 verification log (1 December 2026, Linux)
+
+- Backend `pytest`: 274 passed (23 new for Phase 5), against real PostgreSQL 16, including parallel orders racing for the same stock and the same webhook delivered twice at once.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 42 passed (12 new for translations and cart helpers). `next build`: succeeded.
+- `seed_dev_data` on a fresh database created the store settings and the business shop account.
+- Playwright: 15 browser tests passed, 3 of them new (`frontend/e2e/shop.spec.ts`):
+  - a guest searches in English, adds two bags of cement, checks out for delivery (the 30.00 fee is added), pays on the sandbox page and sees the order confirmed and paid; finds it again by number and email; `doha.manager` refunds it in the ERP; the customer's page then shows it cancelled and refunded;
+  - in Arabic (right to left), a guest orders PVC pipe for pickup at the Industrial Area, declines the first payment, pays on the retry, and `ind.manager` marks it ready and hands it over; the customer sees it completed and handed over;
+  - the contractor's shop account signs in, sees that business prices apply, and signs out.
+- Pass at 390 px and 1280 px over the store home, Arabic product, category, cart, checkout, account and track pages, and the ERP online orders, order detail and store settings: no sideways scrolling and no browser console errors.
+- The Docker images could not be rebuilt in this session (Docker Hub rate limit), so the browser tests ran against Django, Celery and `next dev` on the host, with PostgreSQL and Redis in Docker.
+
 ## Phase 4 verification log (1 December 2026, Linux, Docker 29)
 
 - Backend `pytest`: 251 passed (21 new for Phase 4), against real PostgreSQL 16, including two concurrent checkout tests.
@@ -216,7 +263,14 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 ## Known limitations
 
-- Arabic/RTL interface is not built yet. Arabic names are stored and shown right-to-left in tables.
+- The storefront is in English and Arabic; the Arabic text needs a review by a native speaker. The ERP and the till are English only.
+- Online payments use the sandbox provider only. A real gateway (and its webhook secret) is a new provider class once the owner chooses one.
+- Online orders are not posted to accounts yet (Phase 7). Delivery zones, slots and dispatch are Phase 6; a delivery order stays confirmed with its stock reserved.
+- A handed-over online order cannot be refunded online until returns of online orders exist; take the goods back first.
+- Serial-tracked and non-stocked products are not sold online yet.
+- Shop accounts have no password reset or email verification yet. Wishlists and quotation requests are not built.
+- Customer emails use the console email backend until an email provider is configured; SMS and WhatsApp are not built.
+- The storefront sets `lang` and `dir` on its own wrapper, because the root `<html>` element is shared with the ERP.
 - Product images and documents are stored as https links. File uploads need object storage (Phase 10 configuration).
 - Price snapshots are stored on sale lines. Quotations (Phase 8) will store them too.
 - Customer credit (sale on account) is not built yet (Phase 8). The till takes cash, card and bank transfer.

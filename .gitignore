@@ -34,3 +34,6 @@ next-env.d.ts
 # Playwright
 test-results/
 playwright-report/
+
+# Celery beat state (the worker runs with --beat in development)
+celerybeat-schedule*

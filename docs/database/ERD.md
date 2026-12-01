@@ -191,4 +191,36 @@ erDiagram
 
 A sale's stock issue is ordinary `SALES_ISSUE` stock movements whose document is the sale. Returns post `CUSTOMER_RETURN` movements into quarantine, and inspection posts `RELEASE` or `DAMAGE`.
 
+## Online store and payments (Phase 5)
+
+```mermaid
+erDiagram
+    Organization ||--o| StoreSettings : "sells online with"
+    Branch ||--o{ StoreSettings : "prices for"
+    Warehouse |o--o{ StoreSettings : "delivers from / pickup at"
+    Customer ||--o| ShopAccount : "signs in as"
+    ShopAccount |o--o| Cart : keeps
+    ShopAccount |o--o{ OnlineOrder : places
+    Customer |o--o{ OnlineOrder : "billed to"
+    Warehouse ||--o{ OnlineOrder : "fulfils"
+    OnlineOrder ||--|{ OnlineOrderLine : lines
+    ProductVariant ||--o{ OnlineOrderLine : sells
+    OnlineOrder ||--o{ OrderNotification : "tells the customer"
+    OnlineOrder ||--o{ OnlinePayment : "paid by"
+    OnlinePayment ||--o{ PaymentEvent : "reported by"
+    OnlinePayment ||--o{ PaymentRefund : "refunded by"
+
+    StoreSettings { uuid id PK; uuid organization_id FK; bool is_open; uuid pricing_branch_id FK; uuid delivery_warehouse_id FK; decimal delivery_fee; decimal free_delivery_over; bool allow_guest_checkout; int payment_timeout_minutes }
+    ShopAccount { uuid id PK; uuid customer_id FK; string email; string password; string preferred_language; bool is_active }
+    Cart { uuid id PK; uuid account_id FK; json lines }
+    OnlineOrder { uuid id PK; string number; string status; string payment_status; string fulfilment_status; string fulfilment_method; uuid branch_id FK; uuid warehouse_id FK; decimal subtotal; decimal delivery_fee; decimal total; decimal paid_total; decimal refunded_total; string idempotency_key; string access_token; datetime expires_at }
+    OnlineOrderLine { uuid id PK; uuid variant_id FK; uuid unit_id FK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total; json price_snapshot; json allocations }
+    OrderNotification { uuid id PK; string kind; string channel; string recipient; string status }
+    OnlinePayment { uuid id PK; string provider; string provider_reference; string status; decimal amount; decimal refunded_amount; bool applied_to_order }
+    PaymentEvent { bigint id PK; string provider; string event_id; string event_type; string result; json payload }
+    PaymentRefund { uuid id PK; string status; decimal amount; string reason; string idempotency_key; uuid requested_by_id FK }
+```
+
+Placing an order creates inventory reservations; each line's `allocations` keeps their ids. Handing a pickup order over consumes them and posts `SALES_ISSUE` movements whose document is the online order. Card details are never stored: the payment provider's page takes them.
+
 Stock movements cannot be updated or deleted (database trigger). Documents are never deleted: they are cancelled, rejected or closed. Document lines cascade only with their own document, which is itself protected.
