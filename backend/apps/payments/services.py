@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -89,7 +90,7 @@ def handle_webhook(provider_code: str, headers: dict[str, str], body: bytes) -> 
         stored.payment = payment
         stored.save(update_fields=["result", "payment"])
     for payment_id in late_payments:
-        transaction.on_commit(lambda pid=payment_id: _refund_unapplied(pid))
+        transaction.on_commit(partial(_refund_unapplied, payment_id))
     return result
 
 
@@ -214,6 +215,11 @@ def request_refund(
         if amount <= 0:
             raise shop.ShopConflict("This payment was already refunded.", "already_refunded")
         if payment.applied_to_order:
+            if locked_order.fulfilment_status == shop.FulfilmentStatus.FULFILLED:
+                raise shop.ShopConflict(
+                    "The goods were already handed over. Take them back as a return first.",
+                    "already_fulfilled",
+                )
             if locked_order.payment_status not in (
                 OrderPaymentStatus.PAID,
                 OrderPaymentStatus.REFUND_PENDING,

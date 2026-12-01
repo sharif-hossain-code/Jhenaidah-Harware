@@ -204,6 +204,7 @@ SPECTACULAR_SETTINGS = {
         "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
         "OnlineOrderStatusEnum": "apps.shop.models.OrderStatus",
         "OnlinePaymentStatusEnum": "apps.payments.models.PaymentStatus",
+        "LanguageEnum": "apps.shop.models.LANGUAGES",
     },
 }
 

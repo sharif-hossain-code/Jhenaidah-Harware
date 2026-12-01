@@ -58,7 +58,7 @@ from .models import (
 
 ACCOUNT_KEY = "shop_account_id"
 CART_KEY = "shop_cart_id"
-LANG_CODES = [code for code, _ in LANGUAGES]
+LANG_CODES = LANGUAGES
 
 
 # --- Session helpers -----------------------------------------------------------------
@@ -89,17 +89,17 @@ def current_cart(
             return cart
         return Cart.objects.filter(account=account).first()
     cart_id = request.session.get(CART_KEY)
-    cart = (
+    guest: Cart | None = (
         Cart.objects.filter(
             pk=cart_id, organization_id=store.organization_id, account__isnull=True
         ).first()
         if cart_id
         else None
     )
-    if cart is None and create:
-        cart = Cart.objects.create(organization_id=store.organization_id)
-        request.session[CART_KEY] = str(cart.pk)
-    return cart
+    if guest is None and create:
+        guest = Cart.objects.create(organization_id=store.organization_id)
+        request.session[CART_KEY] = str(guest.pk)
+    return guest
 
 
 def _sign_in(request: Request, store: StoreSettings, account: ShopAccount) -> None:
@@ -159,8 +159,9 @@ def _product_card(
     store: StoreSettings, product: Product, prices: dict[Any, Any], stock: dict[Any, str]
 ) -> dict[str, Any]:
     variants = [v for v in product.variants.all() if v.is_active]
-    priced = [(prices.get(v.pk), v) for v in variants]
-    priced = [(q, v) for q, v in priced if q is not None]
+    priced: list[tuple[Any, ProductVariant]] = [
+        (prices[v.pk], v) for v in variants if prices.get(v.pk) is not None
+    ]
     cheapest = min(priced, key=lambda qv: qv[0].unit_price) if priced else None
     labels = [stock.get(v.pk, "out_of_stock") for v in variants]
     label = (
@@ -258,8 +259,8 @@ class ShopConfigView(ShopView):
                     {
                         "id": str(w.pk),
                         **_localized(w, "name"),
-                        "address": w.address or w.branch.address,
-                        "phone": w.branch.phone,
+                        "address": w.address or (w.branch.address if w.branch else ""),
+                        "phone": w.branch.phone if w.branch else "",
                     }
                     for w in services.pickup_points(store)
                 ],
@@ -300,6 +301,7 @@ MAX_PRICED = 500
 
 class ShopProductsView(ShopView):
     @extend_schema(
+        operation_id="shop_products_list",
         parameters=[
             OpenApiParameter("category", str, description="Category slug (includes subcategories)"),
             OpenApiParameter("brand", str),
@@ -414,10 +416,10 @@ class ShopProductDetailView(ShopView):
         categories = _category_tree(store)
         trail: list[dict[str, str]] = []
         by_id = {c.pk: c for c in categories}
-        node = by_id.get(product.category_id)
+        node = by_id.get(product.category_id) if product.category_id else None
         while node is not None:
             trail.insert(0, {"slug": node.slug, **_localized(node, "name")})
-            node = by_id.get(node.parent_id)
+            node = by_id.get(node.parent_id) if node.parent_id else None
         return Response(
             {
                 **_product_card(store, product, prices, stock),
@@ -472,7 +474,7 @@ class AccountSerializer(serializers.ModelSerializer[ShopAccount]):
         return obj.customer.effective_price_type != "retail" or obj.customer.group_id is not None
 
 
-class RegisterSerializer(serializers.Serializer[Any]):
+class ShopRegisterSerializer(serializers.Serializer[Any]):
     name = serializers.CharField(max_length=200)
     email = serializers.EmailField()
     phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
@@ -480,16 +482,16 @@ class RegisterSerializer(serializers.Serializer[Any]):
     preferred_language = serializers.ChoiceField(choices=LANG_CODES, default="en")
 
 
-class LoginSerializer(serializers.Serializer[Any]):
+class ShopLoginSerializer(serializers.Serializer[Any]):
     email = serializers.EmailField()
     password = serializers.CharField(trim_whitespace=False)
 
 
 class AccountRegisterView(ShopThrottled):
-    @extend_schema(request=RegisterSerializer, responses={201: AccountSerializer})
+    @extend_schema(request=ShopRegisterSerializer, responses={201: AccountSerializer})
     def post(self, request: Request) -> Response:
         store = self.store()
-        data = RegisterSerializer(data=request.data)
+        data = ShopRegisterSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
         email = v["email"].strip().lower()
@@ -540,10 +542,10 @@ class AccountRegisterView(ShopThrottled):
 
 
 class AccountLoginView(ShopThrottled):
-    @extend_schema(request=LoginSerializer, responses={200: AccountSerializer})
+    @extend_schema(request=ShopLoginSerializer, responses={200: AccountSerializer})
     def post(self, request: Request) -> Response:
         store = self.store()
-        data = LoginSerializer(data=request.data)
+        data = ShopLoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         account = (
             ShopAccount.objects.select_related("customer")
@@ -556,7 +558,7 @@ class AccountLoginView(ShopThrottled):
         )
         password = data.validated_data["password"]
         if account is None:
-            ShopAccount(password="!").check_password(password)  # same work either way
+            ShopAccount(password="!").check_password(password)  # noqa: S106 - same work either way
             ok = False
         else:
             ok = account.check_password(password)
@@ -802,8 +804,8 @@ class CustomerOrderSerializer(serializers.ModelSerializer[OnlineOrder]):
         w = obj.warehouse
         return {
             **_localized(w, "name"),
-            "address": w.address or w.branch.address,
-            "phone": w.branch.phone,
+            "address": w.address or (w.branch.address if w.branch else ""),
+            "phone": w.branch.phone if w.branch else "",
         }
 
     def get_payments(self, obj: OnlineOrder) -> list[dict[str, Any]]:
@@ -839,7 +841,9 @@ def _orders_qs() -> QuerySet[OnlineOrder]:
     return OnlineOrder.objects.select_related("warehouse__branch").prefetch_related(
         Prefetch("lines", OnlineOrderLine.objects.select_related("variant__product", "unit")),
         Prefetch("payments", OnlinePayment.objects.order_by("created_at")),
-        Prefetch("refunds", PaymentRefund.objects.order_by("created_at")),
+        Prefetch(
+            "refunds", PaymentRefund.objects.select_related("requested_by").order_by("created_at")
+        ),
     )
 
 
@@ -1160,10 +1164,7 @@ class OnlineOrderViewSet(
         )
         qs = qs.select_related(
             "branch", "account", "customer", "fulfilled_by", "cancelled_by"
-        ).prefetch_related(
-            "notifications",
-            Prefetch("refunds", PaymentRefund.objects.select_related("requested_by")),
-        )
+        ).prefetch_related("notifications")
         if self.action != "list":
             return qs
         params = self.request.query_params

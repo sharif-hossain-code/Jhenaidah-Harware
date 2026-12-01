@@ -1508,6 +1508,293 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedLotList'
           description: ''
+  /api/v1/online-orders/:
+    get:
+      operationId: online_orders_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: fulfilment_status
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Order number, name, phone or email
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - online-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStaffOrderListList'
+          description: ''
+  /api/v1/online-orders/{id}/:
+    get:
+      operationId: online_orders_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: fulfilment_status
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this online order.
+        required: true
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Order number, name, phone or email
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - online-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrder'
+          description: ''
+  /api/v1/online-orders/{id}/cancel/:
+    post:
+      operationId: online_orders_cancel_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: fulfilment_status
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this online order.
+        required: true
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Order number, name, phone or email
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - online-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrder'
+          description: ''
+  /api/v1/online-orders/{id}/hand-over/:
+    post:
+      operationId: online_orders_hand_over_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: fulfilment_status
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this online order.
+        required: true
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Order number, name, phone or email
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - online-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrder'
+          description: ''
+  /api/v1/online-orders/{id}/ready/:
+    post:
+      operationId: online_orders_ready_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: fulfilment_status
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this online order.
+        required: true
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Order number, name, phone or email
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - online-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrder'
+          description: ''
+  /api/v1/online-orders/{id}/refund/:
+    post:
+      operationId: online_orders_refund_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: fulfilment_status
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this online order.
+        required: true
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Order number, name, phone or email
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - online-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOrder'
+          description: ''
   /api/v1/organization/:
     get:
       operationId: organization_retrieve
@@ -1549,6 +1836,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Organization'
+          description: ''
+  /api/v1/payments/sandbox/{reference}/:
+    get:
+      operationId: payments_sandbox_retrieve
+      description: What the sandbox checkout page shows. A real gateway hosts this
+        page itself.
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/payments/sandbox/{reference}/complete/:
+    post:
+      operationId: payments_sandbox_complete_create
+      description: The tester approves or declines; the sandbox then calls our webhook,
+        signed.
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxOutcome'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SandboxOutcome'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SandboxOutcome'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxResult'
+          description: ''
+  /api/v1/payments/webhooks/{provider}/:
+    post:
+      operationId: payments_webhooks_create
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/permissions/:
     get:
@@ -4841,6 +5220,444 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSerialNumberList'
           description: ''
+  /api/v1/shop/account/:
+    get:
+      operationId: shop_account_retrieve
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+        '204':
+          description: No response body
+    patch:
+      operationId: shop_account_partial_update
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccount'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAccount'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccount'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+  /api/v1/shop/account/login/:
+    post:
+      operationId: shop_account_login_create
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopLogin'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShopLogin'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShopLogin'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+  /api/v1/shop/account/logout/:
+    post:
+      operationId: shop_account_logout_create
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/shop/account/register/:
+    post:
+      operationId: shop_account_register_create
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopRegister'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShopRegister'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShopRegister'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+  /api/v1/shop/cart/:
+    get:
+      operationId: shop_cart_retrieve
+      description: Base for public storefront endpoints.
+      parameters:
+      - in: query
+        name: method
+        schema:
+          type: string
+          enum:
+          - delivery
+          - pickup
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+        description: Pickup point
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: shop_cart_update
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopCartInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShopCartInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShopCartInput'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/categories/:
+    get:
+      operationId: shop_categories_retrieve
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/checkout/:
+    post:
+      operationId: shop_checkout_create
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Checkout'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Checkout'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Checkout'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/config/:
+    get:
+      operationId: shop_config_retrieve
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/orders/:
+    get:
+      operationId: shop_orders_list
+      description: Base for public storefront endpoints.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerOrder'
+          description: ''
+  /api/v1/shop/orders/{number}/:
+    get:
+      operationId: shop_orders_retrieve
+      description: Base for public storefront endpoints.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        description: Secret key from the order link
+      - in: path
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrder'
+          description: ''
+  /api/v1/shop/orders/{number}/cancel/:
+    post:
+      operationId: shop_orders_cancel_create
+      description: Base for public storefront endpoints.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        description: Secret key from the order link
+      - in: path
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerOrder'
+          description: ''
+  /api/v1/shop/orders/{number}/pay/:
+    post:
+      operationId: shop_orders_pay_create
+      description: Base for public storefront endpoints.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        description: Secret key from the order link
+      - in: path
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/orders/track/:
+    post:
+      operationId: shop_orders_track_create
+      description: Find an order by its number and the email it was placed with.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Track'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Track'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Track'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackedOrder'
+          description: ''
+  /api/v1/shop/products/:
+    get:
+      operationId: shop_products_list
+      description: Base for public storefront endpoints.
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category slug (includes subcategories)
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Name, description, SKU or barcode
+      - in: query
+        name: sort
+        schema:
+          type: string
+          enum:
+          - name
+          - newest
+          - price_asc
+          - price_desc
+          - relevance
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/products/{slug}/:
+    get:
+      operationId: shop_products_retrieve
+      description: Base for public storefront endpoints.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/sitemap/:
+    get:
+      operationId: shop_sitemap_retrieve
+      description: Slugs and change times for ``sitemap.xml``.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/stock-adjustments/:
     get:
       operationId: stock_adjustments_list
@@ -6444,6 +7261,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Stocktake'
+          description: ''
+  /api/v1/store-settings/:
+    get:
+      operationId: store_settings_retrieve
+      tags:
+      - store-settings
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+          description: ''
+    put:
+      operationId: store_settings_update
+      tags:
+      - store-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreSettings'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StoreSettings'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StoreSettings'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
           description: ''
   /api/v1/supplier-contacts/:
     get:
@@ -8243,6 +9099,33 @@ paths:
           description: ''
 components:
   schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 30
+        preferred_language:
+          $ref: '#/components/schemas/LanguageEnum'
+        business_pricing:
+          type: boolean
+          readOnly: true
+      required:
+      - business_pricing
+      - email
+      - id
+      - name
     AddLine:
       type: object
       properties:
@@ -8263,6 +9146,21 @@ components:
       required:
       - counted_quantity
       - variant
+    Address:
+      type: object
+      properties:
+        area:
+          type: string
+          maxLength: 100
+        street:
+          type: string
+          maxLength: 150
+        building:
+          type: string
+          maxLength: 60
+        details:
+          type: string
+          maxLength: 300
     Adjustment:
       type: object
       properties:
@@ -8776,6 +9674,47 @@ components:
       - pos
       type: string
       description: '* `pos` - Point of sale'
+    Checkout:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          maxLength: 64
+        fulfilment_method:
+          $ref: '#/components/schemas/FulfilmentMethodEnum'
+        pickup_warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        contact_name:
+          type: string
+          maxLength: 200
+        contact_email:
+          type: string
+          format: email
+        contact_phone:
+          type: string
+          maxLength: 30
+        delivery_address:
+          $ref: '#/components/schemas/Address'
+        note:
+          type: string
+          maxLength: 300
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          default: en
+        expected_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - contact_email
+      - contact_name
+      - contact_phone
+      - expected_total
+      - fulfilment_method
+      - idempotency_key
     CheckoutInput:
       type: object
       properties:
@@ -8961,6 +9900,217 @@ components:
       - id
       - name
       - updated_at
+    CustomerOrder:
+      type: object
+      properties:
+        number:
+          type: string
+          readOnly: true
+        key:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OnlineOrderStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        payment_status_label:
+          type: string
+        fulfilment_status:
+          allOf:
+          - $ref: '#/components/schemas/FulfilmentStatusEnum'
+          readOnly: true
+        fulfilment_status_label:
+          type: string
+        fulfilment_method:
+          allOf:
+          - $ref: '#/components/schemas/FulfilmentMethodEnum'
+          readOnly: true
+        warehouse:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        contact_name:
+          type: string
+          readOnly: true
+        contact_email:
+          type: string
+          format: email
+          readOnly: true
+        contact_phone:
+          type: string
+          readOnly: true
+        delivery_address:
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        paid_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerOrderLine'
+        payments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        refunds:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        can_pay:
+          type: boolean
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Unpaid orders are cancelled after this
+        confirmed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        fulfilled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - can_cancel
+      - can_pay
+      - cancelled_at
+      - confirmed_at
+      - contact_email
+      - contact_name
+      - contact_phone
+      - created_at
+      - currency
+      - delivery_address
+      - delivery_fee
+      - expires_at
+      - fulfilled_at
+      - fulfilment_method
+      - fulfilment_status
+      - fulfilment_status_label
+      - key
+      - language
+      - lines
+      - note
+      - number
+      - paid_total
+      - payment_status
+      - payment_status_label
+      - payments
+      - ready_at
+      - refunded_total
+      - refunds
+      - status
+      - status_label
+      - subtotal
+      - total
+      - warehouse
+    CustomerOrderLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        name_ar:
+          type: string
+        unit_code:
+          type: string
+        unit_name_ar:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - line_no
+      - line_total
+      - name
+      - name_ar
+      - quantity
+      - sku
+      - slug
+      - unit_code
+      - unit_name_ar
+      - unit_price
     CustomerTypeEnum:
       enum:
       - retail
@@ -9029,6 +10179,26 @@ components:
       description: |-
         * `restocked` - restocked
         * `damaged` - damaged
+    FulfilmentMethodEnum:
+      enum:
+      - delivery
+      - pickup
+      type: string
+      description: |-
+        * `delivery` - Home delivery
+        * `pickup` - Store pickup
+    FulfilmentStatusEnum:
+      enum:
+      - unfulfilled
+      - ready_for_pickup
+      - fulfilled
+      - not_required
+      type: string
+      description: |-
+        * `unfulfilled` - Not yet prepared
+        * `ready_for_pickup` - Ready for pickup
+        * `fulfilled` - Handed over
+        * `not_required` - Not required
     GoodsReceipt:
       type: object
       description: Drop cost and price fields for callers without ``products.view_cost``.
@@ -9251,6 +10421,14 @@ components:
       - line
       - quantity
       - unit_price
+    LanguageEnum:
+      enum:
+      - en
+      - ar
+      type: string
+      description: |-
+        * `en` - English
+        * `ar` - Arabic
     LineInput:
       type: object
       properties:
@@ -9506,6 +10684,20 @@ components:
       - is_active
       - sku
       - updated_at
+    OnlineOrderStatusEnum:
+      enum:
+      - pending_payment
+      - confirmed
+      - completed
+      - cancelled
+      - expired
+      type: string
+      description: |-
+        * `pending_payment` - Waiting for payment
+        * `confirmed` - Confirmed
+        * `completed` - Completed
+        * `cancelled` - Cancelled
+        * `expired` - Expired
     OpenSession:
       type: object
       properties:
@@ -9728,6 +10920,14 @@ components:
       - is_active
       - name
       - slug
+    OutcomeEnum:
+      enum:
+      - succeed
+      - fail
+      type: string
+      description: |-
+        * `succeed` - succeed
+        * `fail` - fail
     PaginatedAdjustmentList:
       type: object
       required:
@@ -10211,6 +11411,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Specification'
+    PaginatedStaffOrderListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffOrderList'
     PaginatedStockBalanceList:
       type: object
       required:
@@ -10587,6 +11810,28 @@ components:
           format: email
       required:
       - email
+    PatchedAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 30
+        preferred_language:
+          $ref: '#/components/schemas/LanguageEnum'
+        business_pricing:
+          type: boolean
+          readOnly: true
     PatchedBarcode:
       type: object
       properties:
@@ -11014,6 +12259,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NestedVariant'
+        sell_online:
+          type: boolean
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 220
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
         created_at:
           type: string
           format: date-time
@@ -11440,7 +12694,7 @@ components:
           type: string
           maxLength: 30
         preferred_language:
-          $ref: '#/components/schemas/PreferredLanguageEnum'
+          $ref: '#/components/schemas/LanguageEnum'
         is_active:
           type: boolean
           title: Active
@@ -11628,6 +12882,18 @@ components:
         * `cash` - Cash
         * `card` - Card
         * `bank_transfer` - Bank transfer
+    PaymentStatusEnum:
+      enum:
+      - unpaid
+      - paid
+      - refund_pending
+      - refunded
+      type: string
+      description: |-
+        * `unpaid` - Not paid
+        * `paid` - Paid
+        * `refund_pending` - Refund in progress
+        * `refunded` - Refunded
     Permission:
       type: object
       properties:
@@ -11689,14 +12955,6 @@ components:
       - expires_in
       - permission
       - token
-    PreferredLanguageEnum:
-      enum:
-      - en
-      - ar
-      type: string
-      description: |-
-        * `en` - English
-        * `ar` - Arabic
     PriceList:
       type: object
       properties:
@@ -11903,6 +13161,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NestedVariant'
+        sell_online:
+          type: boolean
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 220
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
         created_at:
           type: string
           format: date-time
@@ -11973,6 +13240,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NestedVariant'
+        sell_online:
+          type: boolean
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 220
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
         created_at:
           type: string
           format: date-time
@@ -12419,6 +13695,14 @@ components:
       - service
       - status
       - time_zone
+    Reason:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - reason
     ReasonEnum:
       enum:
       - opening
@@ -12600,6 +13884,18 @@ components:
       required:
       - line
       - quantity
+    RefundInput:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          maxLength: 64
+        reason:
+          type: string
+          maxLength: 200
+      required:
+      - idempotency_key
+      - reason
     Register:
       type: object
       properties:
@@ -13736,6 +15032,23 @@ components:
         * `suspended` - Suspended
         * `completed` - Completed
         * `voided` - Voided
+    SandboxOutcome:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+      required:
+      - outcome
+    SandboxResult:
+      type: object
+      properties:
+        return_url:
+          type: string
+        result:
+          type: string
+      required:
+      - result
+      - return_url
     ScopeTypeEnum:
       enum:
       - organization
@@ -13909,6 +15222,50 @@ components:
       - status_label
       - warehouse
       - warehouse_code
+    ShopCartInput:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - lines
+    ShopLogin:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - email
+      - password
+    ShopRegister:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        password:
+          type: string
+          writeOnly: true
+        preferred_language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          default: en
+      required:
+      - email
+      - name
+      - password
     Specification:
       type: object
       properties:
@@ -13940,6 +15297,343 @@ components:
       - name
       - product
       - value
+    StaffOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OnlineOrderStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        payment_status_label:
+          type: string
+        fulfilment_status:
+          allOf:
+          - $ref: '#/components/schemas/FulfilmentStatusEnum'
+          readOnly: true
+        fulfilment_status_label:
+          type: string
+        fulfilment_method:
+          allOf:
+          - $ref: '#/components/schemas/FulfilmentMethodEnum'
+          readOnly: true
+        warehouse:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        contact_name:
+          type: string
+          readOnly: true
+        contact_email:
+          type: string
+          format: email
+          readOnly: true
+        contact_phone:
+          type: string
+          readOnly: true
+        delivery_address:
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        paid_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffOrderLine'
+        payments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        refunds:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        can_pay:
+          type: boolean
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Unpaid orders are cancelled after this
+        confirmed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        fulfilled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+        warehouse_code:
+          type: string
+        account_email:
+          type: string
+          nullable: true
+        customer_code:
+          type: string
+          nullable: true
+        price_type:
+          type: string
+          readOnly: true
+        fulfilled_by:
+          type: string
+          nullable: true
+          readOnly: true
+        cancelled_by:
+          type: string
+          nullable: true
+          readOnly: true
+        cancel_reason:
+          type: string
+          readOnly: true
+        notifications:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - account_email
+      - branch
+      - branch_code
+      - can_cancel
+      - can_pay
+      - cancel_reason
+      - cancelled_at
+      - cancelled_by
+      - confirmed_at
+      - contact_email
+      - contact_name
+      - contact_phone
+      - created_at
+      - currency
+      - customer_code
+      - delivery_address
+      - delivery_fee
+      - expires_at
+      - fulfilled_at
+      - fulfilled_by
+      - fulfilment_method
+      - fulfilment_status
+      - fulfilment_status_label
+      - id
+      - language
+      - lines
+      - note
+      - notifications
+      - number
+      - paid_total
+      - payment_status
+      - payment_status_label
+      - payments
+      - price_type
+      - ready_at
+      - refunded_total
+      - refunds
+      - status
+      - status_label
+      - subtotal
+      - total
+      - warehouse
+      - warehouse_code
+    StaffOrderLine:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        name_ar:
+          type: string
+        unit_code:
+          type: string
+        unit_name_ar:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        allocations:
+          readOnly: true
+      required:
+      - allocations
+      - base_quantity
+      - line_no
+      - line_total
+      - name
+      - name_ar
+      - quantity
+      - sku
+      - slug
+      - unit_code
+      - unit_name_ar
+      - unit_price
+    StaffOrderList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OnlineOrderStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        payment_status_label:
+          type: string
+        fulfilment_status:
+          allOf:
+          - $ref: '#/components/schemas/FulfilmentStatusEnum'
+          readOnly: true
+        fulfilment_status_label:
+          type: string
+        fulfilment_method:
+          allOf:
+          - $ref: '#/components/schemas/FulfilmentMethodEnum'
+          readOnly: true
+        branch_code:
+          type: string
+        warehouse_code:
+          type: string
+        contact_name:
+          type: string
+          readOnly: true
+        contact_phone:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - branch_code
+      - contact_name
+      - contact_phone
+      - created_at
+      - currency
+      - fulfilment_method
+      - fulfilment_status
+      - fulfilment_status_label
+      - id
+      - number
+      - payment_status
+      - payment_status_label
+      - status
+      - status_label
+      - total
+      - warehouse_code
     StockBalance:
       type: object
       description: Read-only item description shared by lines and rows with a ``variant``.
@@ -14455,6 +16149,50 @@ components:
         * `counting` - Counting
         * `posted` - Posted
         * `cancelled` - Cancelled
+    StoreSettings:
+      type: object
+      properties:
+        is_open:
+          type: boolean
+        pricing_branch:
+          type: string
+          format: uuid
+        delivery_warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        pickup_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
+        delivery_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        free_delivery_over:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        allow_guest_checkout:
+          type: boolean
+        payment_timeout_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        contact_phone:
+          type: string
+          maxLength: 30
+        contact_email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+      required:
+      - pricing_branch
     Supplier:
       type: object
       properties:
@@ -14813,6 +16551,28 @@ components:
       required:
       - lines
       - session
+    Track:
+      type: object
+      properties:
+        number:
+          type: string
+          maxLength: 40
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - number
+    TrackedOrder:
+      type: object
+      properties:
+        number:
+          type: string
+        key:
+          type: string
+      required:
+      - key
+      - number
     TrackingEnum:
       enum:
       - none
@@ -15185,7 +16945,7 @@ components:
           type: string
           maxLength: 30
         preferred_language:
-          $ref: '#/components/schemas/PreferredLanguageEnum'
+          $ref: '#/components/schemas/LanguageEnum'
         is_active:
           type: boolean
           title: Active

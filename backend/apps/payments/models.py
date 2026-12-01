@@ -85,6 +85,9 @@ class PaymentEvent(models.Model):
             models.UniqueConstraint("provider", "event_id", name="uniq_payment_event"),
         ]
 
+    def __str__(self) -> str:
+        return f"{self.provider}:{self.event_id}"
+
 
 class RefundStatus(models.TextChoices):
     PENDING = "pending", "In progress"

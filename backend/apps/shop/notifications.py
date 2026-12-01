@@ -38,17 +38,23 @@ BODIES: dict[str, dict[str, str]] = {
             "Thank you for your order. Total: {total} {currency}.\n"
             "Pay within {minutes} minutes to keep the items reserved."
         ),
-        NotificationKind.CONFIRMED: "We received {total} {currency}. We will let you know when it is ready.",
+        NotificationKind.CONFIRMED: (
+            "We received {total} {currency}. We will let you know when it is ready."
+        ),
         NotificationKind.READY: "Your order is ready to collect at {warehouse}.",
         NotificationKind.CANCELLED: "Your order was cancelled. Nothing was charged.",
-        NotificationKind.REFUNDED: "We refunded {refunded} {currency} to your original payment method.",
+        NotificationKind.REFUNDED: (
+            "We refunded {refunded} {currency} to your original payment method."
+        ),
     },
     "ar": {
         NotificationKind.PLACED: (
             "شكراً لطلبك. الإجمالي: {total} {currency}.\n"
             "يرجى الدفع خلال {minutes} دقيقة للاحتفاظ بالمنتجات."
         ),
-        NotificationKind.CONFIRMED: "استلمنا مبلغ {total} {currency}. سنبلغك عندما يصبح طلبك جاهزاً.",
+        NotificationKind.CONFIRMED: (
+            "استلمنا مبلغ {total} {currency}. سنبلغك عندما يصبح طلبك جاهزاً."
+        ),
         NotificationKind.READY: "طلبك جاهز للاستلام من {warehouse}.",
         NotificationKind.CANCELLED: "تم إلغاء طلبك ولم يتم خصم أي مبلغ.",
         NotificationKind.REFUNDED: "تم رد مبلغ {refunded} {currency} إلى وسيلة الدفع الأصلية.",

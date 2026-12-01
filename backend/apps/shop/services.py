@@ -75,7 +75,7 @@ MAX_CART_LINES = 100
 
 
 class ShopError(APIException):
-    status_code = status.HTTP_400_BAD_REQUEST
+    status_code: int = status.HTTP_400_BAD_REQUEST
     default_code = "shop_error"
     default_detail = "The request could not be completed."
 
@@ -532,7 +532,7 @@ def _create_order(
         number=next_number(store.organization_id, "WEB"),
         account=account,
         customer=customer,
-        branch_id=warehouse.branch_id,
+        branch_id=warehouse.branch_id or store.pricing_branch_id,
         warehouse=warehouse,
         pricing_branch=store.pricing_branch,
         status=OrderStatus.PENDING_PAYMENT,
@@ -613,7 +613,7 @@ def lock_order(order_id: Any) -> OnlineOrder:
 def _reservations(order: OnlineOrder) -> list[StockReservation]:
     ids = [a["reservation"] for line in order.lines.all() for a in line.allocations]
     return list(
-        StockReservation.objects.select_for_update()
+        StockReservation.objects.select_for_update(of=("self",))
         .filter(pk__in=ids, status=ReservationStatus.ACTIVE)
         .select_related("location", "variant", "lot")
         .order_by("id")
