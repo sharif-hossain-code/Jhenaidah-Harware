@@ -20,6 +20,7 @@ from apps.catalog.sample_data import seed_sample_catalog
 from apps.inventory.sample_data import seed_sample_stock
 from apps.organizations.models import Branch, Organization, StockLocation, Warehouse
 from apps.pos.models import Register
+from apps.shop.sample_data import BUSINESS_EMAIL, seed_sample_store
 
 from .seed_access import ensure_default_roles, sync_permissions
 
@@ -115,6 +116,8 @@ class Command(BaseCommand):
                 defaults={"name": name, "branch": branches[branch],
                           "warehouse": warehouses[warehouse]},
             )  # fmt: skip
+        seed_sample_store(org, branches, warehouses, password)
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
+            + f"; online store with shop account {BUSINESS_EMAIL}"
         ))  # fmt: skip
