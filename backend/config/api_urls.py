@@ -52,6 +52,7 @@ from apps.purchasing.api import (
     SupplierInvoiceViewSet,
     SupplierReturnViewSet,
 )
+from apps.reporting import api as reporting_api
 from apps.returns import api as returns_api
 from apps.sales.api import SaleReturnViewSet, SaleViewSet
 from apps.shop import api as shop_api
@@ -125,6 +126,8 @@ router.register("leave-types", hr_api.LeaveTypeViewSet, basename="leave-type")
 router.register("leave-requests", hr_api.LeaveRequestViewSet, basename="leave-request")
 router.register("pay-components", hr_api.PayComponentViewSet, basename="pay-component")
 router.register("payroll-runs", hr_api.PayrollRunViewSet, basename="payroll-run")
+router.register("reports", reporting_api.ReportViewSet, basename="report")
+router.register("dashboards", reporting_api.DashboardViewSet, basename="dashboard")
 router.register("online-orders", shop_api.OnlineOrderViewSet, basename="online-order")
 # Phase 6: fulfilment and delivery
 router.register("delivery-zones", delivery_api.DeliveryZoneViewSet, basename="delivery-zone")

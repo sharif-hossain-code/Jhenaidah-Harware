@@ -171,6 +171,11 @@ const NAV: NavItem[] = [
     visible: (me) => canOrganizationWide(me, "payroll.view"),
   },
   {
+    href: "/erp/reports",
+    label: "Reports",
+    visible: (me) => canAnywhere(me, "reports.view"),
+  },
+  {
     href: "/erp/registers",
     label: "Registers",
     visible: (me) =>

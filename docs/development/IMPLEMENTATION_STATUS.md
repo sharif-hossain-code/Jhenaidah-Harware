@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2 December 2026 (Phase 9 in progress)
+Last updated: 2 December 2026 (Phase 9 implemented)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -17,7 +17,7 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges now post to their own income account, Phase 7) |
 | 7 | Accounting and financial control | **Implemented, awaiting owner approval and the accountant's validation** (the gate: an accountant must validate the scenarios in `docs/accounting/ACCOUNTING_POLICY.md` before production use) |
 | 8 | Customer accounts, CRM and credit | **Implemented, awaiting owner approval** (the gate: the owner validates the retail, wholesale and contractor scenarios) |
-| 9 | Returns, warranty, HR and analytics | **In progress** (returns, warranty and HR records built; analytics next) |
+| 9 | Returns, warranty, HR and analytics | **Implemented, awaiting owner approval** (the gate: business users validate the after-sales and management reporting scenarios) |
 | 10 | Production readiness and launch | Planned |
 
 ## Phase 9 checklist
@@ -33,18 +33,19 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 7 | Employee records and branch assignments | Done | `Employee` (`EMP-0001`, optional login link), departments, dated `BranchAssignment` (one current main branch); personal details only for `employees.manage`, pay only for `payroll.view`; `/api/v1/employees/`, `/api/v1/departments/`, `/erp/employees`; ADR-0015 |
 | 8 | Shifts, attendance and leave records | Done | Shifts (no overlaps), one attendance record per person per day (corrections need a reason, audited before and after), leave requests asked by the branch and decided by HR, configurable paid and unpaid leave types; `/api/v1/shifts/`, `/api/v1/attendance/`, `/api/v1/leave-requests/`, `/api/v1/leave-types/`, `/erp/attendance`, `/erp/leave` |
 | 9 | Payroll records and commissions | Done (records only, not statutory) | Dated pay terms with configurable allowance and deduction components and a commission rate; monthly runs pro-rate joiners and leavers, deduct approved unpaid leave and add commission on net sales; approved by a second person; not posted to the ledger; `/api/v1/pay-components/`, `/api/v1/payroll-runs/`, `/erp/payroll`; definitions in `docs/development/KPI_DEFINITIONS.md` |
-| 10 | Sales, stock, purchasing, customer and finance dashboards | Planned | |
-| 11 | CSV, XLSX and PDF report exports | Planned | |
-| 12 | KPI and report definitions | Planned | |
+| 10 | Sales, stock, purchasing, customer and finance dashboards | Done | `/api/v1/dashboards/{sales,stock,purchasing,customers,finance}/`: headline figures, a daily series and breakdowns, each built from the same queries as the reports; `/erp/reports`; ADR-0016 |
+| 11 | CSV, XLSX and PDF report exports | Done | Ten reports at `/api/v1/reports/` (sales summary, sales by employee, refunds, product profitability, stock valuation, low stock, slow-moving stock, purchase analysis, customer balances, warranty claims) with date, branch, warehouse, category and channel filters; `?export=csv`, `xlsx` or `pdf` needs `reports.export` and is audited (`report.exported`); `/erp/reports/[key]` |
+| 12 | KPI and report definitions | Done | `docs/development/KPI_DEFINITIONS.md`: every figure on every report and dashboard, with its source records, dates, scope and known limits |
 
-### Phase 9 acceptance criteria (so far)
+### Phase 9 acceptance criteria
 
 | Criterion | Evidence |
 |---|---|
 | Refunds cannot exceed original refundable amounts | Online: a return cannot ask back more than was handed over less open requests (`over_returned`), and the refund is capped at the paid total less refunds (`over_refund`; `request_refund` refuses more than is left of the payment). Till and credit notes: checks from Phases 4 and 8. `apps/returns/tests/test_returns.py` |
 | Returned stock is not sellable until disposition approval | Online returns, credit notes and till returns all receive into the quarantine bucket; only an inspection with `inventory.approve` moves them to on-hand. `test_a_return_is_authorised_received_inspected_and_refunded`, `test_credit_notes_reduce_the_invoice_and_return_goods_at_cost` |
 | Warranty eligibility uses the original sale and policy snapshot | Cover comes from the policy assigned on the sale day and runs from the sale (or hand-over) date; the claim copies the policy, purchase date and end of cover. `test_policies_are_fixed_and_coverage_follows_the_day_of_sale` (a later 3-month policy leaves an earlier 12-month sale alone), `test_claims_respect_quantity_period_and_branch` (over-claiming and expired cover refused), `test_a_claim_is_inspected_decided_and_replaced_from_stock` |
-| Reports reconcile to underlying source records | New reconciliation row "Online returns taken back"; the return test checks the whole reconciliation and the inventory reconciliation |
+| Reports reconcile to underlying source records | New reconciliation row "Online returns taken back"; the return test checks the whole reconciliation and the inventory reconciliation. The management reports are checked against their sources: sales totals equal the till, online and invoice records summed directly (`test_sales_reports_reconcile_to_sales_and_follow_branches`), stock valuation equals the stock ledger value in the inventory reconciliation (`test_stock_reports_equal_the_stock_ledger`), and every dashboard figure equals the matching report total (`test_dashboards_match_their_reports_and_permissions`) |
+| Reports respect roles and scope | Each report names the permissions it needs; branch reports show only the user's branches and stock reports only their warehouses; cost and margin need `products.view_cost`; exports need `reports.export` and are audited. `test_exports_need_permission_and_are_audited` and the tests above |
 | Employee data is restricted by role | Branch managers see only the employees working in their branch, without personal details; cashiers see none; HR sees personal details but not pay; only organization-wide payroll staff see pay and payroll runs; moving an employee moves who sees them; audit records name changed fields without values. `test_employee_data_is_restricted_by_role`, `test_payroll_records_are_configurable_not_statutory_and_need_a_second_person`; browser test `frontend/e2e/hr.spec.ts` |
 | Payroll is not represented as legally compliant unless separately validated | Every payroll response has `statutory: false` and a disclaimer ("not statutory payroll and not a WPS salary file"), shown on every payroll screen; runs are records, not posted to the ledger and no WPS file is produced (ADR-0015). Checked in the payroll test and the browser test |
 
@@ -339,6 +340,13 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 ## Phase 0 checklist
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
+
+## Phase 9 verification log, HR and analytics (2 December 2026, Linux)
+
+- Backend `pytest`: 328 passed. 7 new since the returns and warranty log: 3 in `apps/employees`, 4 in `apps/reporting` (sales reports reconcile to the sales records and follow branches, stock reports equal the stock ledger, exports need `reports.export` and are audited, dashboards match their reports and permissions).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 76 passed. `next build`: succeeded.
+- Fresh development database, then Playwright one file at a time: 25 browser tests passed. New: `hr.spec.ts` (HR adds an employee; the branch records and corrects attendance and asks for leave; HR approves it; the accountant works out the month, which carries the not-statutory notice and cannot be approved by the same person) and `reports.spec.ts` (the owner's sales dashboard equals the sales summary total and the profitability report exports as CSV, XLSX and PDF; a branch manager sees branch reports only and cannot export; a cashier has no reports). In the first full run, one test in `customers.spec.ts` (the credit note follow-up) failed once; it passed on its own on a fresh database and in a second full run, and nothing in this slice touches it, so the cause is not known.
 
 ## Phase 9 verification log, returns and warranty (2 December 2026, Linux)
 

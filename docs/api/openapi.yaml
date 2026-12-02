@@ -3644,6 +3644,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/Customer'
           description: ''
+  /api/v1/dashboards/{id}/:
+    get:
+      operationId: dashboards_retrieve
+      description: Key figures for ``sales``, ``stock``, ``purchasing``, ``customers``
+        or ``finance``.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+      - in: query
+        name: date_to
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[a-z]+$
+        required: true
+      tags:
+      - dashboards
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/deliveries/:
     get:
       operationId: deliveries_list
@@ -9315,6 +9351,92 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/reports/:
+    get:
+      operationId: reports_list
+      description: The reports this user may open.
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportInfo'
+          description: ''
+  /api/v1/reports/{id}/:
+    get:
+      operationId: reports_retrieve
+      description: |-
+        Each report also checks its own permissions and narrows rows to the user's
+        branches or warehouses (see ``reports.REPORTS``).
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: channel
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+      - in: query
+        name: date_to
+        schema:
+          type: string
+      - in: query
+        name: days
+        schema:
+          type: string
+      - in: query
+        name: export
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+          - pdf
+          - xlsx
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[a-z-]+$
+        required: true
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportResult'
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/return-policy/:
     get:
       operationId: return_policy_retrieve
@@ -25310,6 +25432,61 @@ components:
       - variant
       - warehouse
       - warehouse_code
+    ReportInfo:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        filters:
+          type: array
+          items:
+            type: string
+      required:
+      - filters
+      - key
+      - title
+    ReportResult:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        filters:
+          type: array
+          items:
+            type: string
+        columns:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: string
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        totals:
+          type: object
+          additionalProperties: {}
+      required:
+      - columns
+      - date_from
+      - date_to
+      - filters
+      - key
+      - rows
+      - title
+      - totals
     RequestCreate:
       type: object
       properties:

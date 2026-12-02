@@ -361,3 +361,27 @@ Each record has context, decision, alternatives, consequences and date. Change a
 - *Posting approved runs to salaries expense and payroll payable.* Deferred until the accountant approves the accounts and the payment flow.
 
 **Consequences.** Branches run attendance and leave for their people. HR keeps personal records without seeing pay. The accountant prepares monthly pay records that the owner approves. Not built yet: end-of-service gratuity, overtime rules, leave balances and accrual, WPS salary files, payslip PDFs and employee self-service. All of these wait for confirmed Qatar rules.
+
+## ADR-0016: Reports and dashboards read the source records, not a warehouse
+
+- **Date:** 2 December 2026
+- **Status:** Proposed (part of Phase 9 review)
+
+**Context.** Phase 9 asks for sales, stock, purchasing, customer and finance dashboards, CSV, XLSX and PDF exports, and a written definition of every figure. Its acceptance criterion is that reports reconcile to the underlying records. Section 16 keeps private prices, cost and credit away from people who may not see them.
+
+**Decision.**
+
+- *One `reporting` app with no tables.* Every report is a query over the operational records (sales, online orders, invoices, stock ledger and balances, purchase records, customer open items, warranty claims). There is no copy of the data to drift from its source, so a report is as current as the records.
+- *A registry of reports.* Each report states its title, columns, filters, the permissions it needs and whether it must be granted organization-wide. The list endpoint shows only the reports the user may open.
+- *Scope.* Branch figures are limited to `scoped_branches` and stock figures to `scoped_warehouses` for the report's permission, so a branch manager sees their branch only. Cost, margin and stock value also need `products.view_cost`. Customer balances and product profitability need organization-wide grants.
+- *Dashboards reuse the report queries.* Each dashboard figure is the total of a report with the same filters, which the tests check, so a dashboard can never disagree with the report behind it.
+- *Exports.* CSV goes through the existing export helper (formula-injection guard, `reports.export`, audit). XLSX (openpyxl) and PDF (reportlab) need `reports.export` too and record `report.exported` with the report, format and row count, never the data.
+- *Definitions.* `docs/development/KPI_DEFINITIONS.md` says what each figure counts, which date it uses (Qatar business day), what is left out and the known limits.
+
+**Alternatives considered.**
+
+- *A reporting database or nightly summary tables.* Rejected for now: the volumes are small, and summaries add a reconciliation problem of their own. Revisit if reports become slow.
+- *Charts from a third-party BI tool.* Rejected: it would need its own copy of the data and its own permissions.
+
+**Consequences.** Reports and dashboards are always consistent with the records and with each other. Reports run against the live database, so the range is limited to two years and defaults to the current month. An online order delivered in parts over two periods has its cost in each period but its revenue when it completes (see the definitions).
+

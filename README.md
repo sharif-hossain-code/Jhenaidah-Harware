@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 9 (returns, warranty, HR and analytics) in progress; Phases 0 to 8 awaiting review. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
+> **Status:** Phases 0 to 9 implemented and awaiting review; Phase 10 (production readiness) is next. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
 
 ## Stack
 
@@ -126,6 +126,8 @@ Online orders can be returned once handed over (Phase 9). Staff start a return f
 Warranty policies (Phase 9) are set once and assigned to products or categories from a date, so each sale keeps the cover it was sold with. Sign in as the owner, open **Warranty → Policies**, create a 12-month policy and assign it to a category. At the counter, **Warranty** looks a sale up by its number and shows whether each line is covered and until when; a serial-numbered item is claimed by its serial. A manager decides repair, replace or reject (with a reason), and a replacement is issued from stock. See ADR-0014.
 
 Employee records (Phase 9): sign in as `hr.manager` to add employees, move them between branches and approve leave; HR sees personal details but not pay. A branch manager (`doha.manager`) records attendance, plans shifts and asks for leave for their branch only. The `accountant` sets pay terms and works out a month under **Payroll records**, and the owner approves it. Payroll here is a record only: it is not statutory payroll, makes no WPS file and posts nothing to the books. See ADR-0015 and `docs/development/KPI_DEFINITIONS.md`.
+
+Reports and dashboards (Phase 9): **Reports** in the ERP has sales, stock, purchasing, customer and finance dashboards and ten reports with date, branch, warehouse, category and channel filters. Each report can be downloaded as CSV, XLSX or PDF by users with `reports.export`, and every download is audited. Branch managers see their own branches and warehouses; cost and margin need `products.view_cost`. Every figure is defined in `docs/development/KPI_DEFINITIONS.md` (ADR-0016).
 
 ## Online store in one paragraph
 

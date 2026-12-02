@@ -412,3 +412,8 @@ erDiagram
 ```
 
 Payroll runs are records only: nothing is posted to the ledger and no WPS file is produced (ADR-0015).
+
+## Reports and dashboards (Phase 9)
+
+The `reporting` app has no tables. Reports and dashboards are queries over the records above (ADR-0016).
+

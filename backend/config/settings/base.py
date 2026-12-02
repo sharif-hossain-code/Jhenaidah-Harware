@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.returns",
     "apps.warranty",
     "apps.employees",
+    "apps.reporting",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
