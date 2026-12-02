@@ -216,8 +216,8 @@ class InvoiceSerializer(serializers.ModelSerializer[SalesInvoice]):
         model = SalesInvoice
         fields = ["id", "number", "date", "due_date", "order", "order_number", "customer",
                   "customer_name", "branch", "branch_code", "warehouse", "currency",
-                  "subtotal", "discount_total", "total", "credited_total", "note", "created_by_name",
-                  "created_at", "lines", "credit_notes"]  # fmt: skip
+                  "subtotal", "discount_total", "total", "credited_total", "note",
+                  "created_by_name", "created_at", "lines", "credit_notes"]  # fmt: skip
         read_only_fields = fields
 
     def get_created_by_name(self, obj: SalesInvoice) -> str:
