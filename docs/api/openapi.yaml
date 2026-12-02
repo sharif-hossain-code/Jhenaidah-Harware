@@ -7747,6 +7747,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/SalesOrder'
           description: ''
+  /api/v1/quotations/{id}/pdf/:
+    get:
+      operationId: quotations_pdf_retrieve
+      description: The quotation as a PDF, exactly as stored.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/quotations/{id}/reject/:
     post:
       operationId: quotations_reject_create
@@ -8713,6 +8756,10 @@ paths:
       operationId: sales_invoices_list
       parameters:
       - in: query
+        name: credit_pending
+        schema:
+          type: boolean
+      - in: query
         name: customer
         schema:
           type: string
@@ -8743,11 +8790,6 @@ paths:
     get:
       operationId: sales_invoices_retrieve
       parameters:
-      - in: query
-        name: customer
-        schema:
-          type: string
-          format: uuid
       - in: path
         name: id
         schema:
@@ -8755,11 +8797,6 @@ paths:
           format: uuid
         description: A UUID string identifying this sales invoice.
         required: true
-      - in: query
-        name: order
-        schema:
-          type: string
-          format: uuid
       tags:
       - sales-invoices
       security:
@@ -8770,6 +8807,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/sales-invoices/{id}/credit-disposition/:
+    post:
+      operationId: sales_invoices_credit_disposition_create
+      description: 'Inspect goods a credit note took back: restock them or mark them
+        damaged.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales invoice.
+        required: true
+      tags:
+      - sales-invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditDispositionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreditDispositionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreditDispositionInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/sales-invoices/{id}/credit-note/:
+    post:
+      operationId: sales_invoices_credit_note_create
+      description: Credit all or part of the invoice; goods may go back to stock.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales invoice.
+        required: true
+      tags:
+      - sales-invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditNoteInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreditNoteInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreditNoteInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreditNote'
           description: ''
   /api/v1/sales-orders/:
     get:
@@ -14345,6 +14453,11 @@ components:
           nullable: true
         approval:
           type: string
+        credit_override_reason:
+          type: string
+          maxLength: 300
+        credit_approval:
+          type: string
         note:
           type: string
           maxLength: 300
@@ -14505,6 +14618,165 @@ components:
           minItems: 1
       required:
       - counts
+    CreditDispositionInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        disposition:
+          $ref: '#/components/schemas/InspectionResultEnum'
+      required:
+      - disposition
+      - line
+    CreditNote:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        invoice:
+          type: string
+          format: uuid
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreditNoteLine'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - customer
+      - customer_name
+      - date
+      - id
+      - invoice
+      - invoice_number
+      - lines
+      - number
+      - reason
+      - total
+    CreditNoteInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+        date:
+          type: string
+          format: date
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreditNoteLineInput'
+      required:
+      - lines
+      - reason
+    CreditNoteLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        invoice_line:
+          type: string
+          format: uuid
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        restocked:
+          type: boolean
+          readOnly: true
+        disposition:
+          allOf:
+          - $ref: '#/components/schemas/ReturnDispositionEnum'
+          readOnly: true
+        disposition_label:
+          type: string
+          readOnly: true
+        disposition_by:
+          type: string
+          nullable: true
+          readOnly: true
+        disposition_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - description
+      - disposition
+      - disposition_at
+      - disposition_by
+      - disposition_label
+      - id
+      - invoice_line
+      - quantity
+      - restocked
+    CreditNoteLineInput:
+      type: object
+      properties:
+        invoice_line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        restock:
+          type: boolean
+          default: true
+      required:
+      - invoice_line
+      - quantity
     Customer:
       type: object
       properties:
@@ -15441,18 +15713,10 @@ components:
           type: string
           format: uuid
         disposition:
-          $ref: '#/components/schemas/DispositionInputDispositionEnum'
+          $ref: '#/components/schemas/InspectionResultEnum'
       required:
       - disposition
       - line
-    DispositionInputDispositionEnum:
-      enum:
-      - restocked
-      - damaged
-      type: string
-      description: |-
-        * `restocked` - restocked
-        * `damaged` - damaged
     DocumentInput:
       type: object
       properties:
@@ -15828,6 +16092,14 @@ components:
           default: true
       required:
       - file
+    InspectionResultEnum:
+      enum:
+      - restocked
+      - damaged
+      type: string
+      description: |-
+        * `restocked` - restocked
+        * `damaged` - damaged
     Invoice:
       type: object
       properties:
@@ -15860,6 +16132,10 @@ components:
         customer_name:
           type: string
           readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
         branch_code:
           type: string
           readOnly: true
@@ -15881,6 +16157,11 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           readOnly: true
+        credited_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
         note:
           type: string
           readOnly: true
@@ -15896,10 +16177,18 @@ components:
           items:
             $ref: '#/components/schemas/SalesInvoiceLine'
           readOnly: true
+        credit_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreditNote'
+          readOnly: true
       required:
+      - branch
       - branch_code
       - created_at
       - created_by_name
+      - credit_notes
+      - credited_total
       - currency
       - customer
       - customer_name
@@ -19662,11 +19951,13 @@ components:
       - cash
       - card
       - bank_transfer
+      - on_account
       type: string
       description: |-
         * `cash` - Cash
         * `card` - Card
         * `bank_transfer` - Bank transfer
+        * `on_account` - On account
     PaymentStatusEnum:
       enum:
       - unpaid
@@ -19825,12 +20116,14 @@ components:
       - module
     PermissionEnum:
       enum:
+      - customers.credit_override
       - pos.cash_adjustment
       - sales.cancel
       - sales.discount
       - sales.refund
       type: string
       description: |-
+        * `customers.credit_override` - customers.credit_override
         * `pos.cash_adjustment` - pos.cash_adjustment
         * `sales.cancel` - sales.cancel
         * `sales.discount` - sales.discount
@@ -20122,6 +20415,7 @@ components:
       - supplier_invoice
       - supplier_invoice_cancel
       - sales_invoice
+      - credit_note
       type: string
       description: |-
         * `stock` - Stock movements
@@ -20136,6 +20430,7 @@ components:
         * `supplier_invoice` - Supplier bill
         * `supplier_invoice_cancel` - Cancelled supplier bill
         * `sales_invoice` - Customer invoice on account
+        * `credit_note` - Customer credit note
     PostingEventStatusEnum:
       enum:
       - pending
@@ -21878,6 +22173,16 @@ components:
       - reason
       - supplier
       - warehouse
+    ReturnDispositionEnum:
+      enum:
+      - pending
+      - restocked
+      - damaged
+      type: string
+      description: |-
+        * `pending` - Waiting for inspection
+        * `restocked` - Back in stock
+        * `damaged` - Damaged
     ReturnInput:
       type: object
       properties:
@@ -22226,6 +22531,11 @@ components:
           type: string
           format: date-time
           readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
         completed_at:
           type: string
           format: date-time
@@ -22286,6 +22596,7 @@ components:
       - customer_phone
       - discount_approved_by
       - discount_total
+      - due_date
       - id
       - lines
       - note
@@ -22645,7 +22956,7 @@ components:
           readOnly: true
         disposition:
           allOf:
-          - $ref: '#/components/schemas/SaleReturnLineDispositionEnum'
+          - $ref: '#/components/schemas/ReturnDispositionEnum'
           readOnly: true
         disposition_label:
           type: string
@@ -22672,16 +22983,6 @@ components:
       - serials
       - sku
       - unit_code
-    SaleReturnLineDispositionEnum:
-      enum:
-      - pending
-      - restocked
-      - damaged
-      type: string
-      description: |-
-        * `pending` - Waiting for inspection
-        * `restocked` - Back in stock
-        * `damaged` - Damaged
     SaleReturnLineInput:
       type: object
       properties:
@@ -22724,6 +23025,9 @@ components:
         description:
           type: string
           readOnly: true
+        sku:
+          type: string
+          readOnly: true
         unit_code:
           type: string
           readOnly: true
@@ -22752,14 +23056,27 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           readOnly: true
+        credited_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        credited_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
       required:
       - base_quantity
+      - credited_amount
+      - credited_quantity
       - description
       - id
       - line_no
       - line_total
       - quantity
       - resolved_amount
+      - sku
       - unit_code
       - unit_price
     SalesInvoiceLineInput:

@@ -78,6 +78,7 @@ export function SaleReceipt({ sale }: { sale: Sale }) {
         ))}
         {sale.change_given !== "0.00" ? <PaymentRow label="Change" amount={sale.change_given} /> : null}
       </dl>
+      {sale.due_date ? <p className="mt-2 text-center">Charged to {sale.customer_name}&apos;s account, due {sale.due_date}.</p> : null}
       <footer className="mt-3 text-center">
         <p>Goods can be returned with this receipt.</p>
         <p>Thank you for your business.</p>

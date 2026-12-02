@@ -554,7 +554,7 @@ def source_reconciliation(
     """Business records against what the ledger shows for them, for a date range."""
     from apps.inventory.models import StockMovement
     from apps.payments.models import OnlinePayment, PaymentRefund, PaymentStatus, RefundStatus
-    from apps.sales.models import Sale, SaleReturn, SaleStatus
+    from apps.sales.models import PaymentMethod, Sale, SalePayment, SaleReturn, SaleStatus
 
     lo, hi = day_bounds(date_from, date_to)
     cash_bank = Q(account__category=AccountCategory.CASH_BANK)
@@ -568,9 +568,18 @@ def source_reconciliation(
     sales = Sale.objects.filter(
         **org, status=SaleStatus.COMPLETED, completed_at__gte=lo, completed_at__lt=hi
     ).aggregate(total=Coalesce(Sum("total"), ZERO))["total"]
-    refunds = SaleReturn.objects.filter(**org, created_at__gte=lo, created_at__lt=hi).aggregate(
+    on_account = PaymentMethod.ON_ACCOUNT
+    returns = SaleReturn.objects.filter(**org, created_at__gte=lo, created_at__lt=hi)
+    refunds = returns.exclude(refund_method=on_account).aggregate(
         t=Coalesce(Sum("refund_total"), ZERO)
     )["t"]
+    credited = returns.filter(refund_method=on_account).aggregate(
+        t=Coalesce(Sum("refund_total"), ZERO)
+    )["t"]
+    till_charged = SalePayment.objects.filter(
+        sale__organization_id=organization_id, sale__status=SaleStatus.COMPLETED,
+        sale__completed_at__gte=lo, sale__completed_at__lt=hi, method=on_account,
+    ).aggregate(t=Coalesce(Sum("amount"), ZERO))["t"]  # fmt: skip
     online_in = OnlinePayment.objects.filter(
         **org, status=PaymentStatus.SUCCEEDED, succeeded_at__gte=lo, succeeded_at__lt=hi
     ).aggregate(t=Coalesce(Sum("amount"), ZERO))["t"]
@@ -589,6 +598,11 @@ def source_reconciliation(
         t=Coalesce(Sum("total"), ZERO)
     )["t"]
     receivable = Q(account_id__in=_mapped_accounts(organization_id, MappingKey.ACCOUNTS_RECEIVABLE))
+    from apps.orders.models import SalesCreditNote
+
+    credit_notes = SalesCreditNote.objects.filter(
+        **org, date__gte=date_from, date__lte=date_to
+    ).aggregate(t=Coalesce(Sum("total"), ZERO))["t"]
 
     def row(name: str, source: Decimal, ledger: Decimal, kinds: list[str]) -> dict[str, Any]:
         return {
@@ -603,7 +617,7 @@ def source_reconciliation(
     rows = [
         row("Till sales after discounts", sales,
             _journal_sum(organization_id, ["pos_sale"], a, b, income, -1), ["pos_sale"]),
-        row("Till payments taken", sales,
+        row("Till payments taken", sales - till_charged,
             _journal_sum(organization_id, ["pos_sale"], a, b, cash_bank, 1), ["pos_sale"]),
         row("Till refunds paid", refunds,
             _journal_sum(organization_id, ["sale_return"], a, b, cash_bank, -1),
@@ -617,9 +631,15 @@ def source_reconciliation(
         row("Delivery charges earned", fees,
             _journal_sum(organization_id, ["delivery", "pickup"], a, b, delivery_income, -1),
             ["delivery", "pickup"]),
+        row("Till sales on account, less returns", till_charged - credited,
+            _journal_sum(organization_id, ["pos_sale", "sale_return"], a, b, receivable, 1),
+            ["pos_sale", "sale_return"]),
         row("Sales invoiced on account", invoiced,
             _journal_sum(organization_id, ["sales_invoice"], a, b, receivable, 1),
             ["sales_invoice"]),
+        row("Credit notes on account", credit_notes,
+            _journal_sum(organization_id, ["credit_note"], a, b, receivable, -1),
+            ["credit_note"]),
         row("Cost of goods sold", issued,
             _journal_sum(organization_id, ["stock"], a, b, cogs, 1), ["stock"]),
         row("Inventory value change", stock_change,

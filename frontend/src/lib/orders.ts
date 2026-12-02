@@ -109,6 +109,59 @@ export type SalesInvoice = {
   total: string;
 };
 
+export type InvoiceLine = {
+  id: string;
+  line_no: number;
+  description: string;
+  sku: string;
+  unit_code: string;
+  quantity: string;
+  unit_price: string;
+  line_total: string;
+  credited_quantity: string;
+  credited_amount: string;
+};
+
+export type CreditNote = {
+  id: string;
+  number: string;
+  date: string;
+  invoice_number: string;
+  reason: string;
+  total: string;
+  created_by_name: string;
+  lines: {
+    id: string;
+    invoice_line: string;
+    description: string;
+    quantity: string;
+    amount: string;
+    restocked: boolean;
+    /** "" when nothing came back; otherwise pending until inspected. */
+    disposition: "" | "pending" | "restocked" | "damaged";
+    disposition_label: string;
+    disposition_by: string | null;
+    disposition_at: string | null;
+  }[];
+};
+
+export type SalesInvoiceDetail = SalesInvoice & {
+  branch: string;
+  warehouse: string;
+  credited_total: string;
+  note: string;
+  created_by_name: string;
+  lines: InvoiceLine[];
+  credit_notes: CreditNote[];
+};
+
+/** Lines and quantities for a credit note; empty or zero quantities are left out. */
+export function creditNoteLines(lines: Pick<InvoiceLine, "id">[], quantities: Record<string, string>, restock: Record<string, boolean>) {
+  return lines
+    .filter((l) => (quantities[l.id] ?? "").trim() !== "" && Number(quantities[l.id]) > 0)
+    .map((l) => ({ invoice_line: l.id, quantity: quantities[l.id].trim(), restock: restock[l.id] ?? true }));
+}
+
 export type Credit = {
   credit_limit: string;
   receivable: string;

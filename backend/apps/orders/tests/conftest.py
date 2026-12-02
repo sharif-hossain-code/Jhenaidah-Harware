@@ -8,7 +8,7 @@ from apps.accounting.chart import install_default_chart
 from apps.accounting.posting import business_today
 from apps.accounting.services import create_fiscal_year
 from apps.customers.models import Customer, CustomerType
-from apps.sales.tests.conftest import manager  # noqa: F401
+from apps.sales.tests.conftest import cashier, manager, register_a, till  # noqa: F401
 
 
 @pytest.fixture

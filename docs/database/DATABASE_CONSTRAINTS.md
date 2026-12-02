@@ -92,7 +92,11 @@
 | `orders_salesorder` | unique (`organization`, `number`); **`quotation` one-to-one**; `credit_override` one-to-one; totals non-negative and `total = subtotal − discount_total`; check `invoiced_total <= total`; a confirmed order has a confirmation time | **A quotation converts once** |
 | `orders_salesorderline` | unique (`order`, `line_no`); **`quotation_line` one-to-one**; check `quantity > 0`, `unit_price >= 0`, `invoiced_quantity <= quantity` | **Conversion cannot duplicate a line; invoicing cannot exceed the order** |
 | `orders_salesinvoice` | unique (`organization`, `number`); check `total > 0`; check `due_date >= date` | |
-| `orders_salesinvoiceline` | unique (`invoice`, `order_line`); check `quantity > 0` | |
+| `orders_salesinvoiceline` | unique (`invoice`, `order_line`); check `quantity > 0`; checks `0 <= credited_quantity <= quantity`, `0 <= credited_amount <= line_total` | **A credit note cannot credit more than was invoiced** |
+| `orders_salesinvoice` (credit) | check `0 <= credited_total <= total` | |
+| `orders_salescreditnote` | unique (`organization`, `number`); check `total > 0` | |
+| `orders_salescreditnoteline` | unique (`credit_note`, `invoice_line`); check `quantity > 0`, `amount >= 0`; check disposition is blank when nothing came back, otherwise `pending`, `restocked` or `damaged` | Returned goods are tracked until inspected. |
+| `sales_salepayment` (Phase 8) | method may be `on_account`; the change rule still allows change on cash only | An on-account sale is checked against credit under a customer row lock |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6), journal lines (20, 4). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
 

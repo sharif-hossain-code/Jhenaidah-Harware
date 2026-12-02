@@ -4,7 +4,8 @@ Exposure is what the customer owes or has committed to:
 
 - the receivable balance in the ledger (posted invoices less receipts; payments in
   advance and credit notes count against it),
-- invoices made but not yet posted to the ledger (posting is asynchronous), and
+- invoices and till sales on account not yet posted to the ledger (posting is
+  asynchronous), less credit notes and till returns not yet posted, and
 - confirmed sales orders not yet invoiced.
 
 Confirming an order locks the customer row first, so two confirmations for the same
@@ -30,7 +31,13 @@ from apps.accounting.reports import open_items, posted_lines
 from apps.audit.services import record_event
 from apps.customers.models import Customer
 
-from .models import OPEN_ORDER_STATUSES, CreditOverride, SalesInvoice, SalesOrder
+from .models import (
+    OPEN_ORDER_STATUSES,
+    CreditOverride,
+    SalesCreditNote,
+    SalesInvoice,
+    SalesOrder,
+)
 
 ZERO = Decimal(0)
 
@@ -82,6 +89,43 @@ def lock_customer(customer_id: Any) -> Customer:
     return Customer.objects.select_for_update().get(pk=customer_id)
 
 
+def _unposted_till(customer: Customer) -> Decimal:
+    """Till sales charged to the account (less returns credited to it) whose postings
+    have not reached the ledger yet."""
+    from apps.sales.models import PaymentMethod, Sale, SalePayment, SaleReturn
+
+    on_account = PaymentMethod.ON_ACCOUNT
+    sales = Sale.objects.filter(customer=customer, payments__method=on_account).values_list(
+        "pk", flat=True
+    )
+    pending = set(
+        PostingEvent.objects.filter(
+            organization_id=customer.organization_id,
+            kind=EventKind.POS_SALE,
+            source_id__in=[str(pk) for pk in sales],
+        )
+        .exclude(status=EventStatus.POSTED)
+        .values_list("source_id", flat=True)
+    )
+    charged = SalePayment.objects.filter(sale_id__in=pending, method=on_account).aggregate(
+        v=Coalesce(Sum("amount"), ZERO)
+    )["v"]
+    returns = SaleReturn.objects.filter(
+        sale__customer=customer, refund_method=on_account
+    ).values_list("pk", "refund_total")
+    pending_returns = set(
+        PostingEvent.objects.filter(
+            organization_id=customer.organization_id,
+            kind=EventKind.SALE_RETURN,
+            source_id__in=[str(pk) for pk, _ in returns],
+        )
+        .exclude(status=EventStatus.POSTED)
+        .values_list("source_id", flat=True)
+    )
+    credited = sum((t for pk, t in returns if str(pk) in pending_returns), ZERO)
+    return Decimal(charged) - credited
+
+
 def exposure(customer: Customer, *, today: datetime.date | None = None) -> Exposure:
     org = customer.organization_id
     lines = posted_lines(org).filter(
@@ -101,6 +145,20 @@ def exposure(customer: Customer, *, today: datetime.date | None = None) -> Expos
         ).values_list("source_id", flat=True)
     )
     unposted = sum((t for pk, t in invoices.items() if pk not in posted), ZERO)
+    unposted += _unposted_till(customer)
+    credits = {
+        str(pk): total
+        for pk, total in SalesCreditNote.objects.filter(customer=customer).values_list(
+            "pk", "total"
+        )
+    }
+    credited = set(
+        PostingEvent.objects.filter(
+            organization_id=org, kind=EventKind.CREDIT_NOTE, status=EventStatus.POSTED,
+            source_id__in=list(credits),
+        ).values_list("source_id", flat=True)
+    )  # fmt: skip
+    unposted -= sum((t for pk, t in credits.items() if pk not in credited), ZERO)
     open_orders = SalesOrder.objects.filter(
         customer=customer, status__in=OPEN_ORDER_STATUSES
     ).aggregate(v=Coalesce(Sum(F("total") - F("invoiced_total")), ZERO))["v"]

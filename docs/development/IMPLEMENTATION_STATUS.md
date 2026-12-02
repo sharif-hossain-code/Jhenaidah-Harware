@@ -52,6 +52,14 @@ New permission keys: `customers.credit`, `customers.credit_override`, `sales.app
 
 All 10 tasks are done. The phase is not complete until the owner has validated the three scenarios (the gate).
 
+### Phase 8 follow-ups (added at the owner's request)
+
+| Item | Where | Evidence |
+|---|---|---|
+| Selling on account at the till | New payment method `on_account` (only with a chosen customer). The customer row is locked and credit checked inside the sale; going over needs a reason and `customers.credit_override`, held by the cashier or given by a manager's approval at the till (`customers.credit_override` is now approvable). The sale gets a due date (today + the customer's terms) and posts a receivable referenced by the sale number. Returns of on-account sales can go back to the account, never more than was charged. New reconciliation row "Till sales on account, less returns" | `test_till_sale_on_account_checks_credit_and_posts_a_receivable`, `test_till_returns_go_back_to_the_account_and_reconcile` |
+| Quotation PDF | `GET /api/v1/quotations/{id}/pdf/` (ReportLab): the stored lines, prices, discounts, terms and validity; a quotation that is not approved is marked "not a valid offer". **PDF** link on the quotation page | `test_quotation_pdf_is_what_was_quoted` (a PDF, branch-scoped, anonymous 403) |
+| Credit notes against a sales invoice | `SalesCreditNote` (`CN-`), `POST /api/v1/sales-invoices/{id}/credit-note/` (`sales.refund` in the branch, reason required). Each line credits quantity × the invoice price (the last credit takes the exact rest); goods ticked "goods returned" come back into quarantine at the cost they were issued at, out of sellable stock until someone with `inventory.approve` in the warehouse restocks them or marks them damaged (`POST /api/v1/sales-invoices/{id}/credit-disposition/`, audited; pending ones listed on the Customer returns page with `?credit_pending=true`); otherwise only the amount is credited. The receivable shrinks on the invoice's own reference, and exposure drops at once. New reconciliation row "Credit notes on account". Invoice page `/erp/sales-invoices/[id]` | `test_credit_notes_reduce_the_invoice_and_return_goods_at_cost` |
+
 ## Phase 7 checklist
 
 | # | Task | Status | Where |
@@ -400,11 +408,10 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 - **The accounting policy is a draft.** The starting chart and posting mappings need the accountant's approval (Phase 7 gate).
 - Not built: a cash-flow statement, gross profit by product, an automated year-end close of profit to retained earnings (the balance sheet shows profit to date), bank statement file import and automatic matching, foreign-currency revaluation.
-- Customer receivables come from online orders and sales invoices. There is no credit note against a sales invoice yet; record a receipt or reverse the journal.
-- Serial-tracked items cannot be sold on sales orders yet, and the till does not sell on account.
+- Serial-tracked items cannot be sold on sales orders yet.
 - A partly invoiced order cannot be closed short or cancelled; invoice the rest.
 - Trade orders are invoiced and issued from stock but not routed to delivery yet.
-- Quotations have no PDF or email yet; print the page.
+- Quotation PDFs are in English and are not emailed from the system yet.
 - Payment reminders use the console email backend until an email provider is configured.
 - A stock movement posted in a period that has since been closed fails as a posting and waits for someone with `accounting.lock_period` to choose the period.
 - The storefront is in English and Arabic; the Arabic text needs a review by a native speaker. The ERP and the till are English only.

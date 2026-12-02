@@ -22,18 +22,20 @@ from apps.accounting.outbox import enqueue
 from apps.accounting.posting import business_today
 from apps.audit.services import record_event
 from apps.catalog.models import Tracking
-from apps.core.decimals import q_money, q_quantity
+from apps.core.decimals import q_money, q_price, q_quantity
 from apps.customers.models import Customer, CustomerAddress, CustomerContact
 from apps.inventory.models import Bucket, Lot, MovementType, ReservationStatus, StockReservation
 from apps.inventory.services import (
     DocumentRef,
     MovementLine,
+    StockError,
     post_movements,
     release,
     reserve,
 )
-from apps.organizations.models import Branch, Warehouse
+from apps.organizations.models import Branch, StockLocation, Warehouse
 from apps.organizations.numbering import next_number
+from apps.sales.models import Disposition
 from apps.sales.services import LineInput, PricedLine, SaleError, allocate_stock, price_lines
 
 from . import credit
@@ -42,6 +44,8 @@ from .models import (
     Quotation,
     QuotationLine,
     QuotationStatus,
+    SalesCreditNote,
+    SalesCreditNoteLine,
     SalesInvoice,
     SalesInvoiceLine,
     SalesOrder,
@@ -721,3 +725,207 @@ def cancel_order(order: SalesOrder, *, user: Any, reason: str, request: Any = No
         order.save()
         _audit("sales_order.cancelled", order, user, request, reason=order.cancelled_reason)
     return order
+
+
+# --- Credit notes ------------------------------------------------------------------
+
+
+@dataclass
+class CreditLineInput:
+    invoice_line: SalesInvoiceLine
+    quantity: Decimal
+    restock: bool = True
+
+
+def create_credit_note(
+    invoice: SalesInvoice,
+    *,
+    user: Any,
+    reason: str,
+    lines: Sequence[CreditLineInput],
+    date: datetime.date | None = None,
+    request: Any = None,
+) -> SalesCreditNote:
+    """Credit all or part of an invoice. Each line credits quantity × the invoice's
+    unit price (the last credit of a line takes what is left, so nothing drifts).
+    ``restock`` takes the goods back into quarantine at the cost they were issued at,
+    out of sellable stock until inspected (``set_credit_disposition``); without it
+    only the amount is credited (goods kept by the customer or scrapped)."""
+    if not reason.strip():
+        raise OrderError("Give a reason for the credit note.", "reason_required")
+    if not lines:
+        raise OrderError("Choose what is credited.", "nothing_to_credit")
+    with transaction.atomic():
+        invoice = (
+            SalesInvoice.objects.select_for_update()
+            .select_related("branch", "customer", "warehouse")
+            .get(pk=invoice.pk)
+        )
+        if not has_permission(user, "sales.refund", branch=invoice.branch):
+            raise PermissionDenied("You cannot issue credit notes for this branch.")
+        day = date or business_today()
+        if day > business_today() or day < invoice.date:
+            raise OrderError(
+                "A credit note is dated between the invoice date and today.", "invalid_date"
+            )
+        invoice_lines = {
+            ln.pk: ln
+            for ln in SalesInvoiceLine.objects.select_for_update(of=("self",))
+            .filter(invoice=invoice)
+            .select_related("order_line__variant__product")
+        }
+        number = next_number(invoice.organization_id, "CN")
+        note = SalesCreditNote(
+            organization_id=invoice.organization_id, branch_id=invoice.branch_id,
+            invoice=invoice, customer_id=invoice.customer_id, number=number, date=day,
+            reason=reason.strip()[:300], total=ZERO, created_by=user,
+        )  # fmt: skip
+        rows: list[SalesCreditNoteLine] = []
+        movements: list[MovementLine] = []
+        seen: set[Any] = set()
+        for item in lines:
+            ln = invoice_lines.get(item.invoice_line.pk)
+            if ln is None or ln.pk in seen:
+                raise OrderError("A credited line is not on this invoice.", "invalid_line")
+            seen.add(ln.pk)
+            left = ln.quantity - ln.credited_quantity
+            if item.quantity <= 0 or q_quantity(item.quantity) != item.quantity:
+                raise OrderError("Credit quantities must be above zero.", "invalid_quantity")
+            if item.quantity > left:
+                raise OrderConflict(
+                    f"Line {ln.order_line.line_no}: only {left.normalize():f} is left to credit.",
+                    "over_credited",
+                )
+            factor = ln.order_line.factor
+            if item.quantity == left:
+                amount = ln.line_total - ln.credited_amount
+                base = ln.base_quantity - sum(
+                    (c.base_quantity for c in ln.credit_lines.all()), ZERO
+                )
+            else:
+                amount = q_money(ln.unit_price * item.quantity)
+                base = q_quantity(item.quantity * factor)
+            row = SalesCreditNoteLine(
+                invoice_line=ln, quantity=item.quantity, base_quantity=base, amount=amount,
+                restocked=item.restock, disposition=Disposition.PENDING if item.restock else "",
+            )  # fmt: skip
+            if item.restock:
+                moves, placed = _return_to_stock(invoice, ln, base, number)
+                movements += moves
+                row.allocations = placed
+            rows.append(row)
+            ln.credited_quantity += item.quantity
+            ln.credited_amount += amount
+            ln.save(update_fields=["credited_quantity", "credited_amount", "updated_at"])
+        note.total = sum((r.amount for r in rows), ZERO)
+        if note.total <= 0:
+            raise OrderError("A credit note must be for more than zero.", "zero_credit")
+        note.save()
+        for r in rows:
+            r.credit_note = note
+        SalesCreditNoteLine.objects.bulk_create(rows)
+        if movements:
+            post_movements(
+                movements, user=user, document=DocumentRef("credit_note", str(note.pk), number)
+            )
+        invoice.credited_total += note.total
+        invoice.save(update_fields=["credited_total", "updated_at"])
+        enqueue(invoice.organization_id, EventKind.CREDIT_NOTE, note.pk, number=number)
+        _audit("credit_note.created", note, user, request, invoice=invoice.number,
+               total=str(note.total), reason=note.reason)  # fmt: skip
+    return note
+
+
+def _return_to_stock(
+    invoice: SalesInvoice, line: SalesInvoiceLine, base: Decimal, reference: str
+) -> tuple[list[MovementLine], list[dict[str, Any]]]:
+    """Put ``base`` units back where the invoice issued them, newest issue first, at
+    the cost they left with. Earlier credit notes' returns are skipped first."""
+    from apps.inventory.models import StockMovement
+
+    variant = line.order_line.variant
+    issues = list(
+        StockMovement.objects.filter(
+            document_type="sales_invoice", document_id=str(invoice.pk), variant=variant,
+            movement_type=MovementType.SALES_ISSUE,
+        ).order_by("-id")
+    )  # fmt: skip
+    already = sum(
+        (
+            Decimal(p["quantity"])
+            for c in line.credit_lines.filter(restocked=True)
+            for p in c.allocations
+        ),
+        ZERO,
+    )
+    moves: list[MovementLine] = []
+    placed: list[dict[str, Any]] = []
+    remaining = base
+    for issue in issues:
+        if remaining <= 0:
+            break
+        issued = -issue.quantity
+        used = min(already, issued)
+        already -= used
+        take = min(issued - used, remaining)
+        if take <= 0:
+            continue
+        unit_cost = -issue.value / issued
+        moves.append(MovementLine(
+            StockLocation.objects.get(pk=issue.location_id), variant, take,
+            MovementType.CUSTOMER_RETURN, Bucket.QUARANTINE, issue.lot,
+            value=q_price(unit_cost * take), note=reference,
+        ))  # fmt: skip
+        placed.append({"location": str(issue.location_id),
+                       "lot": str(issue.lot_id) if issue.lot_id else None,
+                       "quantity": str(take)})  # fmt: skip
+        remaining -= take
+    if remaining > 0:
+        raise OrderError("Could not match the returned goods to what was issued.", "invalid_line")
+    return moves, placed
+
+
+def set_credit_disposition(
+    *, line: SalesCreditNoteLine, user: Any, disposition: str, request: Any = None
+) -> SalesCreditNoteLine:
+    """Inspection of goods a credit note took back: on the shelf again, or damaged."""
+    from apps.inventory.services import move_between_buckets
+
+    if disposition not in (Disposition.RESTOCKED, Disposition.DAMAGED):
+        raise OrderError("Choose restock or damaged.", "invalid_disposition")
+    with transaction.atomic():
+        locked = (
+            SalesCreditNoteLine.objects.select_for_update(of=("self",))
+            .select_related("credit_note__invoice", "invoice_line__order_line__variant")
+            .get(pk=line.pk)
+        )
+        if locked.disposition != Disposition.PENDING:
+            raise OrderConflict("This line has already been inspected.", "already_inspected")
+        restock = disposition == Disposition.RESTOCKED
+        to_bucket = Bucket.ON_HAND if restock else Bucket.DAMAGED
+        kind = MovementType.RELEASE if restock else MovementType.DAMAGE
+        variant = locked.invoice_line.order_line.variant
+        moves: list[MovementLine] = []
+        for pick in locked.allocations:
+            pair = move_between_buckets(
+                location=StockLocation.objects.get(pk=pick["location"]), variant=variant,
+                quantity=Decimal(pick["quantity"]), from_bucket=Bucket.QUARANTINE,
+                to_bucket=to_bucket, movement_type=kind,
+                lot=variant.lots.get(pk=pick["lot"]) if pick.get("lot") else None,
+                note=locked.credit_note.number,
+            )  # fmt: skip
+            pair[1].mirror_of = len(moves)
+            moves.extend(pair)
+        note = locked.credit_note
+        try:
+            post_movements(
+                moves, user=user, document=DocumentRef("credit_note", str(note.pk), note.number)
+            )
+        except StockError as exc:
+            raise OrderError(str(exc.detail), "stock_error") from exc
+        locked.disposition = disposition
+        locked.disposition_by, locked.disposition_at = user, timezone.now()
+        locked.save(update_fields=["disposition", "disposition_by", "disposition_at", "updated_at"])
+        _audit("credit_note.inspected", note, user, request, line=str(locked.pk),
+               disposition=disposition)  # fmt: skip
+    return locked

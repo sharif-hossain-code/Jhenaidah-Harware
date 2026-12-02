@@ -6,7 +6,8 @@ import { useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fromCents, isMoney, sumMoney, toCents } from "@/lib/money";
-import { methodLabel, newIdempotencyKey, PAYMENT_METHODS, type PaymentMethod, type Quote, type RegisterSession, type Sale } from "@/lib/pos";
+import { creditRefusal } from "@/lib/orders";
+import { methodLabel, needsReference as referenceNeeded, newIdempotencyKey, tillMethods, type PaymentMethod, type Quote, type RegisterSession, type Sale } from "@/lib/pos";
 
 import { ManagerApproval } from "./approval";
 import { Dialog } from "./dialog";
@@ -24,6 +25,7 @@ export function PaymentDialog({
   quote,
   body,
   canDiscount,
+  canOverrideCredit = false,
   onClose,
   onDone,
 }: {
@@ -31,6 +33,7 @@ export function PaymentDialog({
   quote: Quote;
   body: Record<string, unknown>;
   canDiscount: boolean;
+  canOverrideCredit?: boolean;
   onClose: () => void;
   onDone: (sale: Sale) => void;
 }) {
@@ -41,6 +44,9 @@ export function PaymentDialog({
   const [reference, setReference] = useState("");
   const [asking, setAsking] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [askingCredit, setAskingCredit] = useState(false);
+  const hasCustomer = Boolean(body.customer);
 
   const total = toCents(quote.total);
   const applied = sumMoney(tenders.map((t) => t.amount));
@@ -60,7 +66,7 @@ export function PaymentDialog({
   }
 
   const pay = useMutation({
-    mutationFn: (approval: string | null) =>
+    mutationFn: ({ approval, credit }: { approval: string | null; credit?: { reason: string; token: string | null } }) =>
       api<Sale>("/sales/checkout/", {
         method: "POST",
         body: {
@@ -69,6 +75,7 @@ export function PaymentDialog({
           expected_total: quote.total,
           payments: tenders.map((t) => ({ method: t.method, amount: t.amount, tendered: t.tendered, reference: t.reference })),
           ...(approval ? { approval } : {}),
+          ...(credit ? { credit_override_reason: credit.reason, ...(credit.token ? { credit_approval: credit.token } : {}) } : {}),
         },
       }),
     onSuccess: onDone,
@@ -79,11 +86,12 @@ export function PaymentDialog({
 
   function complete() {
     if (quote.needs_approval && !canDiscount && !token) setAsking(true);
-    else pay.mutate(token);
+    else pay.mutate({ approval: token });
   }
+  const refused = creditRefusal(pay.error);
 
   const amountProblem = amount.trim() && !isMoney(amount) ? "Enter an amount with at most 2 decimals." : method !== "cash" && isMoney(amount) && toCents(amount) > remaining ? `${methodLabel(method)} cannot be more than the amount due.` : null;
-  const needsReference = method !== "cash" && !reference.trim();
+  const needsReference = referenceNeeded(method) && !reference.trim();
 
   return (
     <Dialog title="Payment" onClose={onClose} wide>
@@ -123,7 +131,7 @@ export function PaymentDialog({
             }}
           >
             <div className="flex flex-wrap gap-2" role="group" aria-label="Payment method">
-              {PAYMENT_METHODS.map(([m, label]) => (
+              {tillMethods(hasCustomer).map(([m, label]) => (
                 <Button key={m} type="button" variant={method === m ? "primary" : "secondary"} className="h-11 flex-1" aria-pressed={method === m} onClick={() => setMethod(m)}>
                   {label}
                 </Button>
@@ -133,7 +141,7 @@ export function PaymentDialog({
               <Field label={method === "cash" ? "Cash received" : "Amount"} htmlFor="pay-amount" error={amountProblem ?? undefined}>
                 <Input id="pay-amount" inputMode="decimal" className="h-11 text-lg" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </Field>
-              {method !== "cash" ? (
+              {referenceNeeded(method) ? (
                 <Field label={method === "card" ? "Card approval code" : "Transfer reference"} htmlFor="pay-reference" hint="Never type the card number">
                   <Input id="pay-reference" className="h-11 font-mono" autoComplete="off" value={reference} onChange={(e) => setReference(e.target.value)} />
                 </Field>
@@ -145,7 +153,24 @@ export function PaymentDialog({
           </form>
         ) : null}
 
-        <ErrorNotice error={pay.error} />
+        {refused ? (
+          <div className="space-y-2 rounded-md border border-danger/40 p-3 text-sm" role="alert">
+            <p className="font-medium">{refused.code === "credit_hold" ? "This customer is on credit hold." : "This is more than the customer's available credit."}</p>
+            <p>{refused.message}</p>
+            <Field label="Reason to go over credit" htmlFor="pay-credit-reason" hint="Recorded with the approver's name">
+              <Input id="pay-credit-reason" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} />
+            </Field>
+            <Button
+              variant="secondary"
+              disabled={!overrideReason.trim() || pay.isPending}
+              onClick={() => (canOverrideCredit ? pay.mutate({ approval: token, credit: { reason: overrideReason.trim(), token: null } }) : setAskingCredit(true))}
+            >
+              {canOverrideCredit ? "Complete with override" : "Ask a manager to approve"}
+            </Button>
+          </div>
+        ) : (
+          <ErrorNotice error={pay.error} />
+        )}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             Back to cart
@@ -163,7 +188,18 @@ export function PaymentDialog({
           onApproved={(t) => {
             setAsking(false);
             setToken(t);
-            pay.mutate(t);
+            pay.mutate({ approval: t });
+          }}
+        />
+      ) : null}
+      {askingCredit ? (
+        <ManagerApproval
+          permission="customers.credit_override"
+          branch={session.branch}
+          onClose={() => setAskingCredit(false)}
+          onApproved={(t) => {
+            setAskingCredit(false);
+            pay.mutate({ approval: token, credit: { reason: overrideReason.trim(), token: t } });
           }}
         />
       ) : null}

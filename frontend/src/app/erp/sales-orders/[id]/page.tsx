@@ -182,7 +182,11 @@ export default function SalesOrderPage() {
             <Table head={["Invoice", "Date", "Due", "Total"]}>
               {o.invoices.map((i) => (
                 <tr key={i.id}>
-                  <Td className="font-mono text-xs">{i.number}</Td>
+                  <Td className="font-mono text-xs">
+                    <Link className="text-blue hover:underline" href={`/erp/sales-invoices/${i.id}`}>
+                      {i.number}
+                    </Link>
+                  </Td>
                   <Td>{i.date}</Td>
                   <Td>{i.due_date}</Td>
                   <Td>{formatPrice(i.total)}</Td>

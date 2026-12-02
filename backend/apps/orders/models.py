@@ -19,6 +19,7 @@ from apps.core.decimals import AmountField, FactorField, PriceField, QuantityFie
 from apps.core.models import UUIDModel
 from apps.customers.models import Customer, CustomerAddress, CustomerContact
 from apps.organizations.models import Branch, Organization, Warehouse
+from apps.sales.models import Disposition
 
 USER = settings.AUTH_USER_MODEL
 
@@ -249,6 +250,7 @@ class SalesInvoice(UUIDModel):
     subtotal = AmountField()
     discount_total = AmountField()
     total = AmountField()
+    credited_total = AmountField(default=0)
     note = models.CharField(max_length=300, blank=True)
     created_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
 
@@ -256,6 +258,10 @@ class SalesInvoice(UUIDModel):
         ordering = ["-date", "-created_at"]
         constraints = [
             models.UniqueConstraint("organization", "number", name="uniq_sales_invoice_number"),
+            models.CheckConstraint(
+                condition=Q(credited_total__gte=0, credited_total__lte=F("total")),
+                name="sales_invoice_credited_lte_total",
+            ),
             models.CheckConstraint(
                 condition=Q(total__gt=0, discount_total__gte=0)
                 & Q(total=F("subtotal") - F("discount_total")),
@@ -278,10 +284,78 @@ class SalesInvoiceLine(UUIDModel):
     unit_price = PriceField()
     resolved_amount = AmountField()  # at list price
     line_total = AmountField()
+    credited_quantity = QuantityField(default=0)
+    credited_amount = AmountField(default=0)
 
     class Meta:
         ordering = ["order_line__line_no"]
         constraints = [
             models.UniqueConstraint("invoice", "order_line", name="uniq_invoice_order_line"),
             models.CheckConstraint(condition=Q(quantity__gt=0), name="invoice_line_qty_gt_0"),
+            models.CheckConstraint(
+                condition=Q(credited_quantity__gte=0, credited_quantity__lte=F("quantity")),
+                name="invoice_line_credited_lte_qty",
+            ),
+            models.CheckConstraint(
+                condition=Q(credited_amount__gte=0, credited_amount__lte=F("line_total")),
+                name="invoice_line_credited_lte_total",
+            ),
+        ]
+
+
+class SalesCreditNote(UUIDModel):
+    """Takes back all or part of a sales invoice: the customer owes less, and goods
+    that came back in good condition return to stock at the cost they left with."""
+
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="+")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="+")
+    invoice = models.ForeignKey(SalesInvoice, on_delete=models.PROTECT, related_name="credit_notes")
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="+")
+    number = models.CharField(max_length=40)
+    date = models.DateField()
+    reason = models.CharField(max_length=300)
+    total = AmountField()
+    created_by = models.ForeignKey(USER, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        constraints = [
+            models.UniqueConstraint("organization", "number", name="uniq_credit_note_number"),
+            models.CheckConstraint(condition=Q(total__gt=0), name="credit_note_total_gt_0"),
+        ]
+
+    def __str__(self) -> str:
+        return self.number
+
+
+class SalesCreditNoteLine(UUIDModel):
+    credit_note = models.ForeignKey(SalesCreditNote, on_delete=models.CASCADE, related_name="lines")
+    invoice_line = models.ForeignKey(
+        SalesInvoiceLine, on_delete=models.PROTECT, related_name="credit_lines"
+    )
+    quantity = QuantityField()
+    base_quantity = QuantityField()
+    amount = AmountField()
+    restocked = models.BooleanField(default=False)
+    # Where the goods went back to (quarantine bucket), like SaleReturnLine.allocations.
+    allocations = models.JSONField(default=list, blank=True)
+    # Goods that came back wait in quarantine until inspected: blank when nothing came back.
+    disposition = models.CharField(max_length=10, choices=Disposition.choices, blank=True)
+    disposition_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    disposition_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                "credit_note", "invoice_line", name="uniq_credit_note_invoice_line"
+            ),
+            models.CheckConstraint(
+                condition=Q(restocked=False, disposition="")
+                | Q(restocked=True, disposition__in=["pending", "restocked", "damaged"]),
+                name="credit_line_disposition_when_restocked",
+            ),
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="credit_line_qty_gt_0"),
+            models.CheckConstraint(condition=Q(amount__gte=0), name="credit_line_amount_gte_0"),
         ]

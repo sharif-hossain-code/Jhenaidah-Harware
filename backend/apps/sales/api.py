@@ -150,6 +150,7 @@ class SaleSerializer(serializers.ModelSerializer[Sale]):
             "note",
             "created_by",
             "created_at",
+            "due_date",
             "completed_at",
             "completed_by",
             "discount_approved_by",
@@ -281,6 +282,9 @@ class CheckoutInputSerializer(serializers.Serializer[Any]):
         queryset=Sale.objects.all(), required=False, allow_null=True
     )
     approval = serializers.CharField(required=False, allow_blank=True)
+    # Going over the customer's credit with an on-account payment (Phase 8).
+    credit_override_reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
+    credit_approval = serializers.CharField(required=False, allow_blank=True)
     note = serializers.CharField(required=False, allow_blank=True, max_length=300)
 
 
@@ -502,6 +506,12 @@ class SaleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
             approver = approvals.use_token(
                 request.user, "sales.discount", session.branch, data["approval"]
             )
+        credit_approver = None
+        if data.get("credit_approval") and not replay:
+            credit_approver = approvals.use_token(
+                request.user, "customers.credit_override", session.branch,
+                data["credit_approval"],
+            )  # fmt: skip
         suspended = data.get("suspended_sale")
         sale, created = services.checkout(
             session=session,
@@ -520,6 +530,8 @@ class SaleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
             expected_total=data.get("expected_total"),
             suspended_sale=suspended,
             discount_approver=approver,
+            credit_approver=credit_approver,
+            credit_override_reason=data.get("credit_override_reason", ""),
             note=data.get("note", ""),
             request=request,
         )

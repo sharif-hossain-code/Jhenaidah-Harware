@@ -79,6 +79,9 @@ export default function QuotationPage() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={q.status} label={q.status_label} main />
             {q.is_expired && !["converted", "cancelled"].includes(q.status) ? <Badge tone="danger">Expired</Badge> : null}
+            <a className="text-sm text-blue hover:underline" href={`/api/v1/quotations/${q.id}/pdf/`} target="_blank" rel="noreferrer">
+              PDF
+            </a>
             {actions.map((name) => (
               <Button key={name} variant={["cancel", "reject", "revise", "edit"].includes(name) ? "secondary" : "primary"} disabled={step.isPending} onClick={() => run(name)}>
                 {LABELS[name]}

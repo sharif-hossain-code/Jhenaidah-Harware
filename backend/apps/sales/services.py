@@ -21,6 +21,7 @@ import json
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -388,9 +389,11 @@ def _replay(model: Any, organization_id: Any, key: str, digest: str) -> Any:
 def _check_payments(payments: Sequence[PaymentInput], total: Decimal) -> list[SalePayment]:
     out = []
     applied = ZERO
+    if sum(1 for p in payments if p.method == PaymentMethod.ON_ACCOUNT) > 1:
+        raise SaleError("Put the on-account part in one payment.", "invalid_payment")
     for p in payments:
         if p.method not in PaymentMethod.values:
-            raise SaleError("Choose cash, card or bank transfer.", "invalid_payment")
+            raise SaleError("Choose cash, card, bank transfer or account.", "invalid_payment")
         amount = q_money(p.amount)
         if amount <= 0 or amount != p.amount:
             raise SaleError(
@@ -401,6 +404,10 @@ def _check_payments(payments: Sequence[PaymentInput], total: Decimal) -> list[Sa
             tendered = q_money(p.tendered) if p.tendered is not None else amount
             if tendered < amount:
                 raise SaleError("Cash tendered is less than the amount.", "invalid_payment")
+        elif p.method == PaymentMethod.ON_ACCOUNT:
+            if p.tendered is not None and q_money(p.tendered) != amount:
+                raise SaleError("Only cash can be over-tendered.", "invalid_payment")
+            tendered = amount
         else:
             if p.tendered is not None and q_money(p.tendered) != amount:
                 raise SaleError("Only cash can be over-tendered.", "invalid_payment")
@@ -440,10 +447,17 @@ def checkout(
     expected_total: Decimal | None = None,
     suspended_sale: Sale | None = None,
     discount_approver: Any = None,
+    credit_approver: Any = None,
+    credit_override_reason: str = "",
     note: str = "",
     request: Any = None,
 ) -> tuple[Sale, bool]:
-    """Complete a sale. Returns ``(sale, created)``; ``created`` is False for a replay."""
+    """Complete a sale. Returns ``(sale, created)``; ``created`` is False for a replay.
+
+    An ``on_account`` payment charges the customer's credit account: the customer is
+    locked and their credit checked in the sale's transaction (ADR-0012). Going over
+    needs ``credit_override_reason`` and ``customers.credit_override`` held by the
+    cashier or by ``credit_approver`` (a manager's approval at the till)."""
     org_id = session.organization_id
     key = _check_key(idempotency_key)
     digest = request_hash(
@@ -488,9 +502,23 @@ def checkout(
             f"Prices have changed: the total is now {totals.total}.", "price_changed"
         )
     payment_rows = _check_payments(payments, totals.total)
+    on_account = sum((p.amount for p in payment_rows if p.method == PaymentMethod.ON_ACCOUNT), ZERO)
+    if on_account and customer is None:
+        raise SaleError("Choose the customer whose account is charged.", "customer_required")
+    from apps.orders.credit import CreditOverrideDenied, audit_refusal
+
     try:
         with transaction.atomic():
             locked = lock_open_session(session)
+            due_date = None
+            if on_account and customer is not None:
+                _charge_account(
+                    customer, on_account, branch=branch, user=credit_approver or user,
+                    override_reason=credit_override_reason, request=request,
+                )  # fmt: skip
+                from apps.accounting.posting import business_today
+
+                due_date = business_today() + timedelta(days=customer.payment_terms_days)
             warehouse = locked.register.warehouse
             sale = _sale_row(locked, user, suspended_sale)
             sale.number = next_number(org_id, f"INV-{branch.code.upper()}")
@@ -511,6 +539,7 @@ def checkout(
             sale.change_given = sum((p.change for p in payment_rows), ZERO)
             sale.idempotency_key, sale.request_hash = key, digest
             sale.note = note.strip()[:300]
+            sale.due_date = due_date
             sale.completed_at, sale.completed_by = timezone.now(), user
             if any(p.requested_unit_price is not None for p in priced) and discount_approver:
                 sale.discount_approved_by = discount_approver
@@ -520,6 +549,9 @@ def checkout(
                 row.sale = sale
                 row.save()
             enqueue(org_id, EventKind.POS_SALE, sale.pk, number=sale.number)
+    except CreditOverrideDenied as exc:
+        audit_refusal(exc, user=credit_approver or user, request=request)
+        raise
     except IntegrityError:
         # A duplicate request committed first (same idempotency key).
         existing = _replay(Sale, org_id, key, digest)
@@ -527,6 +559,25 @@ def checkout(
             raise
         return existing, False
     return sale, True
+
+
+def _charge_account(
+    customer: Customer,
+    amount: Decimal,
+    *,
+    branch: Any,
+    user: Any,
+    override_reason: str,
+    request: Any,
+) -> None:
+    """Lock the customer and check that ``amount`` more fits their credit."""
+    from apps.orders.credit import check_credit, lock_customer
+
+    locked = lock_customer(customer.pk)
+    check_credit(
+        locked, amount, branch=branch, user=user, override_reason=override_reason,
+        request=request, document="till sale",
+    )  # fmt: skip
 
 
 def _sale_row(session: RegisterSession, user: Any, suspended: Sale | None) -> Sale:
@@ -740,7 +791,9 @@ def create_return(
         raise SaleError("Give a reason for the return.", "reason_required")
     if refund_method not in PaymentMethod.values:
         raise SaleError("Choose cash, card or bank transfer for the refund.", "invalid_payment")
-    if refund_method != PaymentMethod.CASH and not refund_reference.strip():
+    if refund_method not in (PaymentMethod.CASH, PaymentMethod.ON_ACCOUNT) and (
+        not refund_reference.strip()
+    ):
         raise SaleError(
             "Enter the card or transfer reference for the refund.", "reference_required"
         )
@@ -796,6 +849,21 @@ def create_return(
                     "The refund is more than is left to refund on this sale.",
                     "refund_exceeds_balance",
                 )
+            if refund_method == PaymentMethod.ON_ACCOUNT:
+                # Credit the account only as far as the sale charged it.
+                charged = sum(
+                    (p.amount for p in locked.payments.all()
+                     if p.method == PaymentMethod.ON_ACCOUNT), ZERO,
+                )  # fmt: skip
+                credited = sum(
+                    (r.refund_total for r in locked.returns.all()
+                     if r.refund_method == PaymentMethod.ON_ACCOUNT), ZERO,
+                )  # fmt: skip
+                if locked.customer_id is None or ret.refund_total > charged - credited:
+                    raise SaleError(
+                        "Only the part of the sale charged to the account can go back to it.",
+                        "not_on_account",
+                    )
             if refund_method == PaymentMethod.CASH:
                 from apps.pos.services import summarize
 

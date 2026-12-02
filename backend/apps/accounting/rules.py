@@ -156,16 +156,25 @@ def _supplier_return_line(movement: Any, account: Mapper) -> Line:
 METHOD_KEY = {"cash": K.POS_CASH, "card": K.CARD_CLEARING, "bank_transfer": K.BANK}
 
 
+def _till_line(sale: Any, method: str, amount: Decimal, account: Mapper) -> Line:
+    """Money for cash, card and transfer; for ``on_account`` the customer's receivable,
+    referenced by the sale number and due after the customer's terms."""
+    if method == "on_account":
+        return signed(
+            account(K.ACCOUNTS_RECEIVABLE), amount, branch_id=sale.branch_id,
+            customer_id=sale.customer_id, reference=sale.number,
+            party_name=sale.customer_name, due_date=sale.due_date,
+        )  # fmt: skip
+    return signed(account(METHOD_KEY[method]), amount, branch_id=sale.branch_id)
+
+
 @rule(EventKind.POS_SALE)
 def pos_sale(event: PostingEvent, account: Mapper) -> Plan | None:
     from apps.sales.models import Sale
 
     sale = Sale.objects.get(pk=event.source_id)
     branch = sale.branch_id
-    lines = [
-        signed(account(METHOD_KEY[p.method]), p.amount, branch_id=branch)
-        for p in sale.payments.all()
-    ]
+    lines = [_till_line(sale, p.method, p.amount, account) for p in sale.payments.all()]
     lines.append(signed(account(K.SALES_REVENUE), -sale.subtotal, branch_id=branch))
     if sale.discount_total:
         lines.append(signed(account(K.SALES_DISCOUNTS), sale.discount_total, branch_id=branch))
@@ -182,7 +191,7 @@ def sale_return(event: PostingEvent, account: Mapper) -> Plan | None:
     branch = ret.branch_id
     lines = [
         signed(account(K.SALES_RETURNS), ret.refund_total, branch_id=branch),
-        signed(account(METHOD_KEY[ret.refund_method]), -ret.refund_total, branch_id=branch),
+        _till_line(ret.sale, ret.refund_method, -ret.refund_total, account),
     ]
     return Plan(_date(event), f"Return {ret.number} on {ret.sale.number}", lines)
 
@@ -326,6 +335,29 @@ def sales_invoice(event: PostingEvent, account: Mapper) -> Plan | None:
     if invoice.discount_total:
         lines.append(signed(account(K.SALES_DISCOUNTS), invoice.discount_total, branch_id=branch))
     return Plan(invoice.date, f"Invoice {invoice.number} on account", lines)
+
+
+@rule(EventKind.CREDIT_NOTE)
+def credit_note(event: PostingEvent, account: Mapper) -> Plan | None:
+    """The customer owes less on the credited invoice (same reference, so the open
+    item shrinks). Goods put back on hand post separately as a stock movement."""
+    from apps.orders.models import SalesCreditNote
+
+    note = SalesCreditNote.objects.select_related("invoice", "customer").get(pk=event.source_id)
+    branch = note.branch_id
+    lines = [
+        signed(account(K.SALES_RETURNS), note.total, branch_id=branch),
+        signed(
+            account(K.ACCOUNTS_RECEIVABLE),
+            -note.total,
+            branch_id=branch,
+            customer_id=note.customer_id,
+            reference=note.invoice.number,
+            party_name=note.customer.name,
+            due_date=note.invoice.due_date,
+        ),  # fmt: skip
+    ]
+    return Plan(note.date, f"Credit note {note.number} on {note.invoice.number}", lines)
 
 
 # --- Purchasing --------------------------------------------------------------------

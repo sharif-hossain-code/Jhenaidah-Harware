@@ -31,7 +31,7 @@ const HISTORY: Record<string, [string, string | null]> = {
   online_order: ["Online order", "/erp/online-orders"],
   quotation: ["Quotation", "/erp/quotations"],
   sales_order: ["Sales order", "/erp/sales-orders"],
-  sales_invoice: ["Invoice", null],
+  sales_invoice: ["Invoice", "/erp/sales-invoices"],
 };
 
 export default function CustomerPage() {

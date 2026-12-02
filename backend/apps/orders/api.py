@@ -6,8 +6,9 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Q, QuerySet
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -26,6 +27,8 @@ from . import credit, services
 from .models import (
     Quotation,
     QuotationLine,
+    SalesCreditNote,
+    SalesCreditNoteLine,
     SalesInvoice,
     SalesInvoiceLine,
     SalesOrder,
@@ -158,9 +161,47 @@ class SalesInvoiceLineSerializer(serializers.ModelSerializer[SalesInvoiceLine]):
 
     class Meta:
         model = SalesInvoiceLine
-        fields = ["id", "line_no", "description", "unit_code", "quantity", "base_quantity",
-                  "unit_price", "resolved_amount", "line_total"]  # fmt: skip
+        fields = ["id", "line_no", "description", "sku", "unit_code", "quantity",
+                  "base_quantity", "unit_price", "resolved_amount", "line_total",
+                  "credited_quantity", "credited_amount"]  # fmt: skip
         read_only_fields = fields
+
+    sku = serializers.CharField(source="order_line.variant.sku", read_only=True)
+
+
+class CreditNoteLineSerializer(serializers.ModelSerializer[SalesCreditNoteLine]):
+    description = serializers.CharField(source="invoice_line.order_line.description",
+                                        read_only=True)  # fmt: skip
+    disposition_label = serializers.CharField(source="get_disposition_display", read_only=True)
+    disposition_by = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SalesCreditNoteLine
+        fields = ["id", "invoice_line", "description", "quantity", "amount", "restocked",
+                  "disposition", "disposition_label", "disposition_by",
+                  "disposition_at"]  # fmt: skip
+        read_only_fields = fields
+
+    def get_disposition_by(self, obj: SalesCreditNoteLine) -> str | None:
+        user = obj.disposition_by
+        return (user.get_full_name() or user.username) if user else None
+
+
+class CreditNoteSerializer(serializers.ModelSerializer[SalesCreditNote]):
+    invoice_number = serializers.CharField(source="invoice.number", read_only=True)
+    customer_name = serializers.CharField(source="customer.name", read_only=True)
+    created_by_name = serializers.SerializerMethodField()
+    lines = CreditNoteLineSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = SalesCreditNote
+        fields = ["id", "number", "date", "invoice", "invoice_number", "customer",
+                  "customer_name", "reason", "total", "created_by_name", "created_at",
+                  "lines"]  # fmt: skip
+        read_only_fields = fields
+
+    def get_created_by_name(self, obj: SalesCreditNote) -> str:
+        return _name(obj.created_by)
 
 
 class InvoiceSerializer(serializers.ModelSerializer[SalesInvoice]):
@@ -168,13 +209,15 @@ class InvoiceSerializer(serializers.ModelSerializer[SalesInvoice]):
     customer_name = serializers.CharField(source="customer.name", read_only=True)
     branch_code = serializers.CharField(source="branch.code", read_only=True)
     lines = SalesInvoiceLineSerializer(many=True, read_only=True)
+    credit_notes = CreditNoteSerializer(many=True, read_only=True)
     created_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = SalesInvoice
         fields = ["id", "number", "date", "due_date", "order", "order_number", "customer",
-                  "customer_name", "branch_code", "currency", "subtotal", "discount_total",
-                  "total", "note", "created_by_name", "created_at", "lines"]  # fmt: skip
+                  "customer_name", "branch", "branch_code", "warehouse", "currency",
+                  "subtotal", "discount_total", "total", "credited_total", "note", "created_by_name",
+                  "created_at", "lines", "credit_notes"]  # fmt: skip
         read_only_fields = fields
 
     def get_created_by_name(self, obj: SalesInvoice) -> str:
@@ -280,6 +323,23 @@ class SalesInvoiceLineInputSerializer(serializers.Serializer[Any]):
     quantity = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=0)
 
 
+class CreditNoteLineInputSerializer(serializers.Serializer[Any]):
+    invoice_line = serializers.UUIDField()
+    quantity = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=0)
+    restock = serializers.BooleanField(default=True)
+
+
+class CreditDispositionInputSerializer(serializers.Serializer[Any]):
+    line = serializers.UUIDField()
+    disposition = serializers.ChoiceField(choices=["restocked", "damaged"])
+
+
+class CreditNoteInputSerializer(serializers.Serializer[Any]):
+    reason = serializers.CharField(max_length=300)
+    date = serializers.DateField(required=False, allow_null=True)
+    lines = CreditNoteLineInputSerializer(many=True, allow_empty=False)
+
+
 class InvoiceInputSerializer(serializers.Serializer[Any]):
     lines = SalesInvoiceLineInputSerializer(many=True, required=False)
     date = serializers.DateField(required=False, allow_null=True)
@@ -344,7 +404,7 @@ class QuotationViewSet(_Documents):
         "list": "sales.view", "retrieve": "sales.view", "create": "sales.create",
         "update": "sales.create", "submit": "sales.create", "approve": "sales.approve",
         "reject": "sales.approve", "revise": "sales.create", "accept": "sales.create",
-        "cancel": "sales.create", "convert": "sales.create",
+        "cancel": "sales.create", "convert": "sales.create", "pdf": "sales.view",
     }  # fmt: skip
 
     def get_serializer_class(self) -> Any:
@@ -432,6 +492,24 @@ class QuotationViewSet(_Documents):
         return self._respond(services.cancel_quotation(
             quotation, user=request.user, reason=data.validated_data["reason"], request=request,
         ))  # fmt: skip
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"])
+    def pdf(self, request: Request, pk: Any = None) -> HttpResponse:
+        """The quotation as a PDF, exactly as stored."""
+        from apps.organizations.models import Organization
+
+        from .pdf import quotation_pdf
+
+        quotation = self.get_object()
+        content = quotation_pdf(
+            quotation,
+            organization_name=Organization.objects.get(pk=quotation.organization_id).name,
+            branch_name=quotation.branch.name,
+        )
+        response = HttpResponse(content, content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="{quotation.number}.pdf"'
+        return response
 
     @extend_schema(request=None, responses={201: SalesOrderSerializer})
     @action(detail=True, methods=["post"])
@@ -556,23 +634,82 @@ class SalesOrderViewSet(_Documents):
         ))  # fmt: skip
 
 
-@extend_schema(parameters=[OpenApiParameter("customer", OpenApiTypes.UUID),
-                           OpenApiParameter("order", OpenApiTypes.UUID)])  # fmt: skip
+@extend_schema_view(list=extend_schema(parameters=[
+    OpenApiParameter("customer", OpenApiTypes.UUID), OpenApiParameter("order", OpenApiTypes.UUID),
+    OpenApiParameter("credit_pending", bool),
+]))  # fmt: skip
 class SalesInvoiceViewSet(
     mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet[SalesInvoice]
 ):
     permission_classes = [IsAuthenticated, ActionPermission]
-    action_permissions = {"list": "sales.view", "retrieve": "sales.view"}
+    action_permissions = {
+        "list": "sales.view", "retrieve": "sales.view", "credit_note": "sales.refund",
+        "credit_disposition": "inventory.approve",
+    }  # fmt: skip
     serializer_class = InvoiceSerializer
     queryset = SalesInvoice.objects.none()
 
     def get_queryset(self) -> QuerySet[SalesInvoice]:
+        if self.action == "credit_disposition":
+            from apps.access.services import scoped_warehouses
+
+            place: dict[str, Any] = {
+                "warehouse_id__in": scoped_warehouses(self.request.user, "inventory.approve")
+            }
+        else:
+            place = {"branch_id__in": scoped_branches(self.request.user, "sales.view").values("id")}
         qs = SalesInvoice.objects.filter(
-            organization_id=current_org_id(self.request),
-            branch_id__in=scoped_branches(self.request.user, "sales.view").values("id"),
+            organization_id=current_org_id(self.request), **place
         ).select_related("order", "customer", "branch", "created_by")
         for name in ("customer", "order"):
             value = uuid_param(self.request, name)
             if value:
                 qs = qs.filter(**{f"{name}_id": value})
-        return qs.prefetch_related("lines__order_line__unit")
+        if self.request.query_params.get("credit_pending") == "true":
+            qs = qs.filter(credit_notes__lines__disposition="pending").distinct()
+        return qs.prefetch_related(
+            "lines__order_line__unit", "lines__order_line__variant",
+            "credit_notes__lines__invoice_line__order_line", "credit_notes__customer",
+            "credit_notes__created_by", "credit_notes__invoice",
+            "credit_notes__lines__disposition_by",
+        )  # fmt: skip
+
+    @extend_schema(request=CreditDispositionInputSerializer, responses={200: InvoiceSerializer})
+    @action(detail=True, methods=["post"], url_path="credit-disposition")
+    def credit_disposition(self, request: Request, pk: Any = None) -> Response:
+        """Inspect goods a credit note took back: restock them or mark them damaged."""
+        invoice = self.get_object()
+        data = CreditDispositionInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        line = SalesCreditNoteLine.objects.filter(
+            pk=data.validated_data["line"], credit_note__invoice=invoice
+        ).first()
+        if line is None:
+            raise services.OrderError("That line is not on this invoice's credit notes.",
+                                      "invalid_line")  # fmt: skip
+        services.set_credit_disposition(
+            line=line, user=request.user, disposition=data.validated_data["disposition"],
+            request=request,
+        )  # fmt: skip
+        return Response(InvoiceSerializer(self.get_queryset().get(pk=invoice.pk)).data)
+
+    @extend_schema(request=CreditNoteInputSerializer, responses={201: CreditNoteSerializer})
+    @action(detail=True, methods=["post"], url_path="credit-note")
+    def credit_note(self, request: Request, pk: Any = None) -> Response:
+        """Credit all or part of the invoice; goods may go back to stock."""
+        invoice = self.get_object()
+        data = CreditNoteInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        by_id = {ln.pk: ln for ln in invoice.lines.all()}
+        lines = []
+        for item in v["lines"]:
+            line = by_id.get(item["invoice_line"])
+            if line is None:
+                raise services.OrderError("That line is not on this invoice.", "invalid_line")
+            lines.append(services.CreditLineInput(line, item["quantity"], item["restock"]))
+        note = services.create_credit_note(
+            invoice, user=request.user, reason=v["reason"], lines=lines, date=v.get("date"),
+            request=request,
+        )  # fmt: skip
+        return Response(CreditNoteSerializer(note).data, status=201)

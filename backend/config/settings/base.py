@@ -210,6 +210,8 @@ SPECTACULAR_SETTINGS = {
     # The schema reveals the full API surface; only staff may read it outside development.
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "ENUM_NAME_OVERRIDES": {
+        "ReturnDispositionEnum": "apps.sales.models.Disposition",
+        "InspectionResultEnum": ["restocked", "damaged"],
         "SaleStatusEnum": "apps.sales.models.SaleStatus",
         "RegisterSessionStatusEnum": "apps.pos.models.SessionStatus",
         "PaymentMethodEnum": "apps.sales.models.PaymentMethod",

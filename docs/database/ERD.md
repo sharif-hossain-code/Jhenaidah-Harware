@@ -182,7 +182,7 @@ erDiagram
     Register { uuid id PK; uuid branch_id FK; uuid warehouse_id FK; string code; string name; bool is_active }
     RegisterSession { uuid id PK; string number; uuid register_id FK; string status; uuid opened_by_id FK; decimal opening_float; decimal expected_cash; decimal counted_cash; decimal difference }
     CashMovement { uuid id PK; uuid session_id FK; string kind; decimal amount; string reason; uuid approved_by_id FK }
-    Sale { uuid id PK; string number; string status; uuid session_id FK; uuid customer_id FK; string price_type; decimal subtotal; decimal discount_total; decimal total; decimal paid_total; decimal change_given; decimal refunded_total; string idempotency_key; uuid discount_approved_by_id FK }
+    Sale { uuid id PK; string number; string status; uuid session_id FK; uuid customer_id FK; string price_type; decimal subtotal; decimal discount_total; decimal total; decimal paid_total; decimal change_given; decimal refunded_total; string idempotency_key; uuid discount_approved_by_id FK; date due_date }
     SaleLine { uuid id PK; uuid variant_id FK; uuid unit_id FK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total; json price_snapshot; json allocations; decimal cost_value; decimal returned_quantity; decimal refunded_amount }
     SalePayment { uuid id PK; string method; decimal amount; decimal tendered; decimal change; string reference }
     SaleReturn { uuid id PK; string number; uuid sale_id FK; string refund_method; decimal refund_total; string idempotency_key; uuid approved_by_id FK }
@@ -318,6 +318,9 @@ erDiagram
     Customer ||--o{ CreditOverride : overrides
     SalesOrder ||--o{ SalesInvoice : invoiced
     SalesInvoice ||--|{ SalesInvoiceLine : lines
+    SalesInvoice ||--o{ SalesCreditNote : "credited by"
+    SalesCreditNote ||--|{ SalesCreditNoteLine : lines
+    SalesInvoiceLine ||--o{ SalesCreditNoteLine : "credited by"
     SalesOrderLine ||--o{ SalesInvoiceLine : "invoiced by"
     Branch ||--o{ SalesOrder : "sold at"
     Warehouse ||--o{ SalesOrder : "supplied from"
@@ -333,7 +336,9 @@ erDiagram
     SalesOrderLine { uuid id PK; int line_no; uuid quotation_line_id FK; decimal quantity; decimal unit_price; decimal line_total; decimal invoiced_quantity; decimal invoiced_amount; json allocations }
     CreditOverride { uuid id PK; decimal credit_limit; decimal exposure; decimal order_amount; bool on_hold; string reason; uuid approved_by_id FK }
     SalesInvoice { uuid id PK; string number; date date; date due_date; decimal subtotal; decimal discount_total; decimal total }
-    SalesInvoiceLine { uuid id PK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total }
+    SalesInvoiceLine { uuid id PK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total; decimal credited_quantity; decimal credited_amount }
+    SalesCreditNote { uuid id PK; string number; date date; string reason; decimal total }
+    SalesCreditNoteLine { uuid id PK; decimal quantity; decimal base_quantity; decimal amount; bool restocked; json allocations; string disposition; uuid disposition_by_id FK; datetime disposition_at }
 ```
 
 A sales invoice posts its receivable through the accounting outbox (`sales_invoice` event): the receivable line carries the customer, the invoice number as reference and the due date, so statements, ageing and receipts use the Phase 7 open items.

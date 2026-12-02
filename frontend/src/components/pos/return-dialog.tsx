@@ -9,7 +9,7 @@ import { api, ApiError, type Paginated } from "@/lib/api";
 import { splitSerialText } from "@/lib/cart";
 import { formatQuantity, isDecimal } from "@/lib/decimal";
 import { canInBranch } from "@/lib/permissions";
-import { newIdempotencyKey, PAYMENT_METHODS, type PaymentMethod, type RegisterSession, type Sale, type SaleListRow, type SaleReturn } from "@/lib/pos";
+import { needsReference, newIdempotencyKey, PAYMENT_METHODS, type PaymentMethod, type RegisterSession, type Sale, type SaleListRow, type SaleReturn } from "@/lib/pos";
 import { useMe } from "@/lib/session";
 
 import { ManagerApproval } from "./approval";
@@ -152,14 +152,14 @@ export function ReturnDialog({ session, onClose }: { session: RegisterSession; o
             </Field>
             <Field label="Refund by" htmlFor="return-method">
               <Select id="return-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-                {PAYMENT_METHODS.map(([m, label]) => (
+                {PAYMENT_METHODS.filter(([m]) => m !== "on_account" || sale.data?.payments.some((p) => p.method === "on_account")).map(([m, label]) => (
                   <option key={m} value={m}>
                     {label}
                   </option>
                 ))}
               </Select>
             </Field>
-            {method !== "cash" ? (
+            {needsReference(method) ? (
               <Field label="Refund reference" htmlFor="return-reference">
                 <Input id="return-reference" className="font-mono" value={reference} onChange={(e) => setReference(e.target.value)} />
               </Field>
@@ -170,7 +170,7 @@ export function ReturnDialog({ session, onClose }: { session: RegisterSession; o
             <Button type="button" variant="secondary" onClick={() => setSaleId(null)}>
               Another sale
             </Button>
-            <Button type="submit" disabled={!qtyValid || !reason.trim() || (method !== "cash" && !reference.trim()) || submit.isPending}>
+            <Button type="submit" disabled={!qtyValid || !reason.trim() || (needsReference(method) && !reference.trim()) || submit.isPending}>
               Refund
             </Button>
           </div>
