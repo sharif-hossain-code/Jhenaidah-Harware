@@ -26,7 +26,7 @@ CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 FROM base AS prod
 RUN uv sync --frozen --no-install-project --no-dev
 COPY . .
-RUN DJANGO_SECRET_KEY=build-only DATABASE_URL=sqlite:////tmp/build.db REDIS_URL=redis://localhost:6379/0 \
+RUN DJANGO_BUILD_ONLY=1 DJANGO_SECRET_KEY=build-only DATABASE_URL=sqlite:////tmp/build.db REDIS_URL=redis://localhost:6379/0 \
     python manage.py collectstatic --noinput --settings=config.settings.prod \
     && chown app:app /app
 USER app

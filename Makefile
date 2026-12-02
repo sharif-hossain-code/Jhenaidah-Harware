@@ -40,6 +40,18 @@ smoke: ## Check API readiness and run a Celery task end to end
 	curl -fsS http://localhost:8000/api/v1/health/ready/ && echo
 	$(COMPOSE) exec backend python manage.py celery_smoke_test
 
+ops-check: ## Operational checks: database, Redis, worker, postings, emails, backups
+	$(COMPOSE) exec -T backend python manage.py ops_check
+
+verify: ## Integrity check: migrations, stock ledger, journals, inventory reconciliation
+	$(COMPOSE) exec -T backend python manage.py verify_integrity
+
+backup: ## Back up the development stack to ./backups (see docs/operations/BACKUP_AND_RECOVERY.md)
+	BACKUP_DIR=$(CURDIR)/backups COMPOSE="$(COMPOSE)" scripts/backup.sh
+
+restore-check: ## Restore BACKUP=<folder> into a scratch database and verify it
+	COMPOSE="$(COMPOSE)" scripts/restore.sh check "$${BACKUP:?set BACKUP=<backup folder>}"
+
 schema: ## Regenerate docs/api/openapi.yaml
 	cd backend && uv run python manage.py spectacular --file ../docs/api/openapi.yaml --validate --fail-on-warn --settings=config.settings.test
 
@@ -51,4 +63,4 @@ frontend-check: ## Lint, type-check and test the frontend
 
 check: backend-check frontend-check ## Run every check CI runs
 
-.PHONY: help up down logs ps migrate makemigrations seed e2e shell smoke schema backend-check frontend-check check
+.PHONY: help up down logs ps migrate makemigrations seed e2e shell smoke ops-check verify backup restore-check schema backend-check frontend-check check
