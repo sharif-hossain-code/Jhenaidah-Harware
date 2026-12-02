@@ -271,3 +271,58 @@ Each record has context, decision, alternatives, consequences and date. Change a
 - *Quotation PDF* (follow-up) is rendered on the server from the stored quotation with ReportLab (pure Python wheels, no system packages), so the document always matches the record.
 
 **Consequences.** Contractors and trade customers can buy on account, at the counter or by order, with limits that hold under concurrent use, and every exception has a name and a reason. Not built yet: serial-tracked items on orders, delivery of trade orders, closing a partly invoiced order short, emailing quotations.
+
+## ADR-0013: Returns of online orders, inspection before stock is sellable
+
+- **Date:** 2 December 2026
+- **Status:** Proposed (part of Phase 9 review)
+
+**Context.** Phase 9 asks for return authorisation and inspection, restock, quarantine and damage dispositions, and refunds, exchanges and credit notes. Its acceptance criteria say refunds cannot exceed the original refundable amount and returned stock is not sellable until its disposition is approved. The till already takes goods back with a manager's approval into quarantine and inspects them (Phase 4). Trade invoices have credit notes (Phase 8 follow-up), and their goods now wait in quarantine too. Online orders could not be returned once handed over: the refund action refused with "take them back as a return first".
+
+**Decision.**
+
+- *A `returns` app* holds `ReturnPolicy` (one per organization: days after hand-over, and whether goods the customer no longer needs are accepted), `ReturnRequest` (`RMA-`) and its lines, each tied to an online order line.
+- *Steps and who takes them.*
+  - Staff with `sales.create` in the order's branch ask for the return.
+  - A manager with `sales.refund` authorises or rejects it, and a rejection needs a reason. The request can be cancelled until the goods come back.
+  - Staff with `inventory.receive` in the fulfilling warehouse receive the goods.
+  - Staff with `inventory.approve` inspect each line.
+  - `sales.refund` refunds.
+  - Each step is audited.
+- *Eligibility is decided when the customer asks.* The order must be paid and handed over (fully or partly). The request must come within the policy window, counted from the hand-over or the last delivery. "No longer needed" is refused when the policy says so. The policy is copied onto the request (`policy_snapshot`), so a later change does not alter a decision already taken.
+- *Quantities.* A line can ask back at most what was handed over less what other open requests ask. Rejected and cancelled requests free their quantity. The value is quantity × the line's price, and the last of a line takes exactly what is left of the delivered value.
+- *Received goods go into quarantine* at the cost they left with, matched newest first to the order's sales issues and skipping goods already taken back. Inspection moves them to on-hand ("back to stock") or damaged. Both are bucket moves, so the value stays in inventory.
+- *Refund.* The refund is allowed only when every line has been inspected. It is never more than the order's paid total less what was already refunded. The request then becomes `refunded` and an `online_return` posting event is enqueued: debit sales returns, credit the customer's receivable on the order's reference. The payment provider is then asked for exactly that amount (`request_refund(returned_amount=…)`), and the existing `online_refund` rule pays it out of gateway clearing. If the provider refuses, the same action tries again with a new idempotency key. The source reconciliation has a new row, "Online returns taken back".
+- *Exchanges* are a return plus a new sale, at the till or online. No separate document is needed, because each half already has its own stock and money rules.
+
+**Alternatives considered.**
+
+- *One return document for till, invoice and online returns.* Rejected for now: the till refund is paid on the spot from the drawer, and a credit note has no money movement at all. Each already enforces its own limit.
+- *Refunding when the goods are received, before inspection.* Rejected: the acceptance criteria tie sellable stock to an approved disposition, and the business wants the refund decided after the goods are seen.
+
+**Consequences.** Online customers can return goods within a stated window, and returned goods never reach sellable stock without an inspection. The books reverse the sale before money leaves. Not built yet: customers asking for a return themselves on the storefront, returning goods to the supplier straight from quarantine (a supplier return still starts from on-hand or damaged stock), and partial refunds of a received line.
+
+## ADR-0014: Warranty policies fixed once written, claims tied to the original sale
+
+- **Date:** 2 December 2026
+- **Status:** Proposed (part of Phase 9 review)
+
+**Context.** Phase 9 asks for warranty policies and claim intake, repair, replacement and rejection workflows, and serial number linkage. Its acceptance criterion says warranty eligibility uses the original sale and the policy snapshot. Goods leave the business three ways: till sales, online orders and trade invoices. Serial-numbered items have been tracked unit by unit since Phase 3.
+
+**Decision.**
+
+- *A `warranty` app* holds `WarrantyPolicy` (a code, a duration of 1 to 240 months and the terms), `WarrantyAssignment` (which policy covers a product or a category, and from when to when), `WarrantyClaim` (`WC-`) and `ServiceEntry`, an append-only service history of each claim.
+- *Policies are never edited.* A different period or different terms is a new policy, and the old one can be archived. So the policy a claim points to always says what was promised.
+- *Assignments are dated.* Assigning a policy to a product or category closes the current assignment and opens a new one; assigning "no policy" ends cover for later sales. The database allows one current assignment per product and per category. The policy for a sale is the one assigned on the day of sale: the product's own first, then its category, then the parent categories. Later changes do not touch goods already sold.
+- *Eligibility is worked out from the original sale.* Staff look a sale up by its number (`INV-…`, an online order or a trade invoice) in branches they may see. Cover runs from the sale date (for online orders, the hand-over date) for the policy's months. The claim copies the policy (`policy_snapshot`), the purchase date and the end of cover, and refuses goods without a policy (`no_warranty`) or past their cover (`out_of_warranty`).
+- *Claims never cover more than was sold.* A line can be claimed for at most what was sold, less goods already returned or credited and less open claims. Rejected claims free their quantity.
+- *Serial-numbered items are claimed by serial.* The serial must be one sold on that line (`serial_not_sold`), one unit per claim, and a serial can have only one open claim.
+- *Steps and who takes them.* Staff with `warranty.claim` take a claim in and inspect it (a note is required). Someone with `warranty.approve` decides: repair, replace or reject, and a rejection needs a reason. `warranty.claim` completes it. `warranty.policy`, organization-wide, creates, archives and assigns policies. Every step is audited and written to the service history.
+- *A replacement is a stock issue.* Completing a replacement issues another unit from a warehouse the user may see (by serial for serial-numbered items), as a `sales_issue` movement on document `warranty_claim`, at its average cost. The existing stock rule posts it to cost of goods sold. The faulty unit is not brought back into stock by the claim; if it should be, it goes through a stock adjustment or a supplier return.
+
+**Alternatives considered.**
+
+- *Editable policies with a snapshot only on the claim.* Rejected: coverage lookups before a claim exists would then show today's terms, not those of the sale day.
+- *A warranty expense account for replacements.* Left to the accountant: posting to cost of goods sold keeps the stock and the ledger reconciled without a new mapping. The accountant can ask for a separate account later.
+
+**Consequences.** A cashier can say at the counter whether an item is covered and until when, and the claim keeps the promise made on the sale day. Not built yet: charging for repairs outside cover, sending items to the supplier or manufacturer under their warranty, and claims by customers themselves on the storefront.

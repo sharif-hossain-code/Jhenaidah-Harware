@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2 December 2026 (Phase 8)
+Last updated: 2 December 2026 (Phase 9 in progress)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -17,8 +17,36 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges now post to their own income account, Phase 7) |
 | 7 | Accounting and financial control | **Implemented, awaiting owner approval and the accountant's validation** (the gate: an accountant must validate the scenarios in `docs/accounting/ACCOUNTING_POLICY.md` before production use) |
 | 8 | Customer accounts, CRM and credit | **Implemented, awaiting owner approval** (the gate: the owner validates the retail, wholesale and contractor scenarios) |
-| 9 | Returns, warranty, HR and analytics | Planned |
+| 9 | Returns, warranty, HR and analytics | **In progress** (returns of online orders and warranty built; HR and analytics next) |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 9 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Return authorisation and inspection | Done (online orders; till returns and credit notes from earlier phases) | `ReturnRequest` (`RMA-`): ask (`sales.create`), authorise or reject with a reason (`sales.refund`), receive (`inventory.receive`), inspect each line (`inventory.approve`); `/api/v1/return-requests/`, `/erp/returns`, "Start a return" on the online order; ADR-0013 |
+| 2 | Restock, quarantine and damage dispositions | Done | Returned goods (online returns, credit notes, till returns) go into quarantine at their issue cost; inspection moves them to on-hand or damaged |
+| 3 | Refunds, exchanges and credit notes | Done | Online: refund through the provider for the value received, never more than is left of the payment, retried if refused; trade: credit notes; till: refunds. Exchanges are a return plus a new sale (ADR-0013) |
+| 4 | Warranty policies and claim intake | Done | `WarrantyPolicy` (never edited), dated `WarrantyAssignment` per product or category (`warranty.policy`, organization-wide); coverage lookup by sale number; `WarrantyClaim` (`WC-`) from a till sale, online order or trade invoice (`warranty.claim`); `/api/v1/warranty-policies/`, `/api/v1/warranty-claims/`, `/erp/warranty`, `/erp/warranty/policies`; ADR-0014 |
+| 5 | Repair, replacement and rejection workflows | Done | Inspect with a note, decide repair, replace or reject with a reason (`warranty.approve`), complete; a replacement issues stock from a chosen warehouse (cost of goods sold); append-only service history; every step audited |
+| 6 | Serial number linkage | Done | Serial-numbered items are claimed by a serial sold on that line, one per claim, one open claim per serial; a replacement names the serial issued |
+| 7 | Employee records and branch assignments | Planned | |
+| 8 | Shifts, attendance and leave records | Planned | |
+| 9 | Payroll records and commissions | Planned | |
+| 10 | Sales, stock, purchasing, customer and finance dashboards | Planned | |
+| 11 | CSV, XLSX and PDF report exports | Planned | |
+| 12 | KPI and report definitions | Planned | |
+
+### Phase 9 acceptance criteria (so far)
+
+| Criterion | Evidence |
+|---|---|
+| Refunds cannot exceed original refundable amounts | Online: a return cannot ask back more than was handed over less open requests (`over_returned`), and the refund is capped at the paid total less refunds (`over_refund`; `request_refund` refuses more than is left of the payment). Till and credit notes: checks from Phases 4 and 8. `apps/returns/tests/test_returns.py` |
+| Returned stock is not sellable until disposition approval | Online returns, credit notes and till returns all receive into the quarantine bucket; only an inspection with `inventory.approve` moves them to on-hand. `test_a_return_is_authorised_received_inspected_and_refunded`, `test_credit_notes_reduce_the_invoice_and_return_goods_at_cost` |
+| Warranty eligibility uses the original sale and policy snapshot | Cover comes from the policy assigned on the sale day and runs from the sale (or hand-over) date; the claim copies the policy, purchase date and end of cover. `test_policies_are_fixed_and_coverage_follows_the_day_of_sale` (a later 3-month policy leaves an earlier 12-month sale alone), `test_claims_respect_quantity_period_and_branch` (over-claiming and expired cover refused), `test_a_claim_is_inspected_decided_and_replaced_from_stock` |
+| Reports reconcile to underlying source records | New reconciliation row "Online returns taken back"; the return test checks the whole reconciliation and the inventory reconciliation |
+
+New permission keys: `warranty.view`, `warranty.claim`, `warranty.approve` and `warranty.policy`. Branch managers hold view, claim and approve; cashiers and salespeople hold view and claim; the owner holds all four. `seed_access` adds the keys but does not change roles that already exist, so in a database created before Phase 9 an administrator adds them to the roles on the Roles screen.
 
 ## Phase 8 checklist
 
@@ -307,6 +335,13 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 ## Phase 0 checklist
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
+
+## Phase 9 verification log, returns and warranty (2 December 2026, Linux)
+
+- Backend `pytest`: 321 tests; 320 passed and `test_ping_task_runs_eagerly_in_tests` failed once in the full run, then passed on its own (it is sensitive to the Celery worker running on the same machine). 6 new for Phase 9: 3 in `apps/returns`, 3 in `apps/warranty`.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 69 passed. `next build`: succeeded.
+- Fresh development database (`migrate`, `seed_access`, `seed_dev_data`), then Playwright one file at a time: 23 browser tests passed. New: the return flow in `shop.spec.ts` (start a return on a collected order, authorise, receive, inspect, refund) and `warranty.spec.ts` (the owner creates a 12-month policy and puts cement on it; a cashier sells a bag, finds it covered, takes a claim and records the inspection; the manager approves a repair and completes it, with four history entries). `warranty.spec.ts` first failed on two test selectors (not on the app) and passed after they were fixed.
 
 ## Phase 8 verification log (2 December 2026, Linux)
 

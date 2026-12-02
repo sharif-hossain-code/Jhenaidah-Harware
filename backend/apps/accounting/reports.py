@@ -604,6 +604,12 @@ def source_reconciliation(
         **org, date__gte=date_from, date__lte=date_to
     ).aggregate(t=Coalesce(Sum("total"), ZERO))["t"]
 
+    from apps.returns.models import ReturnRequest
+
+    online_returned = ReturnRequest.objects.filter(
+        **org, refunded_at__gte=lo, refunded_at__lt=hi
+    ).aggregate(t=Coalesce(Sum("total"), ZERO))["t"]
+
     def row(name: str, source: Decimal, ledger: Decimal, kinds: list[str]) -> dict[str, Any]:
         return {
             "name": name,
@@ -640,6 +646,9 @@ def source_reconciliation(
         row("Credit notes on account", credit_notes,
             _journal_sum(organization_id, ["credit_note"], a, b, receivable, -1),
             ["credit_note"]),
+        row("Online returns taken back", online_returned,
+            _journal_sum(organization_id, ["online_return"], a, b, receivable, -1),
+            ["online_return"]),
         row("Cost of goods sold", issued,
             _journal_sum(organization_id, ["stock"], a, b, cogs, 1), ["stock"]),
         row("Inventory value change", stock_change,

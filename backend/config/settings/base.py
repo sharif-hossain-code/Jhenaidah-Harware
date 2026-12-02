@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     "apps.delivery",
     "apps.accounting",
     "apps.orders",
+    "apps.returns",
+    "apps.warranty",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -211,6 +213,9 @@ SPECTACULAR_SETTINGS = {
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "ENUM_NAME_OVERRIDES": {
         "ReturnDispositionEnum": "apps.sales.models.Disposition",
+        "ReturnReasonEnum": "apps.returns.models.ReturnReason",
+        "ReturnRequestStatusEnum": "apps.returns.models.ReturnStatus",
+        "WarrantyClaimStatusEnum": "apps.warranty.models.ClaimStatus",
         "InspectionResultEnum": ["restocked", "damaged"],
         "SaleStatusEnum": "apps.sales.models.SaleStatus",
         "RegisterSessionStatusEnum": "apps.pos.models.SessionStatus",

@@ -151,6 +151,30 @@ test("Arabic checkout: a declined payment is retried, then the order is picked u
   await page.getByRole("button", { name: "Hand over to customer" }).click();
   await expect(page.getByTestId("document-status").getByText("Handed over")).toBeVisible();
 
+  // One pipe comes back cracked: asked, authorised, received into quarantine, inspected, refunded.
+  const staffOrderUrl = page.url();
+  await page.getByRole("button", { name: "Start a return" }).click();
+  await page.getByLabel(/^Return quantity for /).fill("1");
+  await page.getByLabel("Reason").selectOption("defective");
+  await page.getByLabel("Note").fill("Cracked at one end");
+  await page.getByRole("button", { name: "Ask for the return" }).click();
+  await expect(page.getByRole("heading", { name: /^Return RMA-/ })).toBeVisible();
+  const returnStatus = page.getByTestId("return-status").filter({ visible: true });
+  await expect(returnStatus).toHaveText("Waiting for authorisation");
+  await page.getByRole("button", { name: "Authorise" }).click();
+  await page.getByRole("button", { name: "Authorise" }).last().click();
+  await expect(returnStatus).toHaveText("Authorised, waiting for the goods");
+  await page.getByRole("button", { name: "Goods received" }).click();
+  await expect(returnStatus).toHaveText("Goods received");
+  await expect(page.getByText("The goods are in quarantine")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refund the customer" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Damaged" }).click();
+  await page.getByRole("button", { name: "Refund the customer" }).click();
+  await expect(returnStatus).toHaveText("Refunded");
+  await expect(page.getByText(/^Refunded, /)).toBeVisible();
+  await page.goto(staffOrderUrl);
+  await expect(page.getByRole("link", { name: /^RMA-/ })).toBeVisible();
+
   await page.goto(orderUrl);
   await expect(page.getByTestId("order-status").getByText("مكتمل")).toBeVisible();
   await expect(page.getByTestId("order-status").getByText("تم التسليم")).toBeVisible();

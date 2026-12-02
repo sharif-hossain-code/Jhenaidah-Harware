@@ -363,6 +363,21 @@ def credit_note(event: PostingEvent, account: Mapper) -> Plan | None:
 # --- Purchasing --------------------------------------------------------------------
 
 
+@rule(EventKind.ONLINE_RETURN)
+def online_return(event: PostingEvent, account: Mapper) -> Plan | None:
+    """Goods taken back from an online order: the sale is reversed against what the
+    customer is owed back; the refund then pays that out (``online_refund``)."""
+    from apps.returns.models import ReturnRequest
+
+    rma = ReturnRequest.objects.select_related("order").get(pk=event.source_id)
+    order = rma.order
+    lines = [
+        signed(account(K.SALES_RETURNS), rma.total, branch_id=order.branch_id),
+        signed(account(K.ACCOUNTS_RECEIVABLE), -rma.total, **_customer_dims(order)),
+    ]
+    return Plan(_date(event), f"Return {rma.number} for {order.number}", lines)
+
+
 @rule(EventKind.SUPPLIER_INVOICE)
 def supplier_invoice(event: PostingEvent, account: Mapper) -> Plan | None:
     """The bill clears goods received at the ordered price; price differences go to

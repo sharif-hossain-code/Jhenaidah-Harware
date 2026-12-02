@@ -84,6 +84,12 @@ PERMISSIONS: dict[str, str] = {
     "cash and bank accounts",
     "accounting.record_payment": "Record supplier payments, customer receipts and expenses, "
     "and reconcile bank statements",
+    # Warranty (Phase 9)
+    "warranty.view": "View warranty policies and claims",
+    "warranty.claim": "Take in warranty claims, record inspections and complete repairs "
+    "and replacements",
+    "warranty.approve": "Decide warranty claims: repair, replace or reject",
+    "warranty.policy": "Create warranty policies and choose which products they cover",
     # Employees (Phase 9)
     "employees.view": "View employees",
     "employees.manage": "Manage employees",
@@ -119,7 +125,8 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + _module("sales")
         + _module("pos")
         + ["orders.fulfil", "reports.view", "customers.credit_override"]
-        + _module("deliveries"),
+        + _module("deliveries")
+        + ["warranty.view", "warranty.claim", "warranty.approve"],
     ),
     "Inventory Manager": (
         "Stock visibility, adjustments, transfers and stocktakes",
@@ -156,12 +163,13 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
         ["products.view", "customers.view", "inventory.view", "sales.view", "sales.create"]
-        + ["pos.open_register", "pos.close_register", "orders.fulfil"],
+        + ["pos.open_register", "pos.close_register", "orders.fulfil"]
+        + ["warranty.view", "warranty.claim"],
     ),
     "Salesperson": (
         "Quotations, customer accounts and sales",
         ["products.view", "pricing.view", "inventory.view", "sales.view", "sales.create"]
-        + ["customers.view", "customers.manage"],
+        + ["customers.view", "customers.manage", "warranty.view", "warranty.claim"],
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",

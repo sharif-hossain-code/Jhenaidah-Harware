@@ -96,6 +96,12 @@
 | `orders_salesinvoice` (credit) | check `0 <= credited_total <= total` | |
 | `orders_salescreditnote` | unique (`organization`, `number`); check `total > 0` | |
 | `orders_salescreditnoteline` | unique (`credit_note`, `invoice_line`); check `quantity > 0`, `amount >= 0`; check disposition is blank when nothing came back, otherwise `pending`, `restocked` or `damaged` | Returned goods are tracked until inspected. |
+| `returns_returnpolicy` | one per organization; check `window_days <= 365` | |
+| `returns_returnrequest` | unique (`organization`, `number`); check `total > 0`; a rejected request has a reason; a received or refunded request has a receipt time; `refund` one-to-one | A payment refund belongs to one return |
+| `returns_returnrequestline` | unique (`request`, `order_line`); check `quantity > 0`, `amount >= 0` | Open requests never ask back more than was handed over (service, under the order row lock) |
+| `warranty_warrantypolicy` | unique (`organization`, `code`); check `duration_months` between 1 and 240 | Policies have no update route; a change is a new policy |
+| `warranty_warrantyassignment` | check exactly one of `product`, `category`; check `valid_to` is empty or after `valid_from`; unique current (`valid_to` empty) assignment per product and per category | The policy for a sale is the one current on the sale day |
+| `warranty_warrantyclaim` | unique (`organization`, `number`); check `quantity > 0`; check exactly one of `sale_line`, `online_line`, `invoice_line` matching `source_type`; check `warranty_ends_on >= purchased_on`; a rejected claim has a reason | Claims never cover more than was sold, and a serial has one open claim (service, under the source line lock) |
 | `sales_salepayment` (Phase 8) | method may be `on_account`; the change rule still allows change on cash only | An on-account sale is checked against credit under a customer row lock |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6), journal lines (20, 4). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).

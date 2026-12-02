@@ -185,12 +185,17 @@ def request_refund(
     idempotency_key: str,
     payment: OnlinePayment | None = None,
     request: Any = None,
+    returned_amount: Decimal | None = None,
 ) -> PaymentRefund:
-    """Refund what is left of a payment (by default, the one that paid the order)."""
+    """Refund what is left of a payment (by default, the one that paid the order).
+
+    ``returned_amount`` refunds that much for goods taken back by a return request
+    (``apps.returns``): the order stays fulfilled and only that amount goes back."""
     key = shop._check_key(idempotency_key)
     digest = request_hash(
-        {"order": str(order.pk), "payment": str(payment.pk) if payment else None, "reason": reason}
-    )
+        {"order": str(order.pk), "payment": str(payment.pk) if payment else None, "reason": reason,
+         "amount": str(returned_amount) if returned_amount is not None else None}
+    )  # fmt: skip
     existing = PaymentRefund.objects.filter(
         organization_id=order.organization_id, idempotency_key=key
     ).first()
@@ -223,7 +228,14 @@ def request_refund(
         )
         if amount <= 0:
             raise shop.ShopConflict("This payment was already refunded.", "already_refunded")
-        if payment.applied_to_order:
+        if returned_amount is not None:
+            # Never more than is left of the payment.
+            if returned_amount <= 0 or returned_amount > amount:
+                raise shop.ShopConflict(
+                    "That is more than is left to refund on this order.", "over_refund"
+                )
+            amount = returned_amount
+        elif payment.applied_to_order:
             if locked_order.fulfilment_status in (
                 shop.FulfilmentStatus.FULFILLED,
                 shop.FulfilmentStatus.PARTIALLY_FULFILLED,

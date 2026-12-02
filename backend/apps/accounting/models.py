@@ -371,6 +371,7 @@ class EventKind(models.TextChoices):
     SUPPLIER_INVOICE_CANCEL = "supplier_invoice_cancel", "Cancelled supplier bill"
     SALES_INVOICE = "sales_invoice", "Customer invoice on account"
     CREDIT_NOTE = "credit_note", "Customer credit note"
+    ONLINE_RETURN = "online_return", "Online order return"
 
 
 class EventStatus(models.TextChoices):

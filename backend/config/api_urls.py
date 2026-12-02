@@ -51,9 +51,11 @@ from apps.purchasing.api import (
     SupplierInvoiceViewSet,
     SupplierReturnViewSet,
 )
+from apps.returns import api as returns_api
 from apps.sales.api import SaleReturnViewSet, SaleViewSet
 from apps.shop import api as shop_api
 from apps.suppliers.api import SupplierContactViewSet, SupplierProductViewSet, SupplierViewSet
+from apps.warranty import api as warranty_api
 
 router = DefaultRouter(trailing_slash=True)
 router.include_root_view = False
@@ -110,6 +112,10 @@ router.register("registers", RegisterViewSet, basename="register")
 router.register("register-sessions", RegisterSessionViewSet, basename="register-session")
 router.register("sales", SaleViewSet, basename="sale")
 router.register("sale-returns", SaleReturnViewSet, basename="sale-return")
+# Phase 9: returns of online orders
+router.register("return-requests", returns_api.ReturnRequestViewSet, basename="return-request")
+router.register("warranty-policies", warranty_api.WarrantyPolicyViewSet, basename="warranty-policy")
+router.register("warranty-claims", warranty_api.WarrantyClaimViewSet, basename="warranty-claim")
 router.register("online-orders", shop_api.OnlineOrderViewSet, basename="online-order")
 # Phase 6: fulfilment and delivery
 router.register("delivery-zones", delivery_api.DeliveryZoneViewSet, basename="delivery-zone")
@@ -190,6 +196,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("shop/", include(shop_patterns)),
     path("payments/", include(payment_patterns)),
     path("store-settings/", shop_api.StoreSettingsView.as_view(), name="store-settings"),
+    path("return-policy/", returns_api.ReturnPolicyView.as_view(), name="return-policy"),
     path("organization/", OrganizationView.as_view(), name="organization"),
     path(
         "delivery-dashboard/",

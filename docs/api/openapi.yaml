@@ -8387,6 +8387,333 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/return-policy/:
+    get:
+      operationId: return_policy_retrieve
+      description: How long after delivery customers may return goods.
+      tags:
+      - return-policy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnPolicy'
+          description: ''
+    patch:
+      operationId: return_policy_partial_update
+      description: How long after delivery customers may return goods.
+      tags:
+      - return-policy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReturnPolicy'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReturnPolicy'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReturnPolicy'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnPolicy'
+          description: ''
+  /api/v1/return-requests/:
+    get:
+      operationId: return_requests_list
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: query
+        name: order
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - return-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReturnRequestList'
+          description: ''
+    post:
+      operationId: return_requests_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      tags:
+      - return-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnCreateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnCreateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnCreateInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/:
+    get:
+      operationId: return_requests_retrieve
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/authorise/:
+    post:
+      operationId: return_requests_authorise_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/cancel/:
+    post:
+      operationId: return_requests_cancel_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/inspect/:
+    post:
+      operationId: return_requests_inspect_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnInspectInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnInspectInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnInspectInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/receive/:
+    post:
+      operationId: return_requests_receive_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/refund/:
+    post:
+      operationId: return_requests_refund_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/{id}/reject/:
+    post:
+      operationId: return_requests_reject_create
+      description: Each step re-checks the permission in the return's branch or warehouse.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - return-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
+  /api/v1/return-requests/returnable/:
+    get:
+      operationId: return_requests_returnable_retrieve
+      description: What can still be returned from an order, and the policy window.
+      parameters:
+      - in: query
+        name: order
+        schema:
+          type: string
+        required: true
+      tags:
+      - return-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Returnable'
+          description: ''
   /api/v1/roles/:
     get:
       operationId: roles_list
@@ -13639,6 +13966,403 @@ paths:
               schema:
                 $ref: '#/components/schemas/Warehouse'
           description: ''
+  /api/v1/warranty-claims/:
+    get:
+      operationId: warranty_claims_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - warranty-claims
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWarrantyClaimList'
+          description: ''
+    post:
+      operationId: warranty_claims_create
+      tags:
+      - warranty-claims
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClaimInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClaimInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyClaim'
+          description: ''
+  /api/v1/warranty-claims/{id}/:
+    get:
+      operationId: warranty_claims_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty claim.
+        required: true
+      tags:
+      - warranty-claims
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyClaim'
+          description: ''
+  /api/v1/warranty-claims/{id}/complete/:
+    post:
+      operationId: warranty_claims_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty claim.
+        required: true
+      tags:
+      - warranty-claims
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompleteInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompleteInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyClaim'
+          description: ''
+  /api/v1/warranty-claims/{id}/decide/:
+    post:
+      operationId: warranty_claims_decide_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty claim.
+        required: true
+      tags:
+      - warranty-claims
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecideInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecideInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyClaim'
+          description: ''
+  /api/v1/warranty-claims/{id}/inspect/:
+    post:
+      operationId: warranty_claims_inspect_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty claim.
+        required: true
+      tags:
+      - warranty-claims
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyClaim'
+          description: ''
+  /api/v1/warranty-claims/{id}/note/:
+    post:
+      operationId: warranty_claims_note_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty claim.
+        required: true
+      tags:
+      - warranty-claims
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyClaim'
+          description: ''
+  /api/v1/warranty-claims/coverage/:
+    get:
+      operationId: warranty_claims_coverage_list
+      description: The lines of a till receipt, online order or invoice with their
+        warranty.
+      parameters:
+      - in: query
+        name: number
+        schema:
+          type: string
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - warranty-claims
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCoverageLineList'
+          description: ''
+  /api/v1/warranty-policies/:
+    get:
+      operationId: warranty_policies_list
+      description: Policies never change once created; a product moves to a new policy
+        instead.
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: boolean
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - warranty-policies
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWarrantyPolicyList'
+          description: ''
+    post:
+      operationId: warranty_policies_create
+      description: Policies never change once created; a product moves to a new policy
+        instead.
+      tags:
+      - warranty-policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarrantyPolicy'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarrantyPolicy'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarrantyPolicy'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyPolicy'
+          description: ''
+  /api/v1/warranty-policies/{id}/:
+    get:
+      operationId: warranty_policies_retrieve
+      description: Policies never change once created; a product moves to a new policy
+        instead.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty policy.
+        required: true
+      tags:
+      - warranty-policies
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyPolicy'
+          description: ''
+  /api/v1/warranty-policies/{id}/archive/:
+    post:
+      operationId: warranty_policies_archive_create
+      description: New assignments cannot use an archived policy; past sales keep
+        it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this warranty policy.
+        required: true
+      tags:
+      - warranty-policies
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyPolicy'
+          description: ''
+  /api/v1/warranty-policies/assign/:
+    post:
+      operationId: warranty_policies_assign_create
+      description: From now on, cover a product or a category with a policy (or with
+        none).
+      tags:
+      - warranty-policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarrantyAssignment'
+          description: ''
+  /api/v1/warranty-policies/assignments/:
+    get:
+      operationId: warranty_policies_assignments_list
+      description: Coverage history, newest first; current ones have no end.
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: string
+      tags:
+      - warranty-policies
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWarrantyAssignmentList'
+          description: ''
 components:
   schemas:
     Accept:
@@ -14023,6 +14747,23 @@ components:
       - password
       - permission
       - username
+    AssignInput:
+      type: object
+      properties:
+        policy:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+          format: uuid
+          nullable: true
+        category:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - policy
     AuditEvent:
       type: object
       properties:
@@ -14466,6 +15207,35 @@ components:
       - lines
       - payments
       - session
+    ClaimInput:
+      type: object
+      properties:
+        source_number:
+          type: string
+          maxLength: 40
+        line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          default: '1.0000'
+        serial:
+          type: string
+          maxLength: 80
+        problem:
+          type: string
+        customer_name:
+          type: string
+          maxLength: 200
+        customer_phone:
+          type: string
+          maxLength: 30
+      required:
+      - line
+      - problem
+      - source_number
     CloseSession:
       type: object
       properties:
@@ -14579,6 +15349,18 @@ components:
           description: Accepted quantity per delivery line id; default all
       required:
       - recipient_name
+    CompleteInput:
+      type: object
+      properties:
+        note:
+          type: string
+        warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        serial:
+          type: string
+          maxLength: 80
     Confirm:
       type: object
       properties:
@@ -14618,6 +15400,65 @@ components:
           minItems: 1
       required:
       - counts
+    CoverageLine:
+      type: object
+      properties:
+        source_type:
+          type: string
+        line:
+          type: string
+          format: uuid
+        source_number:
+          type: string
+        branch_code:
+          type: string
+        sku:
+          type: string
+        description:
+          type: string
+        tracking:
+          type: string
+        serials:
+          type: array
+          items:
+            type: string
+        customer_name:
+          type: string
+        purchased_on:
+          type: string
+          format: date
+        policy_code:
+          type: string
+          nullable: true
+        policy_name:
+          type: string
+          nullable: true
+        warranty_ends_on:
+          type: string
+          format: date
+          nullable: true
+        covered:
+          type: boolean
+        claimable:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - branch_code
+      - claimable
+      - covered
+      - customer_name
+      - description
+      - line
+      - policy_code
+      - policy_name
+      - purchased_on
+      - serials
+      - sku
+      - source_number
+      - source_type
+      - tracking
+      - warranty_ends_on
     CreditDispositionInput:
       type: object
       properties:
@@ -15239,6 +16080,26 @@ components:
         * `contractor` - Contractor
         * `construction` - Construction company
         * `corporate` - Corporate
+    DecideInput:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - decision
+    DecisionEnum:
+      enum:
+      - repair
+      - replace
+      - reject
+      type: string
+      description: |-
+        * `repair` - repair
+        * `replace` - replace
+        * `reject` - reject
     Delivery:
       type: object
       properties:
@@ -16139,6 +17000,10 @@ components:
         branch_code:
           type: string
           readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
         currency:
           type: string
           readOnly: true
@@ -16203,6 +17068,7 @@ components:
       - order_number
       - subtotal
       - total
+      - warehouse
     InvoiceCreate:
       type: object
       properties:
@@ -17071,6 +17937,11 @@ components:
         note:
           type: string
           maxLength: 300
+    NoteInput:
+      type: object
+      properties:
+        note:
+          type: string
     OnlineOrderStatusEnum:
       enum:
       - pending_payment
@@ -17430,6 +18301,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Communication'
+    PaginatedCoverageLineList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoverageLine'
     PaginatedCustomerList:
       type: object
       required:
@@ -17936,6 +18830,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Reservation'
+    PaginatedReturnRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnRequest'
     PaginatedSaleListList:
       type: object
       required:
@@ -18465,6 +19382,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Warehouse'
+    PaginatedWarrantyAssignmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarrantyAssignment'
+    PaginatedWarrantyClaimList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarrantyClaim'
+    PaginatedWarrantyPolicyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarrantyPolicy'
     PartnerPayment:
       type: object
       properties:
@@ -19402,6 +20388,15 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+    PatchedReturnPolicy:
+      type: object
+      properties:
+        window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        allow_change_of_mind:
+          type: boolean
     PatchedRole:
       type: object
       properties:
@@ -20416,6 +21411,7 @@ components:
       - supplier_invoice_cancel
       - sales_invoice
       - credit_note
+      - online_return
       type: string
       description: |-
         * `stock` - Stock movements
@@ -20431,6 +21427,7 @@ components:
         * `supplier_invoice_cancel` - Cancelled supplier bill
         * `sales_invoice` - Customer invoice on account
         * `credit_note` - Customer credit note
+        * `online_return` - Online order return
     PostingEventStatusEnum:
       enum:
       - pending
@@ -22173,6 +23170,31 @@ components:
       - reason
       - supplier
       - warehouse
+    ReturnCreateInput:
+      type: object
+      properties:
+        order:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/ReturnReasonEnum'
+        note:
+          type: string
+          maxLength: 300
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnRequestLineInput'
+      required:
+      - lines
+      - order
+      - reason
+    ReturnDecisionInput:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 300
     ReturnDispositionEnum:
       enum:
       - pending
@@ -22218,6 +23240,17 @@ components:
       - refund_method
       - sale
       - session
+    ReturnInspectInput:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        disposition:
+          $ref: '#/components/schemas/InspectionResultEnum'
+      required:
+      - disposition
+      - line
     ReturnLine:
       type: object
       description: Drop cost and price fields for callers without ``products.view_cost``.
@@ -22306,6 +23339,309 @@ components:
       required:
       - quantity
       - variant
+    ReturnPolicy:
+      type: object
+      properties:
+        window_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        allow_change_of_mind:
+          type: boolean
+    ReturnReasonEnum:
+      enum:
+      - defective
+      - damaged_in_transit
+      - wrong_item
+      - not_as_described
+      - change_of_mind
+      - other
+      type: string
+      description: |-
+        * `defective` - Faulty
+        * `damaged_in_transit` - Damaged on delivery
+        * `wrong_item` - Wrong item sent
+        * `not_as_described` - Not as described
+        * `change_of_mind` - No longer needed
+        * `other` - Other
+    ReturnRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        order:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReturnRequestStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReturnReasonEnum'
+          readOnly: true
+        reason_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        policy_snapshot:
+          readOnly: true
+        requested_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        decided_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        decision_note:
+          type: string
+          readOnly: true
+        received_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        refunded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        refund_status:
+          type: string
+          readOnly: true
+        refund_status_label:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnRequestLine'
+          readOnly: true
+      required:
+      - branch
+      - branch_code
+      - created_at
+      - customer_name
+      - decided_at
+      - decided_by_name
+      - decision_note
+      - id
+      - lines
+      - note
+      - number
+      - order
+      - order_number
+      - policy_snapshot
+      - reason
+      - reason_label
+      - received_at
+      - received_by_name
+      - refund_status
+      - refund_status_label
+      - refunded_at
+      - requested_by_name
+      - status
+      - status_label
+      - total
+      - warehouse
+      - warehouse_code
+    ReturnRequestLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_line:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        disposition:
+          allOf:
+          - $ref: '#/components/schemas/ReturnDispositionEnum'
+          readOnly: true
+        disposition_label:
+          type: string
+          readOnly: true
+        disposition_by:
+          type: string
+          nullable: true
+          readOnly: true
+        disposition_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - description
+      - disposition
+      - disposition_at
+      - disposition_by
+      - disposition_label
+      - id
+      - line_no
+      - order_line
+      - quantity
+      - sku
+      - unit_code
+    ReturnRequestLineInput:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - order_line
+      - quantity
+    ReturnRequestStatusEnum:
+      enum:
+      - requested
+      - authorised
+      - rejected
+      - received
+      - refunded
+      - cancelled
+      type: string
+      description: |-
+        * `requested` - Waiting for authorisation
+        * `authorised` - Authorised, waiting for the goods
+        * `rejected` - Rejected
+        * `received` - Goods received
+        * `refunded` - Refunded
+        * `cancelled` - Cancelled
+    Returnable:
+      type: object
+      properties:
+        order:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        handed_over_on:
+          type: string
+          format: date
+          nullable: true
+        window_days:
+          type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnableLine'
+      required:
+      - handed_over_on
+      - lines
+      - order
+      - order_number
+      - window_days
+    ReturnableLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        description:
+          type: string
+        unit_code:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        delivered:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+        returnable:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - delivered
+      - description
+      - order_line
+      - returnable
+      - sku
+      - unit_code
+      - unit_price
     Reverse:
       type: object
       properties:
@@ -23657,6 +24993,42 @@ components:
         * `issued` - Issued
         * `returned` - Returned to supplier
         * `written_off` - Written off
+    ServiceEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WarrantyClaimStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        recorded_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - created_at
+      - id
+      - note
+      - recorded_by_name
+      - status
+      - status_label
     Session:
       type: object
       properties:
@@ -23832,6 +25204,16 @@ components:
       - email
       - name
       - password
+    SourceTypeEnum:
+      enum:
+      - till
+      - online
+      - invoice
+      type: string
+      description: |-
+        * `till` - Till sale
+        * `online` - Online order
+        * `invoice` - Invoice on account
     Specification:
       type: object
       properties:
@@ -25850,6 +27232,253 @@ components:
       - id
       - name
       - updated_at
+    WarrantyAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        policy:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        policy_code:
+          type: string
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        product_name:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        category_name:
+          type: string
+          readOnly: true
+        valid_from:
+          type: string
+          format: date-time
+          readOnly: true
+        valid_to:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - category
+      - category_name
+      - id
+      - policy
+      - policy_code
+      - product
+      - product_name
+      - valid_from
+      - valid_to
+    WarrantyClaim:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WarrantyClaimStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        source_type:
+          allOf:
+          - $ref: '#/components/schemas/SourceTypeEnum'
+          readOnly: true
+        source_type_label:
+          type: string
+          readOnly: true
+        source_number:
+          type: string
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        serial_number:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_phone:
+          type: string
+          readOnly: true
+        problem:
+          type: string
+          readOnly: true
+        purchased_on:
+          type: string
+          format: date
+          readOnly: true
+        warranty_ends_on:
+          type: string
+          format: date
+          readOnly: true
+        policy:
+          type: string
+          format: uuid
+          readOnly: true
+        policy_snapshot:
+          readOnly: true
+        inspection_note:
+          type: string
+          readOnly: true
+        decision_reason:
+          type: string
+          readOnly: true
+        decided_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        replacement_warehouse_code:
+          type: string
+          readOnly: true
+        replacement_serial:
+          type: string
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceEntry'
+          readOnly: true
+      required:
+      - branch
+      - branch_code
+      - completed_at
+      - created_at
+      - created_by_name
+      - customer_name
+      - customer_phone
+      - decided_at
+      - decided_by_name
+      - decision_reason
+      - description
+      - history
+      - id
+      - inspection_note
+      - number
+      - policy
+      - policy_snapshot
+      - problem
+      - purchased_on
+      - quantity
+      - replacement_serial
+      - replacement_warehouse_code
+      - serial_number
+      - sku
+      - source_number
+      - source_type
+      - source_type_label
+      - status
+      - status_label
+      - variant
+      - warranty_ends_on
+    WarrantyClaimStatusEnum:
+      enum:
+      - received
+      - inspected
+      - repair
+      - replace
+      - rejected
+      - completed
+      type: string
+      description: |-
+        * `received` - Received, waiting for inspection
+        * `inspected` - Inspected, waiting for a decision
+        * `repair` - Approved: repair
+        * `replace` - Approved: replace
+        * `rejected` - Rejected
+        * `completed` - Completed
+    WarrantyPolicy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        name:
+          type: string
+          maxLength: 120
+        duration_months:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        terms:
+          type: string
+          description: What is covered and what is not; printed on claims
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - duration_months
+      - id
+      - is_active
+      - name
+      - terms
   securitySchemes:
     cookieAuth:
       type: apiKey

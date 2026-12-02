@@ -342,3 +342,43 @@ erDiagram
 ```
 
 A sales invoice posts its receivable through the accounting outbox (`sales_invoice` event): the receivable line carries the customer, the invoice number as reference and the due date, so statements, ageing and receipts use the Phase 7 open items.
+
+## Returns of online orders (Phase 9)
+
+```mermaid
+erDiagram
+    Organization ||--o| ReturnPolicy : "return policy"
+    OnlineOrder ||--o{ ReturnRequest : "asked back"
+    ReturnRequest ||--|{ ReturnRequestLine : lines
+    OnlineOrderLine ||--o{ ReturnRequestLine : "returned by"
+    ReturnRequest |o--o| PaymentRefund : "refunded by"
+
+    ReturnPolicy { uuid id PK; int window_days; bool allow_change_of_mind }
+    ReturnRequest { uuid id PK; string number; string status; string reason; decimal total; json policy_snapshot; uuid decided_by_id FK; datetime received_at; datetime refunded_at; uuid refund_id FK }
+    ReturnRequestLine { uuid id PK; decimal quantity; decimal base_quantity; decimal amount; json allocations; string disposition; uuid disposition_by_id FK }
+```
+
+Received goods are `customer_return` movements into the quarantine bucket (document type `return_request`); inspection moves them to on-hand or damaged. Refunding enqueues an `online_return` posting event (sales returns against the customer's receivable) before the provider refund.
+
+## Warranty (Phase 9)
+
+```mermaid
+erDiagram
+    Organization ||--o{ WarrantyPolicy : "policies"
+    WarrantyPolicy ||--o{ WarrantyAssignment : "assigned by"
+    Product ||--o{ WarrantyAssignment : "covered by"
+    Category ||--o{ WarrantyAssignment : "covered by"
+    WarrantyPolicy ||--o{ WarrantyClaim : "claimed under"
+    SaleLine ||--o{ WarrantyClaim : "till sale"
+    OnlineOrderLine ||--o{ WarrantyClaim : "online order"
+    SalesInvoiceLine ||--o{ WarrantyClaim : "trade invoice"
+    SerialNumber ||--o{ WarrantyClaim : "claimed serial"
+    WarrantyClaim ||--|{ ServiceEntry : "service history"
+
+    WarrantyPolicy { uuid id PK; string code; string name; int duration_months; text terms; bool is_active }
+    WarrantyAssignment { uuid id PK; uuid policy_id FK "null = no cover"; uuid product_id FK; uuid category_id FK; datetime valid_from; datetime valid_to }
+    WarrantyClaim { uuid id PK; string number; uuid branch_id FK; string status; string source_type; string source_number; decimal quantity; date purchased_on; date warranty_ends_on; json policy_snapshot; string decision_reason; uuid replacement_warehouse_id FK; string replacement_serial }
+    ServiceEntry { uuid id PK; string action; string status; text note; uuid recorded_by_id FK }
+```
+
+A claim points to exactly one of the three sale lines. A replacement is a `sales_issue` movement with document type `warranty_claim`, posted to cost of goods sold by the stock rule. Service entries are only ever added (no update or delete route).

@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 8 (customer accounts, CRM and credit) awaiting review, on top of Phases 0 to 7. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
+> **Status:** Phase 9 (returns, warranty, HR and analytics) in progress; Phases 0 to 8 awaiting review. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
 
 ## Stack
 
@@ -120,6 +120,10 @@ Double-entry books in QAR. The till, online payments and refunds, deliveries and
 ## Customer credit in one paragraph
 
 Quotations fix their prices, terms and a snapshot of where each price came from; a discount or price the salesperson may not give makes the quotation wait for a manager with `sales.approve`. An accepted quotation converts to a sales order line for line, once. Confirming an order locks the customer's row and checks exposure (posted receivables, invoices still posting and confirmed orders not yet invoiced) against the credit limit, so two orders cannot use the same headroom; a customer on hold is refused. Going over needs `customers.credit_override` in the branch and a reason, and is recorded and audited. Credit limits, terms and holds change only with a reason, keeping a history. Invoices issue the reserved stock and post a receivable with its due date, so statements and ageing come from the ledger. Till sales on account go through the same credit check under the same lock and post a receivable due after the customer's terms; returns of them go back to the account. Credit notes reduce an invoice (never below zero), post against its receivable and take goods back into quarantine at the cost they left with. A daily task emails reminders for overdue invoices, at most weekly. See ADR-0012.
+
+Online orders can be returned once handed over (Phase 9). Staff start a return from the online order, within the store's return window (14 days by default, set on Store settings). A manager authorises it, the warehouse receives the goods into quarantine, someone with stock approval restocks them or marks them damaged, and the refund goes back through the payment provider for no more than was paid. See ADR-0013.
+
+Warranty policies (Phase 9) are set once and assigned to products or categories from a date, so each sale keeps the cover it was sold with. Sign in as the owner, open **Warranty → Policies**, create a 12-month policy and assign it to a category. At the counter, **Warranty** looks a sale up by its number and shows whether each line is covered and until when; a serial-numbered item is claimed by its serial. A manager decides repair, replace or reject (with a reason), and a replacement is issued from stock. See ADR-0014.
 
 ## Online store in one paragraph
 
