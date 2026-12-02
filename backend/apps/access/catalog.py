@@ -91,8 +91,14 @@ PERMISSIONS: dict[str, str] = {
     "warranty.approve": "Decide warranty claims: repair, replace or reject",
     "warranty.policy": "Create warranty policies and choose which products they cover",
     # Employees (Phase 9)
-    "employees.view": "View employees",
-    "employees.manage": "Manage employees",
+    "employees.view": "View employees in the branches where it is held",
+    "employees.manage": "Add and edit employees, see personal details, move them between "
+    "branches and decide leave",
+    "attendance.view": "View shifts, attendance and leave",
+    "attendance.manage": "Plan shifts, record attendance and ask for leave",
+    "payroll.view": "View pay terms and payroll records",
+    "payroll.manage": "Set pay terms and pay components, and calculate payroll records",
+    "payroll.approve": "Approve a month's payroll record calculated by someone else",
     # Reports
     "reports.view": "View reports",
     "reports.export": "Export reports",
@@ -126,7 +132,8 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + _module("pos")
         + ["orders.fulfil", "reports.view", "customers.credit_override"]
         + _module("deliveries")
-        + ["warranty.view", "warranty.claim", "warranty.approve"],
+        + ["warranty.view", "warranty.claim", "warranty.approve"]
+        + ["employees.view", "attendance.view", "attendance.manage"],
     ),
     "Inventory Manager": (
         "Stock visibility, adjustments, transfers and stocktakes",
@@ -158,7 +165,8 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + ["suppliers.view", "inventory.view", "purchasing.view", "purchasing.invoice"]
         + ["sales.view", "customers.credit"]
         + _module("accounting")
-        + _module("reports"),
+        + _module("reports")
+        + ["employees.view", "payroll.view", "payroll.manage"],
     ),
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
@@ -173,7 +181,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",
-        VIEW_STRUCTURE + ["users.view"] + _module("employees"),
+        VIEW_STRUCTURE + ["users.view"] + _module("employees") + _module("attendance"),
     ),
     "Delivery Staff": (
         "Assigned deliveries and proof of delivery",

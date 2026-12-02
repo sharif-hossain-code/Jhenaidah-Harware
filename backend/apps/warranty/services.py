@@ -343,7 +343,7 @@ def create_claim(
         key = {"till": "sale_line", "online": "online_line", "invoice": "invoice_line"}[source.type]
         claim = WarrantyClaim.objects.create(
             organization_id=source.branch.organization_id,
-            number=next_number(source.branch.organization_id, "WC-"),
+            number=next_number(source.branch.organization_id, "WAR"),
             branch=source.branch, status=ClaimStatus.RECEIVED, source_type=source.type,
             **{key: source.line}, source_number=source.number, variant=variant,
             serial=serial_row, quantity=quantity,

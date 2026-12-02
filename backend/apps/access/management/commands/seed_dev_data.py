@@ -20,6 +20,7 @@ from apps.accounts.models import User
 from apps.catalog.sample_data import seed_sample_catalog
 from apps.customers.sample_data import seed_sample_customers
 from apps.delivery.sample_data import seed_sample_delivery
+from apps.employees.sample_data import seed_sample_hr
 from apps.inventory.sample_data import seed_sample_stock
 from apps.organizations.models import Branch, Organization, StockLocation, Warehouse
 from apps.pos.models import Register
@@ -53,6 +54,7 @@ USERS = [
     ("buyer", "Procurement Officer", "Procurement Officer", ScopeType.ORGANIZATION, None),
     ("driver1", "Rashid Khan", "Delivery Staff", ScopeType.BRANCH, "DOH"),
     ("accountant", "Accountant", "Accountant", ScopeType.ORGANIZATION, None),
+    ("hr.manager", "HR Manager", "HR Manager", ScopeType.ORGANIZATION, None),
 ]
 
 
@@ -128,9 +130,15 @@ class Command(BaseCommand):
             org, branches, {u.username: u for u in User.objects.filter(username="driver1")}
         )
         seed_sample_accounting(org, User.objects.get(username="accountant"))
+        seed_sample_hr(
+            org,
+            branches,
+            {u.username: u for u in User.objects.filter(organization=org)},
+            User.objects.get(username="hr.manager"),
+        )
         self.stdout.write(self.style.SUCCESS(
             "Seeded organization 'jhenaidah' with users: " + ", ".join(u[0] for u in USERS)
             + f"; online store with shop account {BUSINESS_EMAIL}; delivery zones, drivers"
             + " and vehicles; chart of accounts and this year's periods; retail, wholesale and"
-            + " contractor customers with credit terms"
+            + " contractor customers with credit terms; employees, leave types and sample pay"
         ))  # fmt: skip

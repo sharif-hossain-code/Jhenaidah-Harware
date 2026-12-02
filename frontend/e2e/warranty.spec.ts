@@ -113,7 +113,7 @@ test("a sale covered by a warranty is claimed, inspected, repaired and completed
   await page.getByLabel("Problem").fill("Bag hardened inside");
   await page.getByRole("button", { name: "Take in claim" }).click();
   await expect(
-    page.getByRole("heading", { name: /^Warranty claim WC-/ }),
+    page.getByRole("heading", { name: /^Warranty claim WAR-\d{6}$/ }),
   ).toBeVisible();
   await expect(page.getByTestId("claim-status")).toHaveText(
     "Received, waiting for inspection",

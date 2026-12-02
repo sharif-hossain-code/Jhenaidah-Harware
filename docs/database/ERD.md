@@ -382,3 +382,33 @@ erDiagram
 ```
 
 A claim points to exactly one of the three sale lines. A replacement is a `sales_issue` movement with document type `warranty_claim`, posted to cost of goods sold by the stock rule. Service entries are only ever added (no update or delete route).
+
+## Employees, attendance, leave and payroll records (Phase 9)
+
+```mermaid
+erDiagram
+    Employee |o--o| User : "login (commission)"
+    Department ||--o{ Employee : staff
+    Employee ||--|{ BranchAssignment : "works in"
+    Branch ||--o{ BranchAssignment : ""
+    Employee ||--o{ Shift : shifts
+    Employee ||--o{ Attendance : "one per day"
+    Employee ||--o{ LeaveRequest : leave
+    LeaveType ||--o{ LeaveRequest : ""
+    Employee ||--o{ Compensation : "pay terms from a date"
+    Compensation ||--o{ CompensationLine : components
+    PayComponent ||--o{ CompensationLine : ""
+    PayrollRun ||--o{ Payslip : payslips
+    Employee ||--o{ Payslip : ""
+
+    Employee { uuid id PK; string number; string full_name; string job_title; date hire_date; date end_date; string status; string national_id "HR only"; string bank_iban "HR only" }
+    BranchAssignment { uuid id PK; bool primary; date starts_on; date ends_on }
+    Shift { uuid id PK; datetime starts_at; datetime ends_at }
+    Attendance { uuid id PK; date date; string status; datetime check_in; datetime check_out }
+    LeaveRequest { uuid id PK; string number; date starts_on; date ends_on; int days; string status }
+    Compensation { uuid id PK; date starts_on; decimal base_salary "payroll only"; decimal commission_rate }
+    PayrollRun { uuid id PK; string number; int year; int month; int days_basis; string status; decimal total_net; uuid prepared_by_id FK; uuid approved_by_id FK }
+    Payslip { uuid id PK; decimal base_pay; decimal earnings; decimal deductions; decimal unpaid_leave; decimal commission; decimal net; json lines }
+```
+
+Payroll runs are records only: nothing is posted to the ledger and no WPS file is produced (ADR-0015).

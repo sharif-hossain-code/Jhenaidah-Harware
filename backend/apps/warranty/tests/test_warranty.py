@@ -3,6 +3,7 @@ the product that day; claims never cover more than was sold; serial-numbered ite
 are claimed by serial; repair, replace or reject, with a service history."""
 
 import datetime
+import re
 from decimal import Decimal as D
 
 import pytest
@@ -142,8 +143,8 @@ def test_a_claim_is_inspected_decided_and_replaced_from_stock(
     r = desk.post(CLAIMS, {**body, "serial": "dr-1"}, format="json")
     assert r.status_code == 201, r.content
     claim = r.json()
-    assert (claim["status"], claim["serial_number"], claim["number"][:3]) == ("received", "DR-1",
-                                                                              "WC-")  # fmt: skip
+    assert (claim["status"], claim["serial_number"]) == ("received", "DR-1")
+    assert re.fullmatch(r"WAR-\d{6}", claim["number"])
     assert claim["policy_snapshot"]["duration_months"] == 12
     assert claim["customer_name"] == "Ali Builder"
     again = desk.post(CLAIMS, {**body, "serial": "DR-1"}, format="json")

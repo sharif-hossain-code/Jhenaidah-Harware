@@ -191,7 +191,7 @@ def create_request(
             raise ReturnError("A return must be worth more than zero.", "zero_return")
         rma = ReturnRequest.objects.create(
             organization_id=order.organization_id,
-            number=next_number(order.organization_id, "RMA-"),
+            number=next_number(order.organization_id, "RMA"),
             order=order, branch=order.branch, warehouse=order.warehouse,
             status=ReturnStatus.REQUESTED, reason=reason, note=note[:300], total=total,
             policy_snapshot=snapshot, requested_by=user,

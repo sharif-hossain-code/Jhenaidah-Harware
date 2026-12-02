@@ -1409,6 +1409,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/StatementLine'
           description: ''
+  /api/v1/attendance/:
+    get:
+      operationId: attendance_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+      - in: query
+        name: date_to
+        schema:
+          type: string
+      - in: query
+        name: employee
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAttendanceList'
+          description: ''
+    post:
+      operationId: attendance_create
+      description: Record a day; recording it again corrects it and needs a reason.
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttendanceInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttendanceInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attendance'
+          description: ''
   /api/v1/audit-events/:
     get:
       operationId: audit_events_list
@@ -4379,6 +4442,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeliveryZone'
           description: ''
+  /api/v1/departments/:
+    get:
+      operationId: departments_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - departments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDepartmentList'
+          description: ''
+    post:
+      operationId: departments_create
+      tags:
+      - departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Department'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Department'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Department'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+  /api/v1/departments/{id}/:
+    patch:
+      operationId: departments_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this department.
+        required: true
+      tags:
+      - departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartment'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
   /api/v1/drivers/:
     get:
       operationId: drivers_list
@@ -4516,6 +4658,340 @@ paths:
               schema:
                 $ref: '#/components/schemas/Driver'
           description: ''
+  /api/v1/employees/:
+    get:
+      operationId: employees_list
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: department
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - employees
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmployeeList'
+          description: ''
+    post:
+      operationId: employees_create
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployeeWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployeeWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeePersonal'
+          description: ''
+  /api/v1/employees/{id}/:
+    get:
+      operationId: employees_retrieve
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      tags:
+      - employees
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+    patch:
+      operationId: employees_partial_update
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeWrite'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeePersonal'
+          description: ''
+  /api/v1/employees/{id}/assign/:
+    post:
+      operationId: employees_assign_create
+      description: Move the employee to a branch (primary) or add a branch they also
+        work in.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchAssignInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BranchAssignInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BranchAssignInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+  /api/v1/employees/{id}/assignments/:
+    get:
+      operationId: employees_assignments_list
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - employees
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAssignmentList'
+          description: ''
+  /api/v1/employees/{id}/end-assignment/:
+    post:
+      operationId: employees_end_assignment_create
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndAssignmentInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EndAssignmentInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EndAssignmentInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+  /api/v1/employees/{id}/left/:
+    post:
+      operationId: employees_left_create
+      description: Record the employee's last day; their branch assignments end that
+        day.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeftInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeftInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeftInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeePersonal'
+          description: ''
+  /api/v1/employees/{id}/pay/:
+    get:
+      operationId: employees_pay_list
+      description: Pay terms, newest first. Only organization-wide ``payroll.view``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - employees
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCompensationList'
+          description: ''
+  /api/v1/employees/{id}/set-pay/:
+    post:
+      operationId: employees_set_pay_create
+      description: |-
+        Branch staff see the employees of their branches without personal details; HR
+        (``employees.manage``) sees everything but pay; pay needs ``payroll.view``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompensationInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompensationInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompensationInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compensation'
+          description: ''
   /api/v1/goods-receipts/:
     get:
       operationId: goods_receipts_list
@@ -4630,6 +5106,272 @@ paths:
           description: ''
         '503':
           description: No response body
+  /api/v1/leave-requests/:
+    get:
+      operationId: leave_requests_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+      - in: query
+        name: date_to
+        schema:
+          type: string
+      - in: query
+        name: employee
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - leave-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLeaveRequestList'
+          description: ''
+    post:
+      operationId: leave_requests_create
+      tags:
+      - leave-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/leave-requests/{id}/:
+    get:
+      operationId: leave_requests_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this leave request.
+        required: true
+      tags:
+      - leave-requests
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/leave-requests/{id}/approve/:
+    post:
+      operationId: leave_requests_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this leave request.
+        required: true
+      tags:
+      - leave-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/leave-requests/{id}/cancel/:
+    post:
+      operationId: leave_requests_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this leave request.
+        required: true
+      tags:
+      - leave-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/leave-requests/{id}/reject/:
+    post:
+      operationId: leave_requests_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this leave request.
+        required: true
+      tags:
+      - leave-requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveNote'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/leave-types/:
+    get:
+      operationId: leave_types_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - leave-types
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLeaveTypeList'
+          description: ''
+    post:
+      operationId: leave_types_create
+      tags:
+      - leave-types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveType'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveType'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveType'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveType'
+          description: ''
+  /api/v1/leave-types/{id}/:
+    patch:
+      operationId: leave_types_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this leave type.
+        required: true
+      tags:
+      - leave-types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaveType'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaveType'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaveType'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveType'
+          description: ''
   /api/v1/lots/:
     get:
       operationId: lots_list
@@ -4985,6 +5727,75 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organization'
           description: ''
+  /api/v1/pay-components/:
+    get:
+      operationId: pay_components_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - pay-components
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPayComponentList'
+          description: ''
+    post:
+      operationId: pay_components_create
+      tags:
+      - pay-components
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayComponent'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayComponent'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayComponent'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayComponent'
+          description: ''
+  /api/v1/pay-components/{id}/archive/:
+    post:
+      operationId: pay_components_archive_create
+      description: New pay terms cannot use it; existing terms keep it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pay component.
+        required: true
+      tags:
+      - pay-components
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayComponent'
+          description: ''
   /api/v1/payments/sandbox/{reference}/:
     get:
       operationId: payments_sandbox_retrieve
@@ -5076,6 +5887,123 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/payroll-runs/:
+    get:
+      operationId: payroll_runs_list
+      description: Monthly payroll records. Not statutory payroll and not a WPS file.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - payroll-runs
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPayrollRunList'
+          description: ''
+    post:
+      operationId: payroll_runs_create
+      description: Monthly payroll records. Not statutory payroll and not a WPS file.
+      tags:
+      - payroll-runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollRunInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayrollRunInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayrollRunInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRunDetail'
+          description: ''
+  /api/v1/payroll-runs/{id}/:
+    get:
+      operationId: payroll_runs_retrieve
+      description: Monthly payroll records. Not statutory payroll and not a WPS file.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payroll run.
+        required: true
+      tags:
+      - payroll-runs
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRunDetail'
+          description: ''
+  /api/v1/payroll-runs/{id}/approve/:
+    post:
+      operationId: payroll_runs_approve_create
+      description: Someone other than the person who last calculated it approves it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payroll run.
+        required: true
+      tags:
+      - payroll-runs
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRunDetail'
+          description: ''
+  /api/v1/payroll-runs/{id}/recalculate/:
+    post:
+      operationId: payroll_runs_recalculate_create
+      description: Calculate a draft again after pay, leave or sales changed.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payroll run.
+        required: true
+      tags:
+      - payroll-runs
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRunDetail'
           description: ''
   /api/v1/permissions/:
     get:
@@ -9946,6 +10874,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSerialNumberList'
           description: ''
+  /api/v1/shifts/:
+    get:
+      operationId: shifts_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+      - in: query
+        name: date_to
+        schema:
+          type: string
+      - in: query
+        name: employee
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - shifts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedShiftList'
+          description: ''
+    post:
+      operationId: shifts_create
+      tags:
+      - shifts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Shift'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Shift'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Shift'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/shifts/{id}/:
+    delete:
+      operationId: shifts_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shift.
+        required: true
+      tags:
+      - shifts
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/shop/account/:
     get:
       operationId: shop_account_retrieve
@@ -14764,6 +15772,164 @@ components:
           nullable: true
       required:
       - policy
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        branch_name:
+          type: string
+          readOnly: true
+        primary:
+          type: boolean
+          readOnly: true
+        starts_on:
+          type: string
+          format: date
+          readOnly: true
+        ends_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+      required:
+      - branch
+      - branch_code
+      - branch_name
+      - ends_on
+      - id
+      - primary
+      - starts_on
+    Attendance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        employee:
+          type: string
+          format: uuid
+          readOnly: true
+        employee_number:
+          type: string
+          readOnly: true
+        employee_name:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AttendanceStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        check_in:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        check_out:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        worked_minutes:
+          type: integer
+          nullable: true
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        recorded_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - branch
+      - branch_code
+      - check_in
+      - check_out
+      - date
+      - employee
+      - employee_name
+      - employee_number
+      - id
+      - note
+      - recorded_by_name
+      - status
+      - status_label
+      - updated_at
+      - worked_minutes
+    AttendanceInput:
+      type: object
+      properties:
+        employee:
+          type: string
+          format: uuid
+        branch:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/AttendanceStatusEnum'
+        check_in:
+          type: string
+          format: date-time
+          nullable: true
+        check_out:
+          type: string
+          format: date-time
+          nullable: true
+        note:
+          type: string
+          default: ''
+        reason:
+          type: string
+          default: ''
+      required:
+      - branch
+      - date
+      - employee
+      - status
+    AttendanceStatusEnum:
+      enum:
+      - present
+      - absent
+      - leave
+      - 'off'
+      type: string
+      description: |-
+        * `present` - Present
+        * `absent` - Absent
+        * `leave` - On leave
+        * `off` - Day off
     AuditEvent:
       type: object
       properties:
@@ -14888,6 +16054,21 @@ components:
       - id
       - name
       - updated_at
+    BranchAssignInput:
+      type: object
+      properties:
+        branch:
+          type: string
+          format: uuid
+        starts_on:
+          type: string
+          format: date
+        primary:
+          type: boolean
+          default: true
+      required:
+      - branch
+      - starts_on
     Brand:
       type: object
       properties:
@@ -15318,6 +16499,104 @@ components:
         * `meeting` - Meeting
         * `note` - Note
         * `reminder` - Payment reminder
+    Compensation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        starts_on:
+          type: string
+          format: date
+          readOnly: true
+        base_salary:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        commission_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompensationLine'
+          readOnly: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base_salary
+      - commission_rate
+      - created_at
+      - created_by_name
+      - id
+      - lines
+      - note
+      - starts_on
+    CompensationInput:
+      type: object
+      properties:
+        starts_on:
+          type: string
+          format: date
+        base_salary:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        commission_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '0.00'
+        note:
+          type: string
+          default: ''
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayLineInput'
+      required:
+      - base_salary
+      - starts_on
+    CompensationLine:
+      type: object
+      properties:
+        component:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - amount
+      - code
+      - component
+      - kind
+      - name
     Complete:
       type: object
       properties:
@@ -16532,6 +17811,25 @@ components:
       - code
       - id
       - name
+    Department:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        is_active:
+          type: boolean
+      required:
+      - code
+      - id
+      - name
     Destination:
       type: object
       properties:
@@ -16675,6 +17973,271 @@ components:
       - name
       - phone
       - username
+    Employee:
+      type: object
+      description: Personal details are added only for ``employees.manage`` (see the
+        view).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        full_name_ar:
+          type: string
+          readOnly: true
+        job_title:
+          type: string
+          readOnly: true
+        department:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        department_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        hire_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EmployeeStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        username:
+          type: string
+          readOnly: true
+        branches:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - branches
+      - department
+      - department_name
+      - email
+      - end_date
+      - full_name
+      - full_name_ar
+      - hire_date
+      - id
+      - job_title
+      - number
+      - phone
+      - status
+      - status_label
+      - user
+      - username
+    EmployeePersonal:
+      type: object
+      description: Personal details are added only for ``employees.manage`` (see the
+        view).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        full_name_ar:
+          type: string
+          readOnly: true
+        job_title:
+          type: string
+          readOnly: true
+        department:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        department_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        hire_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EmployeeStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        username:
+          type: string
+          readOnly: true
+        branches:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        national_id:
+          type: string
+          readOnly: true
+        nationality:
+          type: string
+          readOnly: true
+        date_of_birth:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        bank_iban:
+          type: string
+          readOnly: true
+        emergency_contact:
+          type: string
+          readOnly: true
+      required:
+      - bank_iban
+      - branches
+      - date_of_birth
+      - department
+      - department_name
+      - email
+      - emergency_contact
+      - end_date
+      - full_name
+      - full_name_ar
+      - hire_date
+      - id
+      - job_title
+      - national_id
+      - nationality
+      - number
+      - phone
+      - status
+      - status_label
+      - user
+      - username
+    EmployeeStatusEnum:
+      enum:
+      - active
+      - left
+      type: string
+      description: |-
+        * `active` - Working
+        * `left` - Left the business
+    EmployeeWrite:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 200
+        full_name_ar:
+          type: string
+          maxLength: 200
+        job_title:
+          type: string
+          maxLength: 120
+        department:
+          type: string
+          format: uuid
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        hire_date:
+          type: string
+          format: date
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        branch:
+          type: string
+          format: uuid
+          writeOnly: true
+        national_id:
+          type: string
+          maxLength: 30
+        nationality:
+          type: string
+          maxLength: 60
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        bank_iban:
+          type: string
+          maxLength: 34
+        emergency_contact:
+          type: string
+          maxLength: 200
+      required:
+      - full_name
+      - hire_date
+      - job_title
+    EndAssignmentInput:
+      type: object
+      properties:
+        assignment:
+          type: string
+          format: uuid
+        ends_on:
+          type: string
+          format: date
+      required:
+      - assignment
+      - ends_on
     Expense:
       type: object
       properties:
@@ -17503,6 +19066,163 @@ components:
       description: |-
         * `en` - English
         * `ar` - Arabic
+    LeaveInput:
+      type: object
+      properties:
+        employee:
+          type: string
+          format: uuid
+        leave_type:
+          type: string
+          format: uuid
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        reason:
+          type: string
+          default: ''
+      required:
+      - employee
+      - ends_on
+      - leave_type
+      - starts_on
+    LeaveNote:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+    LeaveRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        employee:
+          type: string
+          format: uuid
+          readOnly: true
+        employee_number:
+          type: string
+          readOnly: true
+        employee_name:
+          type: string
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        leave_type:
+          type: string
+          format: uuid
+          readOnly: true
+        leave_type_name:
+          type: string
+          readOnly: true
+        paid:
+          type: boolean
+          readOnly: true
+        starts_on:
+          type: string
+          format: date
+          readOnly: true
+        ends_on:
+          type: string
+          format: date
+          readOnly: true
+        days:
+          type: integer
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LeaveStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        decision_note:
+          type: string
+          readOnly: true
+        decided_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - branch_code
+      - created_at
+      - created_by_name
+      - days
+      - decided_at
+      - decided_by_name
+      - decision_note
+      - employee
+      - employee_name
+      - employee_number
+      - ends_on
+      - id
+      - leave_type
+      - leave_type_name
+      - number
+      - paid
+      - reason
+      - starts_on
+      - status
+      - status_label
+    LeaveStatusEnum:
+      enum:
+      - requested
+      - approved
+      - rejected
+      - cancelled
+      type: string
+      description: |-
+        * `requested` - Waiting for approval
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `cancelled` - Cancelled
+    LeaveType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        paid:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - code
+      - id
+      - name
     LedgerAccount:
       type: object
       properties:
@@ -17542,6 +19262,14 @@ components:
       - id
       - name
       - type
+    LeftInput:
+      type: object
+      properties:
+        end_date:
+          type: string
+          format: date
+      required:
+      - end_date
     LineInput:
       type: object
       properties:
@@ -18209,6 +19937,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Adjustment'
+    PaginatedAssignmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignment'
+    PaginatedAttendanceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attendance'
     PaginatedAuditEventList:
       type: object
       required:
@@ -18301,6 +20075,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Communication'
+    PaginatedCompensationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Compensation'
     PaginatedCoverageLineList:
       type: object
       required:
@@ -18393,6 +20190,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DeliveryZone'
+    PaginatedDepartmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
     PaginatedDriverList:
       type: object
       required:
@@ -18416,6 +20236,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Driver'
+    PaginatedEmployeeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
     PaginatedExpenseList:
       type: object
       required:
@@ -18508,6 +20351,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Journal'
+    PaginatedLeaveRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaveRequest'
+    PaginatedLeaveTypeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaveType'
     PaginatedLotList:
       type: object
       required:
@@ -18577,6 +20466,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PartnerPayment'
+    PaginatedPayComponentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayComponent'
+    PaginatedPayrollRunList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollRun'
     PaginatedPickListList:
       type: object
       required:
@@ -18968,6 +20903,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Session'
+    PaginatedShiftList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shift'
     PaginatedSpecificationList:
       type: object
       required:
@@ -19990,6 +21948,21 @@ components:
           minimum: 0
         is_active:
           type: boolean
+    PatchedDepartment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        is_active:
+          type: boolean
     PatchedDriver:
       type: object
       properties:
@@ -20020,6 +21993,76 @@ components:
           type: string
           readOnly: true
           nullable: true
+        is_active:
+          type: boolean
+    PatchedEmployeeWrite:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 200
+        full_name_ar:
+          type: string
+          maxLength: 200
+        job_title:
+          type: string
+          maxLength: 120
+        department:
+          type: string
+          format: uuid
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        hire_date:
+          type: string
+          format: date
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        branch:
+          type: string
+          format: uuid
+          writeOnly: true
+        national_id:
+          type: string
+          maxLength: 30
+        nationality:
+          type: string
+          maxLength: 60
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        bank_iban:
+          type: string
+          maxLength: 34
+        emergency_contact:
+          type: string
+          maxLength: 200
+    PatchedLeaveType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        paid:
+          type: boolean
         is_active:
           type: boolean
     PatchedLedgerAccount:
@@ -20873,6 +22916,55 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PayComponent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        kind:
+          $ref: '#/components/schemas/PayComponentKindEnum'
+        kind_label:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - code
+      - id
+      - is_active
+      - kind
+      - kind_label
+      - name
+    PayComponentKindEnum:
+      enum:
+      - earning
+      - deduction
+      type: string
+      description: |-
+        * `earning` - Earning
+        * `deduction` - Deduction
+    PayLineInput:
+      type: object
+      properties:
+        component:
+          type: string
+          format: uuid
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - component
     Payment:
       type: object
       properties:
@@ -20965,6 +23057,260 @@ components:
         * `paid` - Paid
         * `refund_pending` - Refund in progress
         * `refunded` - Refunded
+    PayrollRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        year:
+          type: integer
+          readOnly: true
+        month:
+          type: integer
+          readOnly: true
+        days_basis:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PayrollRunStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        total_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        employees:
+          type: integer
+          readOnly: true
+        skipped:
+          readOnly: true
+        prepared_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        calculated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        approved_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        statutory:
+          type: boolean
+          readOnly: true
+        disclaimer:
+          type: string
+          readOnly: true
+      required:
+      - approved_at
+      - approved_by_name
+      - calculated_at
+      - days_basis
+      - disclaimer
+      - employees
+      - id
+      - month
+      - number
+      - prepared_by_name
+      - skipped
+      - status
+      - status_label
+      - statutory
+      - total_net
+      - year
+    PayrollRunDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        year:
+          type: integer
+          readOnly: true
+        month:
+          type: integer
+          readOnly: true
+        days_basis:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PayrollRunStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        total_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        employees:
+          type: integer
+          readOnly: true
+        skipped:
+          readOnly: true
+        prepared_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        calculated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        approved_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        statutory:
+          type: boolean
+          readOnly: true
+        disclaimer:
+          type: string
+          readOnly: true
+        payslips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payslip'
+          readOnly: true
+      required:
+      - approved_at
+      - approved_by_name
+      - calculated_at
+      - days_basis
+      - disclaimer
+      - employees
+      - id
+      - month
+      - number
+      - payslips
+      - prepared_by_name
+      - skipped
+      - status
+      - status_label
+      - statutory
+      - total_net
+      - year
+    PayrollRunInput:
+      type: object
+      properties:
+        year:
+          type: integer
+        month:
+          type: integer
+        days_basis:
+          type: integer
+          default: 30
+      required:
+      - month
+      - year
+    PayrollRunStatusEnum:
+      enum:
+      - draft
+      - approved
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `approved` - Approved
+    Payslip:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        employee:
+          type: string
+          format: uuid
+          readOnly: true
+        employee_number:
+          type: string
+          readOnly: true
+        employee_name:
+          type: string
+          readOnly: true
+        days_employed:
+          type: integer
+          readOnly: true
+        base_pay:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        earnings:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        deductions:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        unpaid_leave_days:
+          type: integer
+          readOnly: true
+        unpaid_leave:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        commission_sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        commission:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        lines:
+          readOnly: true
+      required:
+      - base_pay
+      - commission
+      - commission_sales
+      - days_employed
+      - deductions
+      - earnings
+      - employee
+      - employee_name
+      - employee_number
+      - id
+      - lines
+      - net
+      - unpaid_leave
+      - unpaid_leave_days
     Period:
       type: object
       properties:
@@ -25160,6 +27506,46 @@ components:
           maxLength: 300
       required:
       - reason
+    Shift:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        employee:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+          readOnly: true
+        employee_name:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+        branch_code:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+          maxLength: 200
+      required:
+      - branch
+      - branch_code
+      - employee
+      - employee_name
+      - employee_number
+      - ends_at
+      - id
+      - starts_at
     ShopCartInput:
       type: object
       properties:

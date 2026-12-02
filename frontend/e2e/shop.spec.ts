@@ -158,7 +158,7 @@ test("Arabic checkout: a declined payment is retried, then the order is picked u
   await page.getByLabel("Reason").selectOption("defective");
   await page.getByLabel("Note").fill("Cracked at one end");
   await page.getByRole("button", { name: "Ask for the return" }).click();
-  await expect(page.getByRole("heading", { name: /^Return RMA-/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Return RMA-\d{6}$/ })).toBeVisible();
   const returnStatus = page.getByTestId("return-status").filter({ visible: true });
   await expect(returnStatus).toHaveText("Waiting for authorisation");
   await page.getByRole("button", { name: "Authorise" }).click();

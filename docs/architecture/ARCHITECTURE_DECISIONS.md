@@ -311,7 +311,7 @@ Each record has context, decision, alternatives, consequences and date. Change a
 
 **Decision.**
 
-- *A `warranty` app* holds `WarrantyPolicy` (a code, a duration of 1 to 240 months and the terms), `WarrantyAssignment` (which policy covers a product or a category, and from when to when), `WarrantyClaim` (`WC-`) and `ServiceEntry`, an append-only service history of each claim.
+- *A `warranty` app* holds `WarrantyPolicy` (a code, a duration of 1 to 240 months and the terms), `WarrantyAssignment` (which policy covers a product or a category, and from when to when), `WarrantyClaim` (`WAR-`) and `ServiceEntry`, an append-only service history of each claim.
 - *Policies are never edited.* A different period or different terms is a new policy, and the old one can be archived. So the policy a claim points to always says what was promised.
 - *Assignments are dated.* Assigning a policy to a product or category closes the current assignment and opens a new one; assigning "no policy" ends cover for later sales. The database allows one current assignment per product and per category. The policy for a sale is the one assigned on the day of sale: the product's own first, then its category, then the parent categories. Later changes do not touch goods already sold.
 - *Eligibility is worked out from the original sale.* Staff look a sale up by its number (`INV-…`, an online order or a trade invoice) in branches they may see. Cover runs from the sale date (for online orders, the hand-over date) for the policy's months. The claim copies the policy (`policy_snapshot`), the purchase date and the end of cover, and refuses goods without a policy (`no_warranty`) or past their cover (`out_of_warranty`).
@@ -326,3 +326,38 @@ Each record has context, decision, alternatives, consequences and date. Change a
 - *A warranty expense account for replacements.* Left to the accountant: posting to cost of goods sold keeps the stock and the ledger reconciled without a new mapping. The accountant can ask for a separate account later.
 
 **Consequences.** A cashier can say at the counter whether an item is covered and until when, and the claim keeps the promise made on the sale day. Not built yet: charging for repairs outside cover, sending items to the supplier or manufacturer under their warranty, and claims by customers themselves on the storefront.
+
+## ADR-0015: Employee records, attendance, leave and payroll records
+
+- **Date:** 2 December 2026
+- **Status:** Proposed (part of Phase 9 review)
+
+**Context.** Phase 9 asks for employee records and branch assignments; shifts, attendance and leave; and configurable payroll records and commissions "where approved". Its acceptance criteria say employee data is restricted by role and payroll is not represented as legally compliant unless separately validated. Section 1.1 forbids claiming Qatar payroll or WPS compliance, and section 2 leaves full statutory payroll out of scope until Qatar-specific requirements are confirmed.
+
+**Decision.**
+
+- *One `employees` app* holds employee records, shifts, attendance, leave and payroll records. They share one person record and one set of permissions, so separate apps would only add cross-app imports.
+- *Employees* have a number (`EMP-0001`), job title, department and an optional link to a login (used for commission). Branch assignments are dated: moving someone closes the current assignment and opens a new one, and an employee can also work in other branches. The database allows one current main branch per employee.
+- *Who sees what.*
+  - `employees.view` shows the employees who work today in the user's branches. Branch managers hold it for their branch; HR and accountants hold it organization-wide.
+  - Personal details (ID number, nationality, date of birth, bank account, emergency contact) appear only for `employees.manage`, which is organization-wide (HR).
+  - Pay appears only for `payroll.view`, which is organization-wide (accountants and the owner). HR does not see pay.
+  - Audit records name the fields that changed, never their values.
+- *Shifts and attendance* are kept by each branch with `attendance.manage`. Shifts cannot overlap for one person, and a shift that has started cannot be removed. There is one attendance record per person per day, never for a future day. Recording a day again is a correction: it needs a reason, and the audit keeps the before and after values.
+- *Leave.* The branch asks for leave (`attendance.manage`), and HR approves or refuses it with a reason (`employees.manage`). Requests cannot overlap. Approved leave can be cancelled only by HR. Leave types are configurable and marked as paid or unpaid.
+- *Pay terms* (`Compensation`) are never edited: a change starts from a date. Each term has a base salary, a commission rate and fixed amounts for configurable components, which are allowances (earnings) or deductions such as an advance repayment. Terms cannot start inside a month whose payroll is approved.
+- *Payroll runs* are one per month, worked out by `payroll.manage`:
+  - Base pay is pro-rated by calendar days for joiners and leavers.
+  - Fixed components are added or taken off.
+  - Approved unpaid leave days are deducted at base ÷ the run's day basis (28 to 31, default 30).
+  - Commission is the rate × the employee's net sales (`docs/development/KPI_DEFINITIONS.md`).
+  - Employees without pay terms are listed as skipped.
+  - A draft can be worked out again. `payroll.approve` approves it, and the approver must be someone other than whoever last calculated it (a database check). An approved month cannot change.
+- *Not statutory, not posted.* Every payroll response carries `statutory: false` and a disclaimer, and every payroll screen shows it. Runs are records. They make no WPS file and post nothing to the ledger: posting payroll is an accounting policy that the accountant must approve first (section 18.2).
+
+**Alternatives considered.**
+
+- *Editable pay with an audit trail.* Rejected for the same reason as warranty policies: a record must show the terms that applied to a month.
+- *Posting approved runs to salaries expense and payroll payable.* Deferred until the accountant approves the accounts and the payment flow.
+
+**Consequences.** Branches run attendance and leave for their people. HR keeps personal records without seeing pay. The accountant prepares monthly pay records that the owner approves. Not built yet: end-of-service gratuity, overtime rules, leave balances and accrual, WPS salary files, payslip PDFs and employee self-service. All of these wait for confirmed Qatar rules.

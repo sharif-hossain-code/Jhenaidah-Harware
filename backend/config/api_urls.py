@@ -20,6 +20,7 @@ from apps.catalog.api import (
 from apps.customers import api as cust_api
 from apps.customers.api import CustomerGroupViewSet, CustomerViewSet
 from apps.delivery import api as delivery_api
+from apps.employees import api as hr_api
 from apps.inventory.api import (
     LotViewSet,
     ReorderRuleViewSet,
@@ -116,6 +117,14 @@ router.register("sale-returns", SaleReturnViewSet, basename="sale-return")
 router.register("return-requests", returns_api.ReturnRequestViewSet, basename="return-request")
 router.register("warranty-policies", warranty_api.WarrantyPolicyViewSet, basename="warranty-policy")
 router.register("warranty-claims", warranty_api.WarrantyClaimViewSet, basename="warranty-claim")
+router.register("departments", hr_api.DepartmentViewSet, basename="department")
+router.register("employees", hr_api.EmployeeViewSet, basename="employee")
+router.register("shifts", hr_api.ShiftViewSet, basename="shift")
+router.register("attendance", hr_api.AttendanceViewSet, basename="attendance")
+router.register("leave-types", hr_api.LeaveTypeViewSet, basename="leave-type")
+router.register("leave-requests", hr_api.LeaveRequestViewSet, basename="leave-request")
+router.register("pay-components", hr_api.PayComponentViewSet, basename="pay-component")
+router.register("payroll-runs", hr_api.PayrollRunViewSet, basename="payroll-run")
 router.register("online-orders", shop_api.OnlineOrderViewSet, basename="online-order")
 # Phase 6: fulfilment and delivery
 router.register("delivery-zones", delivery_api.DeliveryZoneViewSet, basename="delivery-zone")

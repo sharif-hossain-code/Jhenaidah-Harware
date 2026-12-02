@@ -102,6 +102,16 @@
 | `warranty_warrantypolicy` | unique (`organization`, `code`); check `duration_months` between 1 and 240 | Policies have no update route; a change is a new policy |
 | `warranty_warrantyassignment` | check exactly one of `product`, `category`; check `valid_to` is empty or after `valid_from`; unique current (`valid_to` empty) assignment per product and per category | The policy for a sale is the one current on the sale day |
 | `warranty_warrantyclaim` | unique (`organization`, `number`); check `quantity > 0`; check exactly one of `sale_line`, `online_line`, `invoice_line` matching `source_type`; check `warranty_ends_on >= purchased_on`; a rejected claim has a reason | Claims never cover more than was sold, and a serial has one open claim (service, under the source line lock) |
+| `employees_department`, `employees_leavetype`, `employees_paycomponent` | unique (`organization`, `code`) | |
+| `employees_employee` | unique (`organization`, `number`); `user` one-to-one; check `end_date >= hire_date`; an employee who left has an end date | |
+| `employees_branchassignment` | check `ends_on` empty or on/after `starts_on`; unique current main branch per employee; unique current assignment per employee and branch | |
+| `employees_shift` | check `ends_at > starts_at` | No overlapping shifts per employee (service, under the employee row lock) |
+| `employees_attendance` | unique (`employee`, `date`); present needs a check-in; check-out after check-in | Corrections need a reason and are audited |
+| `employees_leaverequest` | unique (`organization`, `number`); check `ends_on >= starts_on`, `days > 0`; a rejected request has a reason | No overlapping open or approved leave (service, under the employee row lock) |
+| `employees_compensation` | unique (`employee`, `starts_on`); check base `>= 0`, commission rate 0 to 100 | Never edited; cannot start inside an approved payroll month (service) |
+| `employees_compensationline` | unique (`compensation`, `component`); check `amount > 0` | |
+| `employees_payrollrun` | unique (`organization`, `year`, `month`); check month 1 to 12, day basis 28 to 31; approver differs from preparer; an approved run has an approver | |
+| `employees_payslip` | unique (`run`, `employee`); check `net >= 0` and net = base + earnings + commission − deductions − unpaid leave | |
 | `sales_salepayment` (Phase 8) | method may be `on_account`; the change rule still allows change on cash only | An on-account sale is checked against credit under a customer row lock |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6), journal lines (20, 4). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).

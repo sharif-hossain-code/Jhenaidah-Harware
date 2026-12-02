@@ -3,6 +3,7 @@ a manager, received into quarantine, inspected line by line, refunded through th
 provider for no more than was paid. Stock, revenue and refunds reconcile."""
 
 import datetime
+import re
 from decimal import Decimal as D
 
 import pytest
@@ -91,7 +92,8 @@ def test_a_return_is_authorised_received_inspected_and_refunded(
     r = ask(cashier, order, "1")
     assert r.status_code == 201, r.content
     rma = r.json()
-    assert (rma["status"], rma["total"], rma["number"][:4]) == ("requested", "18.50", "RMA-")
+    assert (rma["status"], rma["total"]) == ("requested", "18.50")
+    assert re.fullmatch(r"RMA-\d{6}", rma["number"])
     assert rma["policy_snapshot"] == {"window_days": 14, "allow_change_of_mind": True}
     # Never more than was handed over less what open requests already ask back.
     over = ask(cashier, order, "2")

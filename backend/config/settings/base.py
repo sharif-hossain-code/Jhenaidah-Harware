@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.orders",
     "apps.returns",
     "apps.warranty",
+    "apps.employees",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -216,6 +217,10 @@ SPECTACULAR_SETTINGS = {
         "ReturnReasonEnum": "apps.returns.models.ReturnReason",
         "ReturnRequestStatusEnum": "apps.returns.models.ReturnStatus",
         "WarrantyClaimStatusEnum": "apps.warranty.models.ClaimStatus",
+        "EmployeeStatusEnum": "apps.employees.models.EmployeeStatus",
+        "AttendanceStatusEnum": "apps.employees.models.AttendanceStatus",
+        "LeaveStatusEnum": "apps.employees.models.LeaveStatus",
+        "PayrollRunStatusEnum": "apps.employees.models.RunStatus",
         "InspectionResultEnum": ["restocked", "damaged"],
         "SaleStatusEnum": "apps.sales.models.SaleStatus",
         "RegisterSessionStatusEnum": "apps.pos.models.SessionStatus",
