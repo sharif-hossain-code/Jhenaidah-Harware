@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 1 December 2026 (Phase 4)
+Last updated: 2 December 2026 (Phase 9 implemented)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -12,13 +12,193 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 1 | Identity, organization and access control | **Implemented, awaiting owner approval** |
 | 2 | Product catalogue, units and pricing | **Implemented, awaiting owner approval** |
 | 3 | Inventory, suppliers and procurement | **Implemented, awaiting owner approval** |
-| 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** |
-| 5 | E-commerce storefront and online checkout | Planned |
-| 6 | Order fulfilment and delivery | Planned |
-| 7 | Accounting and financial control | Planned |
-| 8 | Customer accounts, CRM and credit | Planned |
-| 9 | Returns, warranty, HR and analytics | Planned |
+| 4 | Sales foundation and physical POS | **Implemented, awaiting owner approval and the supervised hardware test** (hardware test on hold at the owner's request) |
+| 5 | E-commerce storefront and online checkout | **Implemented, awaiting owner approval** (sandbox payments only; no real gateway chosen yet) |
+| 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges now post to their own income account, Phase 7) |
+| 7 | Accounting and financial control | **Implemented, awaiting owner approval and the accountant's validation** (the gate: an accountant must validate the scenarios in `docs/accounting/ACCOUNTING_POLICY.md` before production use) |
+| 8 | Customer accounts, CRM and credit | **Implemented, awaiting owner approval** (the gate: the owner validates the retail, wholesale and contractor scenarios) |
+| 9 | Returns, warranty, HR and analytics | **Implemented, awaiting owner approval** (the gate: business users validate the after-sales and management reporting scenarios) |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 9 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Return authorisation and inspection | Done (online orders; till returns and credit notes from earlier phases) | `ReturnRequest` (`RMA-`): ask (`sales.create`), authorise or reject with a reason (`sales.refund`), receive (`inventory.receive`), inspect each line (`inventory.approve`); `/api/v1/return-requests/`, `/erp/returns`, "Start a return" on the online order; ADR-0013 |
+| 2 | Restock, quarantine and damage dispositions | Done | Returned goods (online returns, credit notes, till returns) go into quarantine at their issue cost; inspection moves them to on-hand or damaged |
+| 3 | Refunds, exchanges and credit notes | Done | Online: refund through the provider for the value received, never more than is left of the payment, retried if refused; trade: credit notes; till: refunds. Exchanges are a return plus a new sale (ADR-0013) |
+| 4 | Warranty policies and claim intake | Done | `WarrantyPolicy` (never edited), dated `WarrantyAssignment` per product or category (`warranty.policy`, organization-wide); coverage lookup by sale number; `WarrantyClaim` (`WAR-`) from a till sale, online order or trade invoice (`warranty.claim`); `/api/v1/warranty-policies/`, `/api/v1/warranty-claims/`, `/erp/warranty`, `/erp/warranty/policies`; ADR-0014 |
+| 5 | Repair, replacement and rejection workflows | Done | Inspect with a note, decide repair, replace or reject with a reason (`warranty.approve`), complete; a replacement issues stock from a chosen warehouse (cost of goods sold); append-only service history; every step audited |
+| 6 | Serial number linkage | Done | Serial-numbered items are claimed by a serial sold on that line, one per claim, one open claim per serial; a replacement names the serial issued |
+| 7 | Employee records and branch assignments | Done | `Employee` (`EMP-0001`, optional login link), departments, dated `BranchAssignment` (one current main branch); personal details only for `employees.manage`, pay only for `payroll.view`; `/api/v1/employees/`, `/api/v1/departments/`, `/erp/employees`; ADR-0015 |
+| 8 | Shifts, attendance and leave records | Done | Shifts (no overlaps), one attendance record per person per day (corrections need a reason, audited before and after), leave requests asked by the branch and decided by HR, configurable paid and unpaid leave types; `/api/v1/shifts/`, `/api/v1/attendance/`, `/api/v1/leave-requests/`, `/api/v1/leave-types/`, `/erp/attendance`, `/erp/leave` |
+| 9 | Payroll records and commissions | Done (records only, not statutory) | Dated pay terms with configurable allowance and deduction components and a commission rate; monthly runs pro-rate joiners and leavers, deduct approved unpaid leave and add commission on net sales; approved by a second person; not posted to the ledger; `/api/v1/pay-components/`, `/api/v1/payroll-runs/`, `/erp/payroll`; definitions in `docs/development/KPI_DEFINITIONS.md` |
+| 10 | Sales, stock, purchasing, customer and finance dashboards | Done | `/api/v1/dashboards/{sales,stock,purchasing,customers,finance}/`: headline figures, a daily series and breakdowns, each built from the same queries as the reports; `/erp/reports`; ADR-0016 |
+| 11 | CSV, XLSX and PDF report exports | Done | Ten reports at `/api/v1/reports/` (sales summary, sales by employee, refunds, product profitability, stock valuation, low stock, slow-moving stock, purchase analysis, customer balances, warranty claims) with date, branch, warehouse, category and channel filters; `?export=csv`, `xlsx` or `pdf` needs `reports.export` and is audited (`report.exported`); `/erp/reports/[key]` |
+| 12 | KPI and report definitions | Done | `docs/development/KPI_DEFINITIONS.md`: every figure on every report and dashboard, with its source records, dates, scope and known limits |
+
+### Phase 9 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Refunds cannot exceed original refundable amounts | Online: a return cannot ask back more than was handed over less open requests (`over_returned`), and the refund is capped at the paid total less refunds (`over_refund`; `request_refund` refuses more than is left of the payment). Till and credit notes: checks from Phases 4 and 8. `apps/returns/tests/test_returns.py` |
+| Returned stock is not sellable until disposition approval | Online returns, credit notes and till returns all receive into the quarantine bucket; only an inspection with `inventory.approve` moves them to on-hand. `test_a_return_is_authorised_received_inspected_and_refunded`, `test_credit_notes_reduce_the_invoice_and_return_goods_at_cost` |
+| Warranty eligibility uses the original sale and policy snapshot | Cover comes from the policy assigned on the sale day and runs from the sale (or hand-over) date; the claim copies the policy, purchase date and end of cover. `test_policies_are_fixed_and_coverage_follows_the_day_of_sale` (a later 3-month policy leaves an earlier 12-month sale alone), `test_claims_respect_quantity_period_and_branch` (over-claiming and expired cover refused), `test_a_claim_is_inspected_decided_and_replaced_from_stock` |
+| Reports reconcile to underlying source records | New reconciliation row "Online returns taken back"; the return test checks the whole reconciliation and the inventory reconciliation. The management reports are checked against their sources: sales totals equal the till, online and invoice records summed directly (`test_sales_reports_reconcile_to_sales_and_follow_branches`), stock valuation equals the stock ledger value in the inventory reconciliation (`test_stock_reports_equal_the_stock_ledger`), and every dashboard figure equals the matching report total (`test_dashboards_match_their_reports_and_permissions`) |
+| Reports respect roles and scope | Each report names the permissions it needs; branch reports show only the user's branches and stock reports only their warehouses; cost and margin need `products.view_cost`; exports need `reports.export` and are audited. `test_exports_need_permission_and_are_audited` and the tests above |
+| Employee data is restricted by role | Branch managers see only the employees working in their branch, without personal details; cashiers see none; HR sees personal details but not pay; only organization-wide payroll staff see pay and payroll runs; moving an employee moves who sees them; audit records name changed fields without values. `test_employee_data_is_restricted_by_role`, `test_payroll_records_are_configurable_not_statutory_and_need_a_second_person`; browser test `frontend/e2e/hr.spec.ts` |
+| Payroll is not represented as legally compliant unless separately validated | Every payroll response has `statutory: false` and a disclaimer ("not statutory payroll and not a WPS salary file"), shown on every payroll screen; runs are records, not posted to the ledger and no WPS file is produced (ADR-0015). Checked in the payroll test and the browser test |
+
+New permission keys: `attendance.view`, `attendance.manage`, `payroll.view`, `payroll.manage` and `payroll.approve` (and new meanings for `employees.view` and `employees.manage`). Branch managers hold `employees.view`, `attendance.view` and `attendance.manage` for their branch; HR managers hold the employee and attendance keys organization-wide; accountants hold `employees.view`, `payroll.view` and `payroll.manage`; only the owner (and general manager) holds `payroll.approve`. The seed adds an `hr.manager` login, departments, leave types (annual, sick, unpaid), pay components and four employees, with sample pay terms for Doha Cashier.
+
+New permission keys: `warranty.view`, `warranty.claim`, `warranty.approve` and `warranty.policy`. Branch managers hold view, claim and approve; cashiers and salespeople hold view and claim; the owner holds all four. `seed_access` adds the keys but does not change roles that already exist, so in a database created before Phase 9 an administrator adds them to the roles on the Roles screen.
+
+## Phase 8 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Customer profiles and business account records | Done | `Customer` gains commercial registration, tax number, notes, payment terms, credit limit and hold; `/erp/customers/[id]` |
+| 2 | Contacts and multiple addresses | Done | `CustomerContact` (one primary), `CustomerAddress` (billing, delivery or site; one default); `/api/v1/customer-contacts/`, `/api/v1/customer-addresses/`; branch salespeople add and edit them, archiving is organization-wide |
+| 3 | Customer groups and price list assignments | Done | Groups and lists from Phase 2; `GET /api/v1/customers/{id}/price-lists/` shows the effective price type and the lists for the customer and their group |
+| 4 | Statements and purchase history | Done | `GET /customers/{id}/statement/` (ledger statement, open invoices with days overdue, ageing on screen); `GET /customers/{id}/history/` (till sales, online orders, quotations, orders, invoices in branches the user may see) |
+| 5 | Quotations and approval | Done | `Quotation` (`QT-`), draft → submit → approved, or waiting for approval when a line has a discount or price its maker may not give; approve/reject need `sales.approve` (new); revise, accept, cancel; expiry date; `/erp/quotations` |
+| 6 | Quotation conversion to sales order | Done | `POST /quotations/{id}/convert/` copies every line verbatim into a draft `SalesOrder` (`SO-`), one-to-one links on the order and each line |
+| 7 | Credit limits and credit approval | Done | `set-credit` (`customers.credit`, new, organization-wide) with a reason and a `CreditChange` history; confirm refuses over the limit or on hold (409); override with a reason and `customers.credit_override` (new) records a `CreditOverride` and audits it |
+| 8 | Credit exposure calculation | Done | `orders/credit.py`: posted receivables + invoices still posting + confirmed orders not yet invoiced; `GET /customers/{id}/credit/`, `GET /sales-orders/{id}/credit-check/` |
+| 9 | Payment terms and due dates | Done | Terms on the customer, copied to each quotation and order (can be changed per document); invoices (`CI-`) are due on invoice date + terms; the due date is on the receivable line, so ageing uses it |
+| 10 | Reminders and communication history | Done | `Communication` log (append-only; calls, emails, visits, meetings, notes); daily `customers.send_overdue_reminders` (once a week per customer, email or "call the customer"); manual `send-reminder` |
+
+### Phase 8 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Exposure includes outstanding balances and commitments | `test_credit_exposure_counts_balances_and_commitments_and_overrides_are_audited` (a posted invoice, an invoice not yet posted and a confirmed order each count; a receipt reduces it); `test_retail_customer_pays_in_advance_to_buy_on_account` (an advance payment makes room) |
+| Credit checks are concurrency-safe | `test_parallel_confirmations_cannot_both_use_the_same_credit`: three threads confirm 555.00 each against a 1000.00 limit on real PostgreSQL; exactly one succeeds, two get 409 (the customer row is locked during the check) |
+| Overrides require permission, a reason and an audit record | Same exposure test: without a reason 409; a salesperson with a reason gets 403 and `credit.override_refused` is audited; a branch manager with a reason confirms, a `CreditOverride` row and `credit.overridden` are recorded; a hold is refused the same way. Browser test: the salesperson sees no override field, the manager confirms with a reason |
+| Quotations preserve their terms and price snapshots | `test_quotation_keeps_its_prices_and_converts_line_for_line` (prices, sources, snapshot and terms unchanged after the price list changes); `test_expired_quotations_cannot_be_accepted_and_drafts_reprice` (only a revised draft is repriced; an expired quotation cannot be accepted) |
+| Accepted quotations convert without duplicating or losing lines | Conversion test: same number of lines, each linked one-to-one with the same quantity, unit, price and total; a second conversion is 409 `already_converted`; database one-to-one constraints on the order and the lines |
+| Gate: validate retail, wholesale and contractor scenarios | **Pending owner review.** Automated: `frontend/e2e/customers.spec.ts` runs all three (see the verification log). The owner should walk through them on the development data |
+
+Also tested: `test_partial_invoicing_issues_stock_posts_receivables_and_reconciles` (two part invoices, stock issued from the reservation, receivable with due date, the last part takes the exact remainder, inventory and source reconciliations at zero), `test_cancelling_a_confirmed_order_releases_its_stock`, `test_documents_are_scoped_to_branches` (another branch's salesperson cannot see or create; anonymous 403; delivery staff 403), `test_contacts_and_addresses_keep_one_primary_and_one_default`, `test_credit_changes_need_permission_and_keep_history`, `test_communication_log_statement_history_and_price_lists`, `test_overdue_reminders_are_emailed_once_a_week`.
+
+New permission keys: `customers.credit`, `customers.credit_override`, `sales.approve`. Branch managers gain `customers.credit_override` (and `sales.approve` through the sales module); accountants gain `customers.credit`; salespeople hold `customers.view` and `customers.manage`. The seed adds a `doha.sales` login (Salesperson at DOH), credit terms for Al Noor Contracting (50,000, 30 days) with contacts and addresses, a wholesale trade customer (Gulf Fixings Trading, 20,000, 15 days) and a retail customer with no credit (Fatima Al-Kuwari).
+
+All 10 tasks are done. The phase is not complete until the owner has validated the three scenarios (the gate).
+
+### Phase 8 follow-ups (added at the owner's request)
+
+| Item | Where | Evidence |
+|---|---|---|
+| Selling on account at the till | New payment method `on_account` (only with a chosen customer). The customer row is locked and credit checked inside the sale; going over needs a reason and `customers.credit_override`, held by the cashier or given by a manager's approval at the till (`customers.credit_override` is now approvable). The sale gets a due date (today + the customer's terms) and posts a receivable referenced by the sale number. Returns of on-account sales can go back to the account, never more than was charged. New reconciliation row "Till sales on account, less returns" | `test_till_sale_on_account_checks_credit_and_posts_a_receivable`, `test_till_returns_go_back_to_the_account_and_reconcile` |
+| Quotation PDF | `GET /api/v1/quotations/{id}/pdf/` (ReportLab): the stored lines, prices, discounts, terms and validity; a quotation that is not approved is marked "not a valid offer". **PDF** link on the quotation page | `test_quotation_pdf_is_what_was_quoted` (a PDF, branch-scoped, anonymous 403) |
+| Credit notes against a sales invoice | `SalesCreditNote` (`CN-`), `POST /api/v1/sales-invoices/{id}/credit-note/` (`sales.refund` in the branch, reason required). Each line credits quantity × the invoice price (the last credit takes the exact rest); goods ticked "goods returned" come back into quarantine at the cost they were issued at, out of sellable stock until someone with `inventory.approve` in the warehouse restocks them or marks them damaged (`POST /api/v1/sales-invoices/{id}/credit-disposition/`, audited; pending ones listed on the Customer returns page with `?credit_pending=true`); otherwise only the amount is credited. The receivable shrinks on the invoice's own reference, and exposure drops at once. New reconciliation row "Credit notes on account". Invoice page `/erp/sales-invoices/[id]` | `test_credit_notes_reduce_the_invoice_and_return_goods_at_cost` |
+
+## Phase 7 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Accounting policies documented | Done (draft) | `docs/accounting/ACCOUNTING_POLICY.md`: principles, starting chart, mappings, what each event posts, periods, open items, the 11 scenarios for the accountant. **Not approved yet** |
+| 2 | Chart of accounts | Done | `Account` (type, category, control flag, Arabic name); `accounting/chart.py` starting chart; `/api/v1/accounting/accounts/`; `/erp/accounting/chart` (accounts and dated mappings) |
+| 3 | Fiscal years and periods | Done | `FiscalYear` with 12 monthly `Period`s; `/api/v1/accounting/fiscal-years/`, `/api/v1/accounting/periods/`; `/erp/accounting/periods` |
+| 4 | Journal entries and lines | Done | `JournalEntry`, `JournalLine` (4 decimals, branch, customer or supplier, reference, due date); `/api/v1/accounting/journals/`; `/erp/accounting/journals` |
+| 5 | Posting service with balance validation | Done | `accounting/posting.py` (`post_journal`, `validate_lines`); database trigger refuses an unbalanced posting |
+| 6 | Immutable posted journals and reversal workflow | Done | Triggers in `0002_journal_integrity`; model and QuerySet guards; `reverse` keeps both journals linked; manual journals reversed, expenses and payments voided |
+| 7 | Source-event posting with duplicate prevention | Done | `PostingEvent` outbox, unique per source; Celery task after commit plus a one-minute beat; journal unique per source; failures kept with a reason and retried at `/erp/accounting/events` |
+| 8 | Sales, COGS, purchase, inventory and return mappings | Done | `accounting/rules.py`: stock movements (every type), till sales, returns, cash in/out and counts, online payments and refunds, deliveries and collections (with delivery charges), supplier bills and cancellations; dated `AccountMapping` |
+| 9 | Customer receivables and supplier payables | Done | Receivable and payable lines carry the party, document reference and due date; open items per party and document (`/api/v1/accounting/open-items/`) |
+| 10 | Payment allocation | Done | `PartnerPayment` and `PaymentAllocation` (supplier payments and customer receipts, checked against open items under a lock; the rest stays unallocated); `/erp/accounting/payments` |
+| 11 | Expenses and cash/bank accounts | Done | `CashBankAccount`, `Expense` (posted at once, voided with a reversal); `/erp/accounting/expenses`, `/erp/accounting/bank` |
+| 12 | Bank reconciliation foundation | Done | `BankStatementLine` entered by hand and matched one-to-one to a ledger line of the same amount; ledger against statement balance with the open items that explain the difference |
+| 13 | Period closing and lock controls | Done | Close (refused while postings or drafts wait), reopen, lock (final, in order); late postings need `accounting.lock_period` |
+| 14 | General ledger, trial balance, P&L and balance sheet | Done | `accounting/reports.py`; `/api/v1/accounting/reports/…`; `/erp/accounting/reports` (P&L by branch as the cost centre) |
+| 15 | AR/AP ageing and statements | Done | Ageing by due date (not due, 1–30, 31–60, 61–90, over 90) and party statements with opening and closing balances |
+| 16 | Reconcile accounting inventory to the inventory valuation ledger | Done | Inventory reconciliation (per branch, plus goods in transit, and postings still waiting) and a source reconciliation of eight operational totals against the ledger |
+
+### Phase 7 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Every posted journal balances | `test_database_refuses_to_post_an_unbalanced_journal` (raw SQL posting of an unbalanced, one-line or zero journal is refused by the trigger); `validate_lines` refuses unbalanced drafts; trial balance `balanced` in every scenario test and in the browser test |
+| Posted journals cannot be edited | `test_posted_journals_balance_and_cannot_be_changed` (model save, delete, QuerySet update and raw SQL update, delete and line insert are all refused); the browser test checks a posted journal offers no edit |
+| Reversals preserve audit history | `test_reversal_preserves_history` (both journals stay posted and linked, a second reversal is refused, the net is zero); browser test posts and reverses a journal and follows the links both ways |
+| Duplicate source events cannot create duplicate journals | `test_duplicate_source_events_do_not_duplicate_journals` (repeated enqueue, repeated processing and a second journal for the same source are refused by unique constraints) |
+| Locked periods reject unauthorized postings | `test_closed_and_locked_periods_refuse_postings` (closed: refused unless `accounting.lock_period` chooses to post into it; locked: refused for everyone, cannot reopen); `test_late_events_move_to_an_open_period_and_close_waits_for_them` |
+| Sales, COGS, inventory and payment postings reconcile | `test_till_sale_return_and_count_reconcile`, `test_purchases_payables_payments_and_returns`, `test_partial_deliveries_recognise_revenue_and_the_delivery_charge_once`, `test_refund_before_shipping_cancels_the_payment`: source and inventory reconciliations show zero differences; on the development database after every browser test ran, all eight source rows and inventory reconcile |
+| Reports reconcile to general ledger lines | Every report reads posted journal lines only (`reports.posted_lines`); `test_expenses_bank_reconciliation_and_statements` checks the trial balance, P&L, balance sheet, ageing and statement against the expected ledger amounts |
+| Gate: an accountant validates the accounting scenarios before production use | **Pending.** A human step. The scenarios and a sign-off line are in `docs/accounting/ACCOUNTING_POLICY.md` section 8 |
+
+Also tested: `test_control_accounts_reject_manual_journals`, `test_accounting_api_permissions` (a branch-scoped grant is refused on every accounting endpoint, a cashier gets 403, the accountant can read and post), `test_payments_and_expenses_need_record_payment`. Phase 6's "delivery charges are represented correctly in the sale and accounting flow" is now met: the fee is credited to Delivery charges (4100) once, with the first delivery or at collection, and reconciles to the orders' fees.
+
+New permission keys: `accounting.manage` and `accounting.record_payment`; `accounting.view`, `accounting.post_journal` and `accounting.lock_period` now have their Phase 7 meaning. Every accounting permission is checked organization-wide. The seed adds an `accountant` login (Accountant role, organization-wide).
+
+All 16 tasks are done. The phase is not complete until the accountant has validated the scenarios (the gate).
+
+## Phase 6 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Fulfilment orders and picking lists | Done | `apps/delivery`: `PickList`, `PickListLine`; `/api/v1/pick-lists/` (create from an order, confirm, cancel); `/erp/pick-lists` and `/erp/pick-lists/[id]` |
+| 2 | Reservation-to-pick workflow | Done | `services.create_pick_list` lists the active reservations (location and lot) for what is not yet picked; stock stays reserved until delivered |
+| 3 | Partial fulfilment | Done | Short picks, part deliveries and refused goods; per-line `picked_quantity` and `delivered_quantity`; order fulfilment `partially_fulfilled` until every line is delivered |
+| 4 | Delivery zones and charge rules | Done | `DeliveryZone` (base fee, free from a subtotal, heavy-load fee above a weight); zone chosen at checkout and priced on the server; `/erp/delivery-setup` |
+| 5 | Driver and vehicle records | Done | `Driver` (optionally linked to a staff login), `Vehicle` (plate, type, capacity) per branch; `/api/v1/drivers/`, `/api/v1/vehicles/` |
+| 6 | Delivery assignment and scheduling | Done | `POST /api/v1/deliveries/<id>/schedule/` (date, slot, driver, vehicle; vehicle capacity per date and slot); `GET …/crew/` lists the branch's drivers and vehicles with their booked load |
+| 7 | Dispatch and delivery status transitions | Done | planned → scheduled → out for delivery → delivered or failed; cancel before dispatch; every step in `DeliveryEvent` and the audit log |
+| 8 | Proof of delivery | Done | Recipient name plus signature (drawn on screen) or photo, optional GPS and accepted quantities; PNG or JPEG only, 5 MB; private storage streamed by `GET …/proof/<signature|photo>/` |
+| 9 | Failed delivery and rescheduling | Done | `fail` with a reason code; the goods stay picked and reserved; `schedule` again sends it out on a new attempt |
+| 10 | Customer notifications | Done | Scheduled, on its way (with the driver), delivered and failed emails in the order's language; a delivery timeline on the customer's order page |
+| 11 | Delivery operations dashboard | Done | `/api/v1/delivery-dashboard/` and `/erp/deliveries` (orders to pick and to plan, the day's deliveries by status and driver, failed ones to reschedule); `/api/v1/delivery-report/` and `/erp/delivery-report` (by driver and zone, first-attempt success); `/erp/my-deliveries` for drivers |
+
+### Phase 6 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Orders can be fulfilled from an authorized warehouse | `test_permissions_follow_the_fulfilling_warehouse_and_the_assigned_driver` (a supervisor of another branch gets 403 or 404; a cashier gets 403; a driver sees only their own deliveries); `test_pickup_orders_are_not_delivered`; the pick list names the reserved locations in the fulfilling warehouse (`test_gate_online_order_picked_dispatched_and_delivered`) |
+| Partial fulfilment does not incorrectly close outstanding lines | `test_partial_pick_and_partial_delivery_keep_the_rest_open` (6 of 10 picked, 4 accepted: the order stays confirmed and partly delivered, 6 stay reserved, the next pick list asks only for the 4 never picked, the order completes after the second delivery, and the ledger reconciles); database check `0 <= delivered <= picked <= base_quantity` |
+| Delivery status is distinct from payment and order status | Separate `Delivery.status`; the gate test checks the order stays confirmed and paid while out for delivery and completed and paid after; the customer page shows the three order statuses plus each delivery |
+| Proof of delivery is stored and access-controlled | `test_proof_is_required_and_checked` (no proof, a fake image or a blank name is refused; no double delivery); the permissions test (staff in scope and the driver may open the file, another branch gets 404, anonymous 403; no-store caching); the browser gate test checks the same |
+| Delivery charges are represented correctly in the sale and accounting flow | `test_zone_charges_reach_the_checkout_total` (zone fee, free threshold, heavy-load fee, zone required at checkout; the order total includes the fee and the database checks `total = subtotal + delivery_fee`). Since Phase 7 the fee also posts to Delivery charges (4100) once per order (`test_partial_deliveries_recognise_revenue_and_the_delivery_charge_once`) |
+| Gate: an online order through picking, dispatch and delivery confirmation | Browser test "gate: an online order is picked, dispatched and delivered with proof" (`frontend/e2e/delivery.spec.ts`) and `test_gate_online_order_picked_dispatched_and_delivered` |
+
+Also tested: `test_failed_delivery_is_rescheduled_and_reported` (Arabic failure email, reschedule, second attempt, history, report), `test_vehicle_capacity_and_branch_are_checked`, `test_refund_waits_for_the_road_and_cancels_open_deliveries`, `test_dashboard_lists_work_to_do`, `test_zones_drivers_and_vehicles_are_managed_in_scope`.
+
+New permission keys: `deliveries.view`, `deliveries.pick`, `deliveries.dispatch`, `deliveries.deliver`, `deliveries.manage`. Branch Manager gets all five; Warehouse Supervisor gets view, pick, dispatch and deliver; Inventory Manager gets view; Delivery Staff gets deliver. Zones need `deliveries.manage` organization-wide.
+
+All 11 tasks are done; the accounting part of the charges criterion was completed in Phase 7.
+
+## Phase 5 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Public product and category APIs | Done | `apps/shop/api.py`: `/api/v1/shop/config/`, `categories/`, `products/` (filters, sorting, brand facets), `products/<slug>/`, `sitemap/`. Retail prices and stock labels only |
+| 2 | Responsive storefront shell and navigation | Done | `src/app/(store)/[lang]/layout.tsx`, `src/components/store/shell.tsx` (search, language switch, account, cart count) |
+| 3 | Category, search and product detail pages | Done | `/[lang]`, `/[lang]/c/[slug]`, `/[lang]/search`, `/[lang]/p/[slug]` (server-rendered) |
+| 4 | Product filters and sorting | Done | Brand, in stock only; best match, name, price both ways, newest; kept in the address bar |
+| 5 | Cart persistence with server-side price validation | Done | `Cart` per session or account, `PUT /api/v1/shop/cart/` stores items, units and quantities; every read reprices and checks stock; guest cart merges on sign-in |
+| 6 | Customer registration and login | Done | `ShopAccount` (separate from staff users), `/api/v1/shop/account/` register, login, logout, profile; rate limited; `/[lang]/account` |
+| 7 | Guest checkout policy | Done | `StoreSettings.allow_guest_checkout`; when off, a guest checkout is refused with `sign_in_required` and the page asks the customer to sign in |
+| 8 | Delivery or pickup selection | Done | Delivery from one warehouse with a flat fee and optional free-delivery threshold, or pickup at chosen warehouses; stock is checked where the order will be fulfilled |
+| 9 | Online order creation | Done | `POST /api/v1/shop/checkout/`: idempotency key, `expected_total` check, stock reservation, `WEB-000001` numbers, unpaid orders expire |
+| 10 | Payment provider abstraction with a sandbox adapter | Done | `apps/payments/providers/` (`PaymentProvider` protocol, `SandboxProvider`); hosted test page `/sandbox-pay/[ref]` |
+| 11 | Webhook verification and idempotency | Done | `POST /api/v1/payments/webhooks/<provider>/`: HMAC signature with a time limit; events stored once by (provider, event id); late or second payments refunded automatically |
+| 12 | Customer order history and tracking | Done | `/[lang]/account` (my orders), `/[lang]/orders/[number]` (status, pay now, cancel, payments and refunds), `/[lang]/track` (number and email) |
+| 13 | SEO metadata, sitemap and robots | Done | Titles, descriptions, canonical and language alternates, schema.org `Product` data; `src/app/sitemap.ts`, `src/app/robots.ts` |
+| 14 | Complete Arabic translation and RTL support | Done, needs native review | `src/lib/i18n.ts` (every storefront string in both languages, checked by a test); Arabic pages are right to left. The ERP and the till stay English |
+
+Staff side: `/erp/online-orders` and `/erp/online-orders/[id]` (mark ready, hand over, cancel, refund), `/erp/store-settings`, and "Sell in the online store" plus a web address on each product. Customer emails (placed, paid, ready, cancelled, refunded) in the order's language, sent once by a Celery task.
+
+### Phase 5 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Never trust browser prices | `test_cart_is_priced_on_the_server` (a `unit_price` sent by the browser is ignored), `test_browser_prices_are_never_trusted` (a changed total is refused with 409 `price_changed`); the cart sends only items, units and quantities (`shop.test.ts`) |
+| Stock is reserved through the same inventory services the POS uses | `test_order_reserves_stock_and_payment_confirms_it`, `test_reserved_stock_cannot_be_sold_twice`, `test_pickup_order_is_handed_over_and_issues_stock`, `test_unpaid_orders_expire_and_release_stock`, `test_parallel_orders_never_reserve_more_than_is_free` (parallel orders on real PostgreSQL); allocation is `sales.services.allocate_stock`, reservations are `inventory.reserve`, and handover posts `SALES_ISSUE` through `post_movements` |
+| Duplicate payment events do not duplicate orders, payments or journals | `test_duplicate_and_forged_webhooks_change_nothing`, `test_the_same_event_delivered_twice_at_once_is_applied_once`, `test_duplicate_checkout_returns_the_same_order`, `test_a_payment_after_cancellation_is_refunded_automatically`; unique indexes on `payments_paymentevent` and `payments_onlinepayment`. No journals are posted yet (Phase 7) |
+| The customer sees accurate order, payment and fulfilment status | The order page shows the three statuses separately; the browser tests check them after payment, after a declined payment, after a refund and after handover |
+| English and Arabic checkout are both usable | Browser tests "gate: a guest buys online…" (English) and "Arabic checkout: a declined payment is retried, then the order is picked up" (`frontend/e2e/shop.spec.ts`) |
+| Gate: complete a sandbox online purchase and refund test | Browser test "gate: a guest buys online with the sandbox, a manager refunds, the customer sees it" |
+
+New permission keys: `orders.fulfil` (Branch Manager, Cashier) and `ecommerce.manage` (Business Owner and General Manager; store settings need it organization-wide). Online orders are viewed with `sales.view`, cancelled with `sales.cancel` and refunded with `sales.refund` in the order's branch.
 
 ## Phase 4 checklist
 
@@ -36,7 +216,7 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 10 | Cash movements and register close with reconciliation | Done | Paid in and out with reasons; close stores expected, counted and difference; `/pos/sessions/[id]` and `/erp/registers/sessions/[id]` |
 | 11 | POS returns and refunds foundation | Done | `/api/v1/sale-returns/` (proportional refund, into quarantine at issue cost, cash in drawer check; disposition to stock or damaged) |
 | 12 | Cashier and manager screens | Done | `/pos`; `/erp/sales`, `/erp/sales/[id]`, `/erp/registers`, `/erp/sale-returns` |
-| 13 | Hardware test: barcode scanner and receipt printer | **Pending the owner** | The software side is tested in the browser (scan field with Enter, print layout and print call). A supervised test with the shop's chosen scanner and printer has not been done |
+| 13 | Hardware test: barcode scanner and receipt printer | **Pending the owner (on hold at the owner's request)** | The software side is tested in the browser (scan field with Enter, print layout and print call). A supervised test with the shop's chosen scanner and printer has not been done |
 
 ### Phase 4 acceptance criteria
 
@@ -161,6 +341,63 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 9 verification log, HR and analytics (2 December 2026, Linux)
+
+- Backend `pytest`: 328 passed. 7 new since the returns and warranty log: 3 in `apps/employees`, 4 in `apps/reporting` (sales reports reconcile to the sales records and follow branches, stock reports equal the stock ledger, exports need `reports.export` and are audited, dashboards match their reports and permissions).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 76 passed. `next build`: succeeded.
+- Fresh development database, then Playwright one file at a time: 25 browser tests passed. New: `hr.spec.ts` (HR adds an employee; the branch records and corrects attendance and asks for leave; HR approves it; the accountant works out the month, which carries the not-statutory notice and cannot be approved by the same person) and `reports.spec.ts` (the owner's sales dashboard equals the sales summary total and the profitability report exports as CSV, XLSX and PDF; a branch manager sees branch reports only and cannot export; a cashier has no reports). In the first full run, one test in `customers.spec.ts` (the credit note follow-up) failed once; it passed on its own on a fresh database and in a second full run, and nothing in this slice touches it, so the cause is not known.
+
+## Phase 9 verification log, returns and warranty (2 December 2026, Linux)
+
+- Backend `pytest`: 321 tests; 320 passed and `test_ping_task_runs_eagerly_in_tests` failed once in the full run, then passed on its own (it is sensitive to the Celery worker running on the same machine). 6 new for Phase 9: 3 in `apps/returns`, 3 in `apps/warranty`.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 69 passed. `next build`: succeeded.
+- Fresh development database (`migrate`, `seed_access`, `seed_dev_data`), then Playwright one file at a time: 23 browser tests passed. New: the return flow in `shop.spec.ts` (start a return on a collected order, authorise, receive, inspect, refund) and `warranty.spec.ts` (the owner creates a 12-month policy and puts cement on it; a cashier sells a bag, finds it covered, takes a claim and records the inspection; the manager approves a repair and completes it, with four history entries). `warranty.spec.ts` first failed on two test selectors (not on the app) and passed after they were fixed.
+
+## Phase 8 verification log (2 December 2026, Linux)
+
+- Backend `pytest`: 311 passed, against real PostgreSQL 16 (12 new for Phase 8: 8 in `apps/orders`, including a threaded concurrency test, and 4 in `apps/customers`).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 64 passed (11 new for quotation actions, credit refusals, invoice bodies and ageing). `next build`: succeeded.
+- Fresh development database: `migrate`, `seed_access`, `seed_dev_data` (run twice to check it is idempotent).
+- Playwright: 21 browser tests passed, run one file at a time with the Celery worker running, accounting last. New in `frontend/e2e/customers.spec.ts`: **contractor** (the accountant lowers Al Noor's limit with a reason; `doha.sales` quotes 10 boxes of screws at 5 % off, which waits for approval; `doha.manager` approves; the salesperson records the acceptance, converts it and is refused on confirm with no override field; the manager confirms with a reason and invoices; the invoice appears on the statement and in purchase history, the override in the credit record), **wholesale** (an order within the 20,000 limit is confirmed by the salesperson, who cannot invoice; the manager invoices one roll then the rest: partly invoiced, then invoiced), **retail** (a contact and a call are logged; an order on account is refused for a customer with no credit).
+- After all browser tests: 26 postings, none failed or waiting; trial balance balanced; inventory reconciled; all source rows at zero, including "Sales invoiced on account" 594.00 (114.00 + 480.00).
+- As before, Django, Celery and `next dev` ran on the host with PostgreSQL and Redis in Docker.
+
+## Phase 7 verification log (1 December 2026, Linux)
+
+- Backend `pytest`: 299 passed, against real PostgreSQL 16 (14 new for Phase 7: 12 in `apps/accounting`, 2 in `apps/delivery`).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 53 passed (6 new for amount, draft and allocation checks). `next build`: succeeded.
+- Fresh development database: `migrate`, `seed_access`, `seed_dev_data`. The seed installed the chart and this year's periods and posted the sample history automatically.
+- Playwright: 18 browser tests passed, run one file at a time with the Celery worker running, accounting last. New in `frontend/e2e/accounting.spec.ts`: `accountant` sees no waiting or failed postings, drafts a rent journal (the screen shows a 0.01 difference until it balances; inventory is not offered), posts it, reverses it and follows the links both ways (this found and fixed a stale "Reverse" button on the original), then sees the trial balance and balance sheet balanced and the inventory and source reconciliations at zero, including delivery charges; a cashier has no Accounting link and gets 403 from the API.
+- After all browser tests: 20 postings, none failed; trial balance and balance sheet balanced; inventory difference 0.0000; all eight source rows at zero (till sales 50.50, online payments 186.00, delivery charges 40.00, COGS 77.80, among others).
+- As before, Django, Celery and `next dev` ran on the host with PostgreSQL and Redis in Docker.
+
+## Phase 6 verification log (1 December 2026, Linux)
+
+- Backend `pytest`: 285 passed (11 new for Phase 6), against real PostgreSQL 16.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 47 passed (5 new for delivery helpers). `next build`: succeeded.
+- `seed_dev_data` on the existing development database added the four zones, three drivers (one linked to the new `driver1` login), three vehicles and item weights.
+- Playwright: 16 browser tests passed, 1 of them new (`frontend/e2e/delivery.spec.ts`): a guest orders two bags of cement for delivery to the Al Rayyan zone (40.00 fee) and pays; `central.store` creates and confirms the pick list, plans the delivery and schedules it on Rashid Khan and vehicle 123456; the customer sees it scheduled; `driver1` dispatches it from **My deliveries** and confirms it with a signature drawn on the screen; the proof image is served to the driver with no-store caching and refused to an anonymous browser; the customer sees the order completed, paid and delivered, received by the site foreman. The Phase 5 checkout test now chooses delivery by its radio button, because the checkout also has a delivery zone field.
+- Checked at 390 px (driver's delivery page, Arabic checkout with zones) and 1280 px (deliveries dashboard, delivery setup): no sideways scrolling.
+- As in Phase 5, Django, Celery and `next dev` ran on the host with PostgreSQL and Redis in Docker.
+
+## Phase 5 verification log (1 December 2026, Linux)
+
+- Backend `pytest`: 274 passed (23 new for Phase 5), against real PostgreSQL 16, including parallel orders racing for the same stock and the same webhook delivered twice at once.
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation: clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 42 passed (12 new for translations and cart helpers). `next build`: succeeded.
+- `seed_dev_data` on a fresh database created the store settings and the business shop account.
+- Playwright: 15 browser tests passed, 3 of them new (`frontend/e2e/shop.spec.ts`):
+  - a guest searches in English, adds two bags of cement, checks out for delivery (the 30.00 fee is added), pays on the sandbox page and sees the order confirmed and paid; finds it again by number and email; `doha.manager` refunds it in the ERP; the customer's page then shows it cancelled and refunded;
+  - in Arabic (right to left), a guest orders PVC pipe for pickup at the Industrial Area, declines the first payment, pays on the retry, and `ind.manager` marks it ready and hands it over; the customer sees it completed and handed over;
+  - the contractor's shop account signs in, sees that business prices apply, and signs out.
+- Pass at 390 px and 1280 px over the store home, Arabic product, category, cart, checkout, account and track pages, and the ERP online orders, order detail and store settings: no sideways scrolling and no browser console errors.
+- The Docker images could not be rebuilt in this session (Docker Hub rate limit), so the browser tests ran against Django, Celery and `next dev` on the host, with PostgreSQL and Redis in Docker.
+
 ## Phase 4 verification log (1 December 2026, Linux, Docker 29)
 
 - Backend `pytest`: 251 passed (21 new for Phase 4), against real PostgreSQL 16, including two concurrent checkout tests.
@@ -216,11 +453,28 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 ## Known limitations
 
-- Arabic/RTL interface is not built yet. Arabic names are stored and shown right-to-left in tables.
+- **The accounting policy is a draft.** The starting chart and posting mappings need the accountant's approval (Phase 7 gate).
+- Not built: a cash-flow statement, gross profit by product, an automated year-end close of profit to retained earnings (the balance sheet shows profit to date), bank statement file import and automatic matching, foreign-currency revaluation.
+- Serial-tracked items cannot be sold on sales orders yet.
+- A partly invoiced order cannot be closed short or cancelled; invoice the rest.
+- Trade orders are invoiced and issued from stock but not routed to delivery yet.
+- Quotation PDFs are in English and are not emailed from the system yet.
+- Payment reminders use the console email backend until an email provider is configured.
+- A stock movement posted in a period that has since been closed fails as a posting and waits for someone with `accounting.lock_period` to choose the period.
+- The storefront is in English and Arabic; the Arabic text needs a review by a native speaker. The ERP and the till are English only.
+- Online payments use the sandbox provider only. A real gateway (and its webhook secret) is a new provider class once the owner chooses one.
+- Delivery is for online orders only. POS and trade sales cannot be delivered yet, and delivered goods cannot be returned online yet.
+- There is no route planning or live driver tracking. The GPS position is recorded only when the driver confirms a delivery.
+- Proof files are stored on the server's disk (`PRIVATE_MEDIA_ROOT`); production needs a private object store or a backed-up volume (Phase 10).
+- Items without a recorded weight count as zero for vehicle capacity and heavy-load fees.
+- A handed-over online order cannot be refunded online until returns of online orders exist; take the goods back first.
+- Serial-tracked and non-stocked products are not sold online yet.
+- Shop accounts have no password reset or email verification yet. Wishlists and quotation requests are not built.
+- Customer emails use the console email backend until an email provider is configured; SMS and WhatsApp are not built.
+- The storefront sets `lang` and `dir` on its own wrapper, because the root `<html>` element is shared with the ERP.
 - Product images and documents are stored as https links. File uploads need object storage (Phase 10 configuration).
-- Price snapshots are stored on sale lines. Quotations (Phase 8) will store them too.
-- Customer credit (sale on account) is not built yet (Phase 8). The till takes cash, card and bank transfer.
-- Sales, payments and returns are not posted to accounts yet (Phase 7).
+- Price snapshots are stored on sale, quotation and sales order lines.
+- The till takes cash, card and bank transfer; sales on account go through sales orders.
 - Receipts print through the browser. There is no direct ESC/POS printing or cash-drawer opening yet, and the supervised hardware test is pending.
 - Line discounts on a suspended sale are entered again when it is resumed.
 - A completed sale cannot be voided; it is corrected with a return.
@@ -229,7 +483,6 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 - Changing a product's base unit is blocked once it has conversions or prices, and (with tracking) once it has stock movements.
 - Movements are valued when posted. A back-dated receipt does not revalue later issues.
 - Stock in transit is shown on stock levels but not included in valuation.
-- Supplier invoices are matched but not yet posted to accounts payable (Phase 7).
 - `make e2e` clears the login rate limiter between test files, because the tests sign in more often than the limit allows.
 - Branch-scoped users cannot yet manage staff in their own branch. User and role administration needs an organization-wide grant.
 - Playwright tests are not in CI yet (they need the full stack).

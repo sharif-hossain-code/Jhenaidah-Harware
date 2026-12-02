@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { Pager } from "@/components/erp/pager";
@@ -34,7 +35,7 @@ export default function CustomersPage() {
     <>
       <PageHeader
         title="Customers"
-        description="Customer groups and price types decide which price list applies. Accounts, credit and statements arrive in a later phase."
+        description="Customer groups and price types decide which price list applies. Open a customer for contacts, credit, statement, purchase history and the communication log."
         actions={canManage ? <Button onClick={() => setEditing("new")}>New customer</Button> : null}
       />
       {editing ? <CustomerForm customer={editing === "new" ? null : editing} onDone={() => setEditing(null)} /> : null}
@@ -67,7 +68,9 @@ export default function CustomersPage() {
                   <tr key={c.id}>
                     <Td className="font-mono">{c.code}</Td>
                     <Td>
-                      {c.name}
+                      <Link className="text-blue hover:underline" href={`/erp/customers/${c.id}`}>
+                        {c.name}
+                      </Link>
                       {c.name_ar ? (
                         <span dir="rtl" lang="ar" className="block text-xs text-muted">
                           {c.name_ar}
@@ -113,6 +116,9 @@ function CustomerForm({ customer, onDone }: { customer: Customer | null; onDone:
     price_type: customer?.price_type ?? "",
     phone: customer?.phone ?? "",
     email: customer?.email ?? "",
+    commercial_registration: customer?.commercial_registration ?? "",
+    tax_number: customer?.tax_number ?? "",
+    notes: customer?.notes ?? "",
   });
   const save = useMutation({
     mutationFn: () => {
@@ -184,6 +190,17 @@ function CustomerForm({ customer, onDone }: { customer: Customer | null; onDone:
           <Field label="Email" htmlFor="cu-email">
             <Input id="cu-email" type="email" value={form.email} onChange={set("email")} />
           </Field>
+          <Field label="Commercial registration" htmlFor="cu-cr">
+            <Input id="cu-cr" value={form.commercial_registration} onChange={set("commercial_registration")} />
+          </Field>
+          <Field label="Tax number" htmlFor="cu-tax">
+            <Input id="cu-tax" value={form.tax_number} onChange={set("tax_number")} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Notes" htmlFor="cu-notes">
+              <Input id="cu-notes" value={form.notes} onChange={set("notes")} />
+            </Field>
+          </div>
           <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 lg:col-span-4">
             {customer ? (
               <Button type="button" variant="secondary" onClick={() => archive.mutate()}>

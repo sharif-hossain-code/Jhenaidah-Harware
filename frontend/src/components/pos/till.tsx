@@ -354,6 +354,7 @@ export function Till({ session }: { session: RegisterSession }) {
           quote={q}
           body={{ ...body, customer_name: customer.name, customer_phone: customer.phone, ...(resumed ? { suspended_sale: resumed } : {}) }}
           canDiscount={canInBranch(me, "sales.discount", branch)}
+          canOverrideCredit={canInBranch(me, "customers.credit_override", branch)}
           onClose={() => setPanel(null)}
           onDone={(sale) => {
             setPanel(null);

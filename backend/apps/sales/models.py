@@ -58,6 +58,8 @@ class Sale(UUIDModel):
     idempotency_key = models.CharField(max_length=64, blank=True)
     request_hash = models.CharField(max_length=64, blank=True)
     note = models.CharField(max_length=300, blank=True)
+    # When an on-account part of the sale is due (sale date + the customer's terms).
+    due_date = models.DateField(null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
     )
@@ -156,6 +158,8 @@ class PaymentMethod(models.TextChoices):
     CASH = "cash", "Cash"
     CARD = "card", "Card"
     BANK_TRANSFER = "bank_transfer", "Bank transfer"
+    # The customer's credit account (Phase 8): a receivable instead of money.
+    ON_ACCOUNT = "on_account", "On account"
 
 
 class SalePayment(UUIDModel):

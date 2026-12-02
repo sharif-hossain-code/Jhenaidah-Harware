@@ -25,7 +25,10 @@ from apps.organizations.models import Branch
 SALT = "pos.approval"
 MAX_AGE_SECONDS = 300
 # Permissions a manager may approve on someone else's till.
-APPROVABLE = {"sales.discount", "sales.cancel", "sales.refund", "pos.cash_adjustment"}
+APPROVABLE = {
+    "sales.discount", "sales.cancel", "sales.refund", "pos.cash_adjustment",
+    "customers.credit_override",
+}  # fmt: skip
 
 
 class ApprovalRequired(PermissionDenied):

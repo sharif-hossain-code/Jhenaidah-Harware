@@ -103,6 +103,7 @@ export type SalePayment = {
 
 export type Sale = {
   id: string;
+  due_date?: string | null;
   number: string;
   status: "suspended" | "completed" | "voided";
   status_label: string;
@@ -222,13 +223,24 @@ export type Quote = {
   needs_approval: boolean;
 };
 
-export type PaymentMethod = "cash" | "card" | "bank_transfer";
+export type PaymentMethod = "cash" | "card" | "bank_transfer" | "on_account";
 
 export const PAYMENT_METHODS: [PaymentMethod, string][] = [
   ["cash", "Cash"],
   ["card", "Card"],
   ["bank_transfer", "Bank transfer"],
+  ["on_account", "On account"],
 ];
+
+/** Payment methods offered at the till: "On account" only for a chosen customer. */
+export function tillMethods(hasCustomer: boolean): [PaymentMethod, string][] {
+  return PAYMENT_METHODS.filter(([m]) => m !== "on_account" || hasCustomer);
+}
+
+/** Card and transfer need a reference; cash and the customer's account do not. */
+export function needsReference(method: PaymentMethod): boolean {
+  return method === "card" || method === "bank_transfer";
+}
 
 export function methodLabel(method: string): string {
   return PAYMENT_METHODS.find(([m]) => m === method)?.[1] ?? method;

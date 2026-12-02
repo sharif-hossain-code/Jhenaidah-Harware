@@ -83,7 +83,9 @@ function Details({ product, canUpdate, onSaved }: SectionProps) {
     brand: product.brand ?? "",
     product_type: product.product_type,
     warranty_months: String(product.warranty_months),
+    slug: product.slug,
   });
+  const [sellOnline, setSellOnline] = useState(product.sell_online);
   const [saved, setSaved] = useState(false);
   const save = useMutation({
     mutationFn: () =>
@@ -94,6 +96,7 @@ function Details({ product, canUpdate, onSaved }: SectionProps) {
           category: form.category || null,
           brand: form.brand || null,
           warranty_months: Number(form.warranty_months) || 0,
+          sell_online: sellOnline,
         },
       }),
     onSuccess: () => {
@@ -155,6 +158,21 @@ function Details({ product, canUpdate, onSaved }: SectionProps) {
         <Field label="Warranty (months)" htmlFor="d-warranty">
           <Input id="d-warranty" inputMode="numeric" value={form.warranty_months} onChange={set("warranty_months")} disabled={!canUpdate} />
         </Field>
+        <Field label="Web address (slug)" htmlFor="d-slug" hint="Letters, numbers and dashes. Leave empty to make one from the name.">
+          <Input id="d-slug" value={form.slug} onChange={set("slug")} disabled={!canUpdate} />
+        </Field>
+        <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={sellOnline}
+            onChange={(e) => {
+              setSaved(false);
+              setSellOnline(e.target.checked);
+            }}
+            disabled={!canUpdate}
+          />
+          Sell in the online store
+        </label>
         <div className="sm:col-span-2">
           <Field label="Description" htmlFor="d-description">
             <textarea

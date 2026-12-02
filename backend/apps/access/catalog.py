@@ -31,7 +31,11 @@ PERMISSIONS: dict[str, str] = {
     "pricing.manage": "Create and change price lists and prices",
     "pricing.override_minimum": "Sell below a product's minimum price",
     "customers.view": "View customers and customer groups",
-    "customers.manage": "Create and change customers and customer groups",
+    "customers.manage": "Create and change customers, groups, contacts and addresses; "
+    "log customer communication",
+    # Credit (Phase 8)
+    "customers.credit": "Set customers' credit limits, payment terms and credit holds",
+    "customers.credit_override": "Confirm sales orders beyond a customer's credit, with a reason",
     "suppliers.view": "View suppliers",
     "suppliers.manage": "Create and change suppliers and supplier product references",
     # Inventory (Phase 3)
@@ -55,18 +59,46 @@ PERMISSIONS: dict[str, str] = {
     "sales.discount": "Give discounts",
     "sales.cancel": "Cancel sales",
     "sales.refund": "Refund sales",
+    "sales.approve": "Approve quotations priced below what their maker may give (Phase 8)",
     # POS (Phase 4)
     "pos.open_register": "Open a register",
     "pos.close_register": "Close a register",
     "pos.cash_adjustment": "Record cash in/out",
     "pos.manage": "Create and change registers",
+    # Online store (Phase 5). Online orders are viewed with sales.view, cancelled with
+    # sales.cancel and refunded with sales.refund.
+    "orders.fulfil": "Prepare online orders and hand them over; invoice sales orders on account",
+    "ecommerce.manage": "Change online store settings and choose what is sold online",
+    # Fulfilment and delivery (Phase 6). Pick lists and deliveries are scoped to the
+    # warehouse that fulfils them.
+    "deliveries.view": "View pick lists, deliveries, proof of delivery and delivery reports",
+    "deliveries.pick": "Pick stock for orders",
+    "deliveries.dispatch": "Schedule, assign, dispatch, reschedule and cancel deliveries",
+    "deliveries.deliver": "Record delivery outcomes and proof of delivery for assigned deliveries",
+    "deliveries.manage": "Manage delivery zones, drivers and vehicles",
     # Accounting (Phase 7)
-    "accounting.view": "View accounting",
-    "accounting.post_journal": "Post journal entries",
-    "accounting.lock_period": "Lock accounting periods",
+    "accounting.view": "View journals, ledgers and financial reports",
+    "accounting.post_journal": "Post and reverse manual journals; retry automatic postings",
+    "accounting.lock_period": "Close, reopen and lock accounting periods; post into closed ones",
+    "accounting.manage": "Manage the chart of accounts, posting mappings, fiscal years and "
+    "cash and bank accounts",
+    "accounting.record_payment": "Record supplier payments, customer receipts and expenses, "
+    "and reconcile bank statements",
+    # Warranty (Phase 9)
+    "warranty.view": "View warranty policies and claims",
+    "warranty.claim": "Take in warranty claims, record inspections and complete repairs "
+    "and replacements",
+    "warranty.approve": "Decide warranty claims: repair, replace or reject",
+    "warranty.policy": "Create warranty policies and choose which products they cover",
     # Employees (Phase 9)
-    "employees.view": "View employees",
-    "employees.manage": "Manage employees",
+    "employees.view": "View employees in the branches where it is held",
+    "employees.manage": "Add and edit employees, see personal details, move them between "
+    "branches and decide leave",
+    "attendance.view": "View shifts, attendance and leave",
+    "attendance.manage": "Plan shifts, record attendance and ask for leave",
+    "payroll.view": "View pay terms and payroll records",
+    "payroll.manage": "Set pay terms and pay components, and calculate payroll records",
+    "payroll.approve": "Approve a month's payroll record calculated by someone else",
     # Reports
     "reports.view": "View reports",
     "reports.export": "Export reports",
@@ -98,21 +130,26 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + ["purchasing.view", "suppliers.view"]
         + _module("sales")
         + _module("pos")
-        + ["reports.view"],
+        + ["orders.fulfil", "reports.view", "customers.credit_override"]
+        + _module("deliveries")
+        + ["warranty.view", "warranty.claim", "warranty.approve"]
+        + ["employees.view", "attendance.view", "attendance.manage"],
     ),
     "Inventory Manager": (
         "Stock visibility, adjustments, transfers and stocktakes",
         VIEW_STRUCTURE
         + ["warehouses.manage", "products.view", "products.view_cost", "suppliers.view"]
         + ["purchasing.view", "reports.view", "reports.export"]
-        + _module("inventory"),
+        + _module("inventory")
+        + ["deliveries.view"],
     ),
     "Warehouse Supervisor": (
         "Receiving, picking, dispatch and stock movement",
         VIEW_STRUCTURE
         + ["products.view", "inventory.view", "inventory.receive", "inventory.transfer"]
         + ["inventory.adjust", "inventory.stocktake", "inventory.reserve"]
-        + ["purchasing.view", "purchasing.receive", "suppliers.view"],
+        + ["purchasing.view", "purchasing.receive", "suppliers.view"]
+        + ["deliveries.view", "deliveries.pick", "deliveries.dispatch", "deliveries.deliver"],
     ),
     "Procurement Officer": (
         "Suppliers, purchase requests and purchase orders",
@@ -126,23 +163,28 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         VIEW_STRUCTURE
         + ["products.view", "products.view_cost", "pricing.view", "customers.view"]
         + ["suppliers.view", "inventory.view", "purchasing.view", "purchasing.invoice"]
-        + ["sales.view"]
+        + ["sales.view", "customers.credit"]
         + _module("accounting")
-        + _module("reports"),
+        + _module("reports")
+        + ["employees.view", "payroll.view", "payroll.manage"],
     ),
     "Cashier": (
         "POS, register sessions, receipts and permitted refunds",
         ["products.view", "customers.view", "inventory.view", "sales.view", "sales.create"]
-        + ["pos.open_register", "pos.close_register"],
+        + ["pos.open_register", "pos.close_register", "orders.fulfil"]
+        + ["warranty.view", "warranty.claim"],
     ),
     "Salesperson": (
         "Quotations, customer accounts and sales",
         ["products.view", "pricing.view", "inventory.view", "sales.view", "sales.create"]
-        + _module("customers"),
+        + ["customers.view", "customers.manage", "warranty.view", "warranty.claim"],
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",
-        VIEW_STRUCTURE + ["users.view"] + _module("employees"),
+        VIEW_STRUCTURE + ["users.view"] + _module("employees") + _module("attendance"),
     ),
-    "Delivery Staff": ("Assigned deliveries and proof of delivery", ["products.view"]),
+    "Delivery Staff": (
+        "Assigned deliveries and proof of delivery",
+        ["products.view", "deliveries.deliver"],
+    ),
 }

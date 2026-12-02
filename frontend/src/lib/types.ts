@@ -182,6 +182,8 @@ export type Product = {
   warranty_months: number;
   tracking?: "none" | "lot" | "serial";
   is_active: boolean;
+  sell_online: boolean;
+  slug: string;
   variants: Variant[];
 };
 
@@ -221,6 +223,13 @@ export type Customer = {
   phone: string;
   email: string;
   is_active: boolean;
+  commercial_registration?: string;
+  tax_number?: string;
+  notes?: string;
+  payment_terms_days?: number;
+  credit_limit?: string;
+  credit_hold?: boolean;
+  credit_hold_reason?: string;
 };
 
 export type Supplier = {

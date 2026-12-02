@@ -13,6 +13,7 @@ const WHAT: Record<string, string> = {
   "sales.cancel": "voiding this sale",
   "sales.refund": "this refund",
   "pos.cash_adjustment": "this cash movement",
+  "customers.credit_override": "going over this customer's credit",
 };
 
 /**

@@ -46,6 +46,15 @@ INSTALLED_APPS = [
     "apps.purchasing",
     "apps.pos",
     "apps.sales",
+    "apps.shop",
+    "apps.payments",
+    "apps.delivery",
+    "apps.accounting",
+    "apps.orders",
+    "apps.returns",
+    "apps.warranty",
+    "apps.employees",
+    "apps.reporting",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -125,6 +134,11 @@ CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False  # the frontend reads it to send X-CSRFToken
 PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000").rstrip("/")
+
+# Proof-of-delivery signatures and photos (Phase 6). Never under a public URL: the
+# API streams them after a permission check. Production should use object storage.
+PRIVATE_MEDIA_ROOT = env("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private-media"))
+PROOF_MAX_BYTES = 5 * 1024 * 1024
 # Browsers send the frontend's Origin through the same-origin proxy, so trust it.
 CSRF_TRUSTED_ORIGINS: list[str] = env.list("CSRF_TRUSTED_ORIGINS", default=[FRONTEND_URL])
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
@@ -146,6 +160,23 @@ TIME_ZONE = "UTC"
 BUSINESS_TIME_ZONE = env("BUSINESS_TIME_ZONE", default="Asia/Qatar")
 DEFAULT_CURRENCY = env("DEFAULT_CURRENCY", default="QAR")
 DEFAULT_COUNTRY = env("DEFAULT_COUNTRY", default="QA")
+
+# --- Online store and payments (Phase 5, ADR-0009) -------------------------
+# The organization the public storefront sells for. Empty: the only one with store
+# settings.
+STOREFRONT_ORGANIZATION = env("STOREFRONT_ORGANIZATION", default="")
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="sandbox")
+# The sandbox fakes a hosted checkout and signs its own webhooks. Off in production.
+PAYMENT_SANDBOX_ENABLED = env.bool("PAYMENT_SANDBOX_ENABLED", default=True)
+PAYMENT_SANDBOX_WEBHOOK_SECRET = env(
+    "PAYMENT_SANDBOX_WEBHOOK_SECRET", default="sandbox-webhook-secret-for-development-only"
+)
+CELERY_BEAT_SCHEDULE = {
+    "expire-unpaid-online-orders": {"task": "shop.expire_unpaid_orders", "schedule": 60.0},
+    "post-accounting-events": {"task": "accounting.post_pending_events", "schedule": 60.0},
+    # Overdue payment reminders, once a day (each customer at most once a week).
+    "send-overdue-reminders": {"task": "customers.send_overdue_reminders", "schedule": 86400.0},
+}
 
 # --- Static files ---------------------------------------------------------
 STATIC_URL = "static/"
@@ -169,6 +200,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": env("THROTTLE_LOGIN", default="10/min"),
         "password": env("THROTTLE_PASSWORD", default="5/hour"),
+        "checkout": env("THROTTLE_CHECKOUT", default="30/min"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -182,9 +214,41 @@ SPECTACULAR_SETTINGS = {
     # The schema reveals the full API surface; only staff may read it outside development.
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "ENUM_NAME_OVERRIDES": {
+        "ReturnDispositionEnum": "apps.sales.models.Disposition",
+        "ReturnReasonEnum": "apps.returns.models.ReturnReason",
+        "ReturnRequestStatusEnum": "apps.returns.models.ReturnStatus",
+        "WarrantyClaimStatusEnum": "apps.warranty.models.ClaimStatus",
+        "EmployeeStatusEnum": "apps.employees.models.EmployeeStatus",
+        "AttendanceStatusEnum": "apps.employees.models.AttendanceStatus",
+        "LeaveStatusEnum": "apps.employees.models.LeaveStatus",
+        "PayrollRunStatusEnum": "apps.employees.models.RunStatus",
+        "InspectionResultEnum": ["restocked", "damaged"],
         "SaleStatusEnum": "apps.sales.models.SaleStatus",
         "RegisterSessionStatusEnum": "apps.pos.models.SessionStatus",
         "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
+        "OnlineOrderStatusEnum": "apps.shop.models.OrderStatus",
+        "OnlinePaymentStatusEnum": "apps.payments.models.PaymentStatus",
+        "LanguageEnum": "apps.shop.models.LANGUAGES",
+        "PickListStatusEnum": "apps.delivery.models.PickListStatus",
+        "DeliveryStatusEnum": "apps.delivery.models.DeliveryStatus",
+        "DeliveryFailureReasonEnum": "apps.delivery.models.FailureReason",
+        "DeliverySlotEnum": "apps.delivery.models.DeliverySlot",
+        "AdjustmentReasonEnum": "apps.inventory.models.AdjustmentReason",
+        "AccountTypeEnum": "apps.accounting.models.AccountType",
+        "AccountCategoryEnum": "apps.accounting.models.AccountCategory",
+        "MappingKeyEnum": "apps.accounting.models.MappingKey",
+        "PeriodStatusEnum": "apps.accounting.models.PeriodStatus",
+        "JournalStatusEnum": "apps.accounting.models.JournalStatus",
+        "JournalKindEnum": "apps.accounting.models.JournalKind",
+        "PostingEventKindEnum": "apps.accounting.models.EventKind",
+        "PostingEventStatusEnum": "apps.accounting.models.EventStatus",
+        "CashBankKindEnum": "apps.accounting.models.CashBankKind",
+        "AccountingDocumentStatusEnum": "apps.accounting.models.DocumentStatus",
+        "PaymentDirectionEnum": "apps.accounting.models.PaymentDirection",
+        "QuotationStatusEnum": "apps.orders.models.QuotationStatus",
+        "SalesOrderStatusEnum": "apps.orders.models.OrderStatus",
+        "AddressKindEnum": "apps.customers.models.AddressKind",
+        "CommunicationKindEnum": "apps.customers.models.CommunicationKind",
     },
 }
 

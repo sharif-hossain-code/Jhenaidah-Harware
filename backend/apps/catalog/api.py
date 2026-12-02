@@ -386,9 +386,10 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
             "id", "name", "name_ar", "description", "description_ar",
             "category", "category_name", "brand", "brand_name", "product_type",
             "base_unit", "base_unit_code", "warranty_months", "tracking", "is_active", "variants",
-            "created_at", "updated_at",
+            "sell_online", "slug", "created_at", "updated_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_active", "created_at", "updated_at"]
+        extra_kwargs = {"slug": {"required": False, "allow_blank": True}}
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if self.instance is None:
@@ -425,6 +426,15 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
                 raise serializers.ValidationError(
                     "Tracking and base unit are fixed once the item has stock movements."
                 )
+        if attrs.get("slug"):
+            attrs["slug"] = slugify(attrs["slug"])
+            taken = Product.objects.filter(organization_id=_org(self), slug=attrs["slug"])
+            if self.instance is not None:
+                taken = taken.exclude(pk=self.instance.pk)
+            if taken.exists():
+                raise serializers.ValidationError({"slug": "This web address is already in use."})
+        elif "slug" in attrs:
+            attrs.pop("slug")  # blank keeps the current one, or makes one from the name
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> Product:

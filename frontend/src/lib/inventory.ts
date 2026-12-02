@@ -256,9 +256,9 @@ export const ADJUSTMENT_REASONS = [
 
 /** Badge tone for a document status. */
 export function statusTone(status: string): "neutral" | "success" | "danger" | "info" {
-  if (["received", "posted", "matched", "accepted", "approved", "ordered", "completed", "restocked"].includes(status)) return "success";
-  if (["cancelled", "rejected", "mismatch", "voided", "damaged"].includes(status)) return "danger";
-  if (["draft", "closed"].includes(status)) return "neutral";
+  if (["received", "posted", "matched", "accepted", "approved", "ordered", "completed", "restocked", "confirmed", "paid", "succeeded", "fulfilled", "ready_for_pickup", "delivered", "picked"].includes(status)) return "success";
+  if (["cancelled", "rejected", "mismatch", "voided", "damaged", "expired", "failed"].includes(status)) return "danger";
+  if (["draft", "closed", "unpaid", "unfulfilled", "not_required"].includes(status)) return "neutral";
   return "info";
 }
 
