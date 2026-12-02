@@ -304,6 +304,30 @@ def pickup(event: PostingEvent, account: Mapper) -> Plan | None:
     )
 
 
+@rule(EventKind.SALES_INVOICE)
+def sales_invoice(event: PostingEvent, account: Mapper) -> Plan | None:
+    """Goods sold on account: the customer owes the invoice total by its due date."""
+    from apps.orders.models import SalesInvoice
+
+    invoice = SalesInvoice.objects.select_related("customer").get(pk=event.source_id)
+    branch = invoice.branch_id
+    lines = [
+        signed(
+            account(K.ACCOUNTS_RECEIVABLE),
+            invoice.total,
+            branch_id=branch,
+            customer_id=invoice.customer_id,
+            reference=invoice.number,
+            party_name=invoice.customer.name,
+            due_date=invoice.due_date,
+        ),
+        signed(account(K.SALES_REVENUE), -invoice.subtotal, branch_id=branch),
+    ]
+    if invoice.discount_total:
+        lines.append(signed(account(K.SALES_DISCOUNTS), invoice.discount_total, branch_id=branch))
+    return Plan(invoice.date, f"Invoice {invoice.number} on account", lines)
+
+
 # --- Purchasing --------------------------------------------------------------------
 
 

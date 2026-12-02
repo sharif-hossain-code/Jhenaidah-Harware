@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 1 December 2026 (Phase 7)
+Last updated: 2 December 2026 (Phase 8)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -16,9 +16,41 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 5 | E-commerce storefront and online checkout | **Implemented, awaiting owner approval** (sandbox payments only; no real gateway chosen yet) |
 | 6 | Order fulfilment and delivery | **Implemented, awaiting owner approval** (delivery charges now post to their own income account, Phase 7) |
 | 7 | Accounting and financial control | **Implemented, awaiting owner approval and the accountant's validation** (the gate: an accountant must validate the scenarios in `docs/accounting/ACCOUNTING_POLICY.md` before production use) |
-| 8 | Customer accounts, CRM and credit | Planned |
+| 8 | Customer accounts, CRM and credit | **Implemented, awaiting owner approval** (the gate: the owner validates the retail, wholesale and contractor scenarios) |
 | 9 | Returns, warranty, HR and analytics | Planned |
 | 10 | Production readiness and launch | Planned |
+
+## Phase 8 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Customer profiles and business account records | Done | `Customer` gains commercial registration, tax number, notes, payment terms, credit limit and hold; `/erp/customers/[id]` |
+| 2 | Contacts and multiple addresses | Done | `CustomerContact` (one primary), `CustomerAddress` (billing, delivery or site; one default); `/api/v1/customer-contacts/`, `/api/v1/customer-addresses/`; branch salespeople add and edit them, archiving is organization-wide |
+| 3 | Customer groups and price list assignments | Done | Groups and lists from Phase 2; `GET /api/v1/customers/{id}/price-lists/` shows the effective price type and the lists for the customer and their group |
+| 4 | Statements and purchase history | Done | `GET /customers/{id}/statement/` (ledger statement, open invoices with days overdue, ageing on screen); `GET /customers/{id}/history/` (till sales, online orders, quotations, orders, invoices in branches the user may see) |
+| 5 | Quotations and approval | Done | `Quotation` (`QT-`), draft → submit → approved, or waiting for approval when a line has a discount or price its maker may not give; approve/reject need `sales.approve` (new); revise, accept, cancel; expiry date; `/erp/quotations` |
+| 6 | Quotation conversion to sales order | Done | `POST /quotations/{id}/convert/` copies every line verbatim into a draft `SalesOrder` (`SO-`), one-to-one links on the order and each line |
+| 7 | Credit limits and credit approval | Done | `set-credit` (`customers.credit`, new, organization-wide) with a reason and a `CreditChange` history; confirm refuses over the limit or on hold (409); override with a reason and `customers.credit_override` (new) records a `CreditOverride` and audits it |
+| 8 | Credit exposure calculation | Done | `orders/credit.py`: posted receivables + invoices still posting + confirmed orders not yet invoiced; `GET /customers/{id}/credit/`, `GET /sales-orders/{id}/credit-check/` |
+| 9 | Payment terms and due dates | Done | Terms on the customer, copied to each quotation and order (can be changed per document); invoices (`CI-`) are due on invoice date + terms; the due date is on the receivable line, so ageing uses it |
+| 10 | Reminders and communication history | Done | `Communication` log (append-only; calls, emails, visits, meetings, notes); daily `customers.send_overdue_reminders` (once a week per customer, email or "call the customer"); manual `send-reminder` |
+
+### Phase 8 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Exposure includes outstanding balances and commitments | `test_credit_exposure_counts_balances_and_commitments_and_overrides_are_audited` (a posted invoice, an invoice not yet posted and a confirmed order each count; a receipt reduces it); `test_retail_customer_pays_in_advance_to_buy_on_account` (an advance payment makes room) |
+| Credit checks are concurrency-safe | `test_parallel_confirmations_cannot_both_use_the_same_credit`: three threads confirm 555.00 each against a 1000.00 limit on real PostgreSQL; exactly one succeeds, two get 409 (the customer row is locked during the check) |
+| Overrides require permission, a reason and an audit record | Same exposure test: without a reason 409; a salesperson with a reason gets 403 and `credit.override_refused` is audited; a branch manager with a reason confirms, a `CreditOverride` row and `credit.overridden` are recorded; a hold is refused the same way. Browser test: the salesperson sees no override field, the manager confirms with a reason |
+| Quotations preserve their terms and price snapshots | `test_quotation_keeps_its_prices_and_converts_line_for_line` (prices, sources, snapshot and terms unchanged after the price list changes); `test_expired_quotations_cannot_be_accepted_and_drafts_reprice` (only a revised draft is repriced; an expired quotation cannot be accepted) |
+| Accepted quotations convert without duplicating or losing lines | Conversion test: same number of lines, each linked one-to-one with the same quantity, unit, price and total; a second conversion is 409 `already_converted`; database one-to-one constraints on the order and the lines |
+| Gate: validate retail, wholesale and contractor scenarios | **Pending owner review.** Automated: `frontend/e2e/customers.spec.ts` runs all three (see the verification log). The owner should walk through them on the development data |
+
+Also tested: `test_partial_invoicing_issues_stock_posts_receivables_and_reconciles` (two part invoices, stock issued from the reservation, receivable with due date, the last part takes the exact remainder, inventory and source reconciliations at zero), `test_cancelling_a_confirmed_order_releases_its_stock`, `test_documents_are_scoped_to_branches` (another branch's salesperson cannot see or create; anonymous 403; delivery staff 403), `test_contacts_and_addresses_keep_one_primary_and_one_default`, `test_credit_changes_need_permission_and_keep_history`, `test_communication_log_statement_history_and_price_lists`, `test_overdue_reminders_are_emailed_once_a_week`.
+
+New permission keys: `customers.credit`, `customers.credit_override`, `sales.approve`. Branch managers gain `customers.credit_override` (and `sales.approve` through the sales module); accountants gain `customers.credit`; salespeople hold `customers.view` and `customers.manage`. The seed adds a `doha.sales` login (Salesperson at DOH), credit terms for Al Noor Contracting (50,000, 30 days) with contacts and addresses, a wholesale trade customer (Gulf Fixings Trading, 20,000, 15 days) and a retail customer with no credit (Fatima Al-Kuwari).
+
+All 10 tasks are done. The phase is not complete until the owner has validated the three scenarios (the gate).
 
 ## Phase 7 checklist
 
@@ -268,6 +300,16 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 8 verification log (2 December 2026, Linux)
+
+- Backend `pytest`: 311 passed, against real PostgreSQL 16 (12 new for Phase 8: 8 in `apps/orders`, including a threaded concurrency test, and 4 in `apps/customers`).
+- `ruff check`, `ruff format --check`, `mypy`, `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean.
+- Frontend `eslint`, `tsc --noEmit`: clean. `vitest`: 64 passed (11 new for quotation actions, credit refusals, invoice bodies and ageing). `next build`: succeeded.
+- Fresh development database: `migrate`, `seed_access`, `seed_dev_data` (run twice to check it is idempotent).
+- Playwright: 21 browser tests passed, run one file at a time with the Celery worker running, accounting last. New in `frontend/e2e/customers.spec.ts`: **contractor** (the accountant lowers Al Noor's limit with a reason; `doha.sales` quotes 10 boxes of screws at 5 % off, which waits for approval; `doha.manager` approves; the salesperson records the acceptance, converts it and is refused on confirm with no override field; the manager confirms with a reason and invoices; the invoice appears on the statement and in purchase history, the override in the credit record), **wholesale** (an order within the 20,000 limit is confirmed by the salesperson, who cannot invoice; the manager invoices one roll then the rest: partly invoiced, then invoiced), **retail** (a contact and a call are logged; an order on account is refused for a customer with no credit).
+- After all browser tests: 26 postings, none failed or waiting; trial balance balanced; inventory reconciled; all source rows at zero, including "Sales invoiced on account" 594.00 (114.00 + 480.00).
+- As before, Django, Celery and `next dev` ran on the host with PostgreSQL and Redis in Docker.
+
 ## Phase 7 verification log (1 December 2026, Linux)
 
 - Backend `pytest`: 299 passed, against real PostgreSQL 16 (14 new for Phase 7: 12 in `apps/accounting`, 2 in `apps/delivery`).
@@ -358,7 +400,12 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
 - **The accounting policy is a draft.** The starting chart and posting mappings need the accountant's approval (Phase 7 gate).
 - Not built: a cash-flow statement, gross profit by product, an automated year-end close of profit to retained earnings (the balance sheet shows profit to date), bank statement file import and automatic matching, foreign-currency revaluation.
-- Customer receivables come from online orders only until credit sales exist (Phase 8).
+- Customer receivables come from online orders and sales invoices. There is no credit note against a sales invoice yet; record a receipt or reverse the journal.
+- Serial-tracked items cannot be sold on sales orders yet, and the till does not sell on account.
+- A partly invoiced order cannot be closed short or cancelled; invoice the rest.
+- Trade orders are invoiced and issued from stock but not routed to delivery yet.
+- Quotations have no PDF or email yet; print the page.
+- Payment reminders use the console email backend until an email provider is configured.
 - A stock movement posted in a period that has since been closed fails as a posting and waits for someone with `accounting.lock_period` to choose the period.
 - The storefront is in English and Arabic; the Arabic text needs a review by a native speaker. The ERP and the till are English only.
 - Online payments use the sandbox provider only. A real gateway (and its webhook secret) is a new provider class once the owner chooses one.
@@ -372,8 +419,8 @@ All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 - Customer emails use the console email backend until an email provider is configured; SMS and WhatsApp are not built.
 - The storefront sets `lang` and `dir` on its own wrapper, because the root `<html>` element is shared with the ERP.
 - Product images and documents are stored as https links. File uploads need object storage (Phase 10 configuration).
-- Price snapshots are stored on sale lines. Quotations (Phase 8) will store them too.
-- Customer credit (sale on account) is not built yet (Phase 8). The till takes cash, card and bank transfer.
+- Price snapshots are stored on sale, quotation and sales order lines.
+- The till takes cash, card and bank transfer; sales on account go through sales orders.
 - Receipts print through the browser. There is no direct ESC/POS printing or cash-drawer opening yet, and the supervised hardware test is pending.
 - Line discounts on a suspended sale are entered again when it is resumed.
 - A completed sale cannot be voided; it is corrected with a return.

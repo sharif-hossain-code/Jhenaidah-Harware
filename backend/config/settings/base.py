@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.delivery",
     "apps.accounting",
+    "apps.orders",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -169,6 +170,8 @@ PAYMENT_SANDBOX_WEBHOOK_SECRET = env(
 CELERY_BEAT_SCHEDULE = {
     "expire-unpaid-online-orders": {"task": "shop.expire_unpaid_orders", "schedule": 60.0},
     "post-accounting-events": {"task": "accounting.post_pending_events", "schedule": 60.0},
+    # Overdue payment reminders, once a day (each customer at most once a week).
+    "send-overdue-reminders": {"task": "customers.send_overdue_reminders", "schedule": 86400.0},
 }
 
 # --- Static files ---------------------------------------------------------
@@ -229,6 +232,10 @@ SPECTACULAR_SETTINGS = {
         "CashBankKindEnum": "apps.accounting.models.CashBankKind",
         "AccountingDocumentStatusEnum": "apps.accounting.models.DocumentStatus",
         "PaymentDirectionEnum": "apps.accounting.models.PaymentDirection",
+        "QuotationStatusEnum": "apps.orders.models.QuotationStatus",
+        "SalesOrderStatusEnum": "apps.orders.models.OrderStatus",
+        "AddressKindEnum": "apps.customers.models.AddressKind",
+        "CommunicationKindEnum": "apps.customers.models.CommunicationKind",
     },
 }
 

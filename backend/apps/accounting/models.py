@@ -369,6 +369,7 @@ class EventKind(models.TextChoices):
     PICKUP = "pickup", "Collected online order"
     SUPPLIER_INVOICE = "supplier_invoice", "Supplier bill"
     SUPPLIER_INVOICE_CANCEL = "supplier_invoice_cancel", "Cancelled supplier bill"
+    SALES_INVOICE = "sales_invoice", "Customer invoice on account"
 
 
 class EventStatus(models.TextChoices):

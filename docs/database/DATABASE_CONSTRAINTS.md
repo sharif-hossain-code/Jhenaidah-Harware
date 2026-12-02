@@ -84,6 +84,15 @@
 | `accounting_partnerpayment` | unique (`organization`, `number`); checks `amount > 0`, `0 <= unallocated <= amount`, a supplier payment names a supplier only and a customer receipt a customer only | |
 | `accounting_paymentallocation` | unique (`payment`, `reference`); check `amount > 0` | |
 | `accounting_bankstatementline` | `matched_line` one-to-one to a journal line; check `amount <> 0` | A ledger line is matched to one statement line at most |
+| `customers_customer` (Phase 8 columns) | check `credit_limit >= 0`; check `payment_terms_days <= 365`; a customer on credit hold has a hold reason | Credit settings change only through `set-credit`, which writes a `customers_creditchange` row |
+| `customers_customercontact` | unique (`customer`) where `is_primary` | One primary contact per customer |
+| `customers_customeraddress` | unique (`customer`) where `is_default` | One default address per customer |
+| `orders_quotation` | unique (`organization`, `number`); totals non-negative and `total = subtotal − discount_total`; an approved quotation has an approval time | |
+| `orders_quotationline` | unique (`quotation`, `line_no`); check `quantity > 0`, `unit_price >= 0` | |
+| `orders_salesorder` | unique (`organization`, `number`); **`quotation` one-to-one**; `credit_override` one-to-one; totals non-negative and `total = subtotal − discount_total`; check `invoiced_total <= total`; a confirmed order has a confirmation time | **A quotation converts once** |
+| `orders_salesorderline` | unique (`order`, `line_no`); **`quotation_line` one-to-one**; check `quantity > 0`, `unit_price >= 0`, `invoiced_quantity <= quantity` | **Conversion cannot duplicate a line; invoicing cannot exceed the order** |
+| `orders_salesinvoice` | unique (`organization`, `number`); check `total > 0`; check `due_date >= date` | |
+| `orders_salesinvoiceline` | unique (`invoice`, `order_line`); check `quantity > 0` | |
 
 Money and quantity columns are `NUMERIC`: quantities (18, 4), unit prices and costs (16, 4), conversion factors (18, 6), journal lines (20, 4). Totals are rounded to 2 places half-up in the service layer (`apps/core/decimals.py`).
 

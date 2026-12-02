@@ -2303,6 +2303,567 @@ paths:
               schema:
                 $ref: '#/components/schemas/Category'
           description: ''
+  /api/v1/customer-addresses/:
+    get:
+      operationId: customer_addresses_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - customer-addresses
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+    post:
+      operationId: customer_addresses_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - customer-addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+  /api/v1/customer-addresses/{id}/:
+    get:
+      operationId: customer_addresses_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer address.
+        required: true
+      tags:
+      - customer-addresses
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+    put:
+      operationId: customer_addresses_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer address.
+        required: true
+      tags:
+      - customer-addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+    patch:
+      operationId: customer_addresses_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer address.
+        required: true
+      tags:
+      - customer-addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerAddress'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerAddress'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerAddress'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+  /api/v1/customer-addresses/{id}/archive/:
+    post:
+      operationId: customer_addresses_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer address.
+        required: true
+      tags:
+      - customer-addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+  /api/v1/customer-addresses/{id}/unarchive/:
+    post:
+      operationId: customer_addresses_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer address.
+        required: true
+      tags:
+      - customer-addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerAddress'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
+  /api/v1/customer-communications/:
+    get:
+      operationId: customer_communications_list
+      description: The communication log. Entries are added, never changed or deleted.
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - customer-communications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunicationList'
+          description: ''
+    post:
+      operationId: customer_communications_create
+      description: The communication log. Entries are added, never changed or deleted.
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: kind
+        schema:
+          type: string
+      tags:
+      - customer-communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Communication'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Communication'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Communication'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Communication'
+          description: ''
+  /api/v1/customer-contacts/:
+    get:
+      operationId: customer_contacts_list
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - customer-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerContact'
+          description: ''
+    post:
+      operationId: customer_contacts_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - customer-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContact'
+          description: ''
+  /api/v1/customer-contacts/{id}/:
+    get:
+      operationId: customer_contacts_retrieve
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer contact.
+        required: true
+      tags:
+      - customer-contacts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContact'
+          description: ''
+    put:
+      operationId: customer_contacts_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer contact.
+        required: true
+      tags:
+      - customer-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContact'
+          description: ''
+    patch:
+      operationId: customer_contacts_partial_update
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer contact.
+        required: true
+      tags:
+      - customer-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerContact'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContact'
+          description: ''
+  /api/v1/customer-contacts/{id}/archive/:
+    post:
+      operationId: customer_contacts_archive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer contact.
+        required: true
+      tags:
+      - customer-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContact'
+          description: ''
+  /api/v1/customer-contacts/{id}/unarchive/:
+    post:
+      operationId: customer_contacts_unarchive_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer contact.
+        required: true
+      tags:
+      - customer-contacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerContact'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContact'
+          description: ''
   /api/v1/customer-groups/:
     get:
       operationId: customer_groups_list
@@ -2723,6 +3284,253 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/v1/customers/{id}/credit/:
+    get:
+      operationId: customers_credit_retrieve
+      description: Credit limit, terms, hold, exposure and its parts, overrides and
+        changes.
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/customers/{id}/history/:
+    get:
+      operationId: customers_history_retrieve
+      description: Purchases in branches where the caller may see sales.
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/customers/{id}/price-lists/:
+    get:
+      operationId: customers_price_lists_retrieve
+      description: Price lists assigned to the customer or to their group.
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/customers/{id}/send-reminder/:
+    post:
+      operationId: customers_send_reminder_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/customers/{id}/set-credit/:
+    post:
+      operationId: customers_set_credit_create
+      description: '``POST .../{id}/archive/`` and ``.../unarchive/``. Records are
+        never deleted.'
+      parameters:
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCredit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetCredit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetCredit'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/v1/customers/{id}/statement/:
+    get:
+      operationId: customers_statement_retrieve
+      description: 'The customer''s account: movements in the range, open invoices
+        and ageing.'
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: group
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this customer.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, name, Arabic name or phone
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/customers/{id}/unarchive/:
     post:
@@ -6563,6 +7371,517 @@ paths:
               schema:
                 $ref: '#/components/schemas/Policy'
           description: ''
+  /api/v1/quotations/:
+    get:
+      operationId: quotations_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuotationListList'
+          description: ''
+    post:
+      operationId: quotations_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/:
+    get:
+      operationId: quotations_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+    put:
+      operationId: quotations_update
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/accept/:
+    post:
+      operationId: quotations_accept_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Accept'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Accept'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Accept'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/approve/:
+    post:
+      operationId: quotations_approve_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Note'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Note'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Note'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/cancel/:
+    post:
+      operationId: quotations_cancel_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/convert/:
+    post:
+      operationId: quotations_convert_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/quotations/{id}/reject/:
+    post:
+      operationId: quotations_reject_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/revise/:
+    post:
+      operationId: quotations_revise_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
+  /api/v1/quotations/{id}/submit/:
+    post:
+      operationId: quotations_submit_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this quotation.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - quotations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+          description: ''
   /api/v1/register-sessions/:
     get:
       operationId: register_sessions_list
@@ -7388,6 +8707,433 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedSaleListList'
+          description: ''
+  /api/v1/sales-invoices/:
+    get:
+      operationId: sales_invoices_list
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - sales-invoices
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceList'
+          description: ''
+  /api/v1/sales-invoices/{id}/:
+    get:
+      operationId: sales_invoices_retrieve
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales invoice.
+        required: true
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - sales-invoices
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/sales-orders/:
+    get:
+      operationId: sales_orders_list
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSalesOrderListList'
+          description: ''
+    post:
+      operationId: sales_orders_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales-orders/{id}/:
+    get:
+      operationId: sales_orders_retrieve
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales-orders/{id}/cancel/:
+    post:
+      operationId: sales_orders_cancel_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentReason'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales-orders/{id}/confirm/:
+    post:
+      operationId: sales_orders_confirm_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Confirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Confirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Confirm'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+          description: ''
+  /api/v1/sales-orders/{id}/credit-check/:
+    get:
+      operationId: sales_orders_credit_check_retrieve
+      description: What confirming would do to the customer's credit (nothing is reserved).
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/sales-orders/{id}/invoice/:
+    post:
+      operationId: sales_orders_invoice_create
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sales order.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceInput'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/sales-orders/places/:
+    get:
+      operationId: sales_orders_places_retrieve
+      description: |-
+        Branches where the caller may take quotations and orders, and the active
+        warehouses that can supply them (sales staff need not see warehouse setup).
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Number, customer or project
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sales-orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/sales/{id}/:
     get:
@@ -11787,6 +13533,12 @@ paths:
           description: ''
 components:
   schemas:
+    Accept:
+      type: object
+      properties:
+        customer_reference:
+          type: string
+          maxLength: 60
     Account:
       type: object
       properties:
@@ -11901,6 +13653,16 @@ components:
         details:
           type: string
           maxLength: 300
+    AddressKindEnum:
+      enum:
+      - billing
+      - delivery
+      - site
+      type: string
+      description: |-
+        * `billing` - Billing
+        * `delivery` - Delivery
+        * `site` - Project site
     Adjustment:
       type: object
       properties:
@@ -12603,6 +14365,76 @@ components:
           maxLength: 500
       required:
       - counted_cash
+    Communication:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+        contact:
+          type: string
+          format: uuid
+          nullable: true
+        contact_name:
+          type: string
+          readOnly: true
+          default: ''
+        kind:
+          $ref: '#/components/schemas/CommunicationKindEnum'
+        outgoing:
+          type: boolean
+        subject:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        follow_up_on:
+          type: string
+          format: date
+          nullable: true
+        automatic:
+          type: boolean
+          readOnly: true
+        recorded_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - automatic
+      - contact_name
+      - created_at
+      - customer
+      - id
+      - kind
+      - occurred_at
+      - recorded_by_name
+      - subject
+    CommunicationKindEnum:
+      enum:
+      - call
+      - email
+      - visit
+      - meeting
+      - note
+      - reminder
+      type: string
+      description: |-
+        * `call` - Phone call
+        * `email` - Email
+        * `visit` - Visit
+        * `meeting` - Meeting
+        * `note` - Note
+        * `reminder` - Payment reminder
     Complete:
       type: object
       properties:
@@ -12634,6 +14466,12 @@ components:
           description: Accepted quantity per delivery line id; default all
       required:
       - recipient_name
+    Confirm:
+      type: object
+      properties:
+        override_reason:
+          type: string
+          maxLength: 300
     Convert:
       type: object
       properties:
@@ -12712,6 +14550,28 @@ components:
         is_active:
           type: boolean
           readOnly: true
+        commercial_registration:
+          type: string
+          maxLength: 40
+        tax_number:
+          type: string
+          maxLength: 40
+        notes:
+          type: string
+        payment_terms_days:
+          type: integer
+          readOnly: true
+        credit_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        credit_hold:
+          type: boolean
+          readOnly: true
+        credit_hold_reason:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -12723,8 +14583,116 @@ components:
       required:
       - code
       - created_at
+      - credit_hold
+      - credit_hold_reason
+      - credit_limit
       - effective_price_type
       - group_name
+      - id
+      - is_active
+      - name
+      - payment_terms_days
+      - updated_at
+    CustomerAddress:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+        label:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/AddressKindEnum'
+        line1:
+          type: string
+          maxLength: 200
+        line2:
+          type: string
+          maxLength: 200
+        area:
+          type: string
+          maxLength: 100
+        city:
+          type: string
+          maxLength: 100
+        country:
+          type: string
+          maxLength: 60
+        notes:
+          type: string
+          maxLength: 300
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - customer
+      - id
+      - is_active
+      - label
+      - line1
+      - text
+      - updated_at
+    CustomerContact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        position:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_primary:
+          type: boolean
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - customer
       - id
       - is_active
       - name
@@ -13485,6 +15453,64 @@ components:
       description: |-
         * `restocked` - restocked
         * `damaged` - damaged
+    DocumentInput:
+      type: object
+      properties:
+        customer:
+          type: string
+          format: uuid
+        branch:
+          type: string
+          format: uuid
+        warehouse:
+          type: string
+          format: uuid
+        contact:
+          type: string
+          format: uuid
+          nullable: true
+        address:
+          type: string
+          format: uuid
+          nullable: true
+        project_name:
+          type: string
+          maxLength: 200
+        customer_reference:
+          type: string
+          maxLength: 60
+        payment_terms_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+          nullable: true
+        terms:
+          type: string
+          maxLength: 4000
+        note:
+          type: string
+          maxLength: 500
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInput'
+      required:
+      - branch
+      - customer
+      - lines
+      - warehouse
+    DocumentReason:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - reason
     Driver:
       type: object
       properties:
@@ -13802,6 +15828,92 @@ components:
           default: true
       required:
       - file
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+        order:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesInvoiceLine'
+          readOnly: true
+      required:
+      - branch_code
+      - created_at
+      - created_by_name
+      - currency
+      - customer
+      - customer_name
+      - date
+      - discount_total
+      - due_date
+      - id
+      - lines
+      - note
+      - number
+      - order
+      - order_number
+      - subtotal
+      - total
     InvoiceCreate:
       type: object
       properties:
@@ -13832,6 +15944,20 @@ components:
       - lines
       - purchase_order
       - supplier_invoice_number
+    InvoiceInput:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesInvoiceLineInput'
+        date:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          maxLength: 300
     InvoiceLine:
       type: object
       description: Read-only item description shared by lines and rows with a ``variant``.
@@ -14650,6 +16776,12 @@ components:
       - is_active
       - sku
       - updated_at
+    Note:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 300
     OnlineOrderStatusEnum:
       enum:
       - pending_payment
@@ -14986,6 +17118,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Branch'
+    PaginatedCommunicationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Communication'
     PaginatedCustomerList:
       type: object
       required:
@@ -15124,6 +17279,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GoodsReceipt'
+    PaginatedInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
     PaginatedJournalList:
       type: object
       required:
@@ -15377,6 +17555,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PurchaseRequest'
+    PaginatedQuotationListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationList'
     PaginatedRegisterList:
       type: object
       required:
@@ -15492,6 +17693,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SaleReturn'
+    PaginatedSalesOrderListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesOrderList'
     PaginatedSerialNumberList:
       type: object
       required:
@@ -16298,6 +18522,116 @@ components:
             maxLength: 254
           - type: string
             maxLength: 0
+        is_active:
+          type: boolean
+          readOnly: true
+        commercial_registration:
+          type: string
+          maxLength: 40
+        tax_number:
+          type: string
+          maxLength: 40
+        notes:
+          type: string
+        payment_terms_days:
+          type: integer
+          readOnly: true
+        credit_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        credit_hold:
+          type: boolean
+          readOnly: true
+        credit_hold_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedCustomerAddress:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+        label:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/AddressKindEnum'
+        line1:
+          type: string
+          maxLength: 200
+        line2:
+          type: string
+          maxLength: 200
+        area:
+          type: string
+          maxLength: 100
+        city:
+          type: string
+          maxLength: 100
+        country:
+          type: string
+          maxLength: 60
+        notes:
+          type: string
+          maxLength: 300
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedCustomerContact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        position:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_primary:
+          type: boolean
         is_active:
           type: boolean
           readOnly: true
@@ -17787,6 +20121,7 @@ components:
       - pickup
       - supplier_invoice
       - supplier_invoice_cancel
+      - sales_invoice
       type: string
       description: |-
         * `stock` - Stock movements
@@ -17800,6 +20135,7 @@ components:
         * `pickup` - Collected online order
         * `supplier_invoice` - Supplier bill
         * `supplier_invoice_cancel` - Cancelled supplier bill
+        * `sales_invoice` - Customer invoice on account
     PostingEventStatusEnum:
       enum:
       - pending
@@ -18378,6 +20714,482 @@ components:
         * `approved` - Approved
         * `rejected` - Rejected
         * `ordered` - Ordered
+        * `cancelled` - Cancelled
+    Quotation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/QuotationStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+        customer_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        contact:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        contact_name:
+          type: string
+          readOnly: true
+          default: ''
+        address:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        address_text:
+          type: string
+          readOnly: true
+        project_name:
+          type: string
+          readOnly: true
+        customer_reference:
+          type: string
+          readOnly: true
+        payment_terms_days:
+          type: integer
+          readOnly: true
+        terms:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        valid_until:
+          type: string
+          format: date
+          readOnly: true
+        is_expired:
+          type: boolean
+          readOnly: true
+        needs_approval:
+          type: boolean
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        approved_by_name:
+          type: string
+          readOnly: true
+        approval_note:
+          type: string
+          readOnly: true
+        rejected_reason:
+          type: string
+          readOnly: true
+        accepted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_reason:
+          type: string
+          readOnly: true
+        sales_order:
+          type: string
+          nullable: true
+          readOnly: true
+        sales_order_number:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationLine'
+          readOnly: true
+      required:
+      - accepted_at
+      - address
+      - address_text
+      - approval_note
+      - approved_at
+      - approved_by_name
+      - branch
+      - branch_code
+      - cancelled_reason
+      - contact
+      - contact_name
+      - created_at
+      - created_by_name
+      - currency
+      - customer
+      - customer_code
+      - customer_name
+      - customer_reference
+      - discount_total
+      - id
+      - is_expired
+      - lines
+      - needs_approval
+      - note
+      - number
+      - payment_terms_days
+      - project_name
+      - rejected_reason
+      - sales_order
+      - sales_order_number
+      - status
+      - status_label
+      - submitted_at
+      - subtotal
+      - terms
+      - total
+      - valid_until
+      - warehouse
+      - warehouse_code
+    QuotationLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          format: uuid
+          readOnly: true
+        unit_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        resolved_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_percent:
+          type: string
+          readOnly: true
+        price_source:
+          type: string
+          readOnly: true
+        price_list_code:
+          type: string
+          readOnly: true
+        needs_approval:
+          type: boolean
+          readOnly: true
+        price_snapshot:
+          readOnly: true
+      required:
+      - base_quantity
+      - description
+      - discount_percent
+      - factor
+      - id
+      - line_no
+      - line_total
+      - needs_approval
+      - price_list_code
+      - price_snapshot
+      - price_source
+      - quantity
+      - resolved_unit_price
+      - sku
+      - unit
+      - unit_code
+      - unit_price
+      - variant
+    QuotationList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/QuotationStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+        customer_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        contact:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        contact_name:
+          type: string
+          readOnly: true
+          default: ''
+        address:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        address_text:
+          type: string
+          readOnly: true
+        project_name:
+          type: string
+          readOnly: true
+        customer_reference:
+          type: string
+          readOnly: true
+        payment_terms_days:
+          type: integer
+          readOnly: true
+        terms:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        valid_until:
+          type: string
+          format: date
+          readOnly: true
+        is_expired:
+          type: boolean
+          readOnly: true
+        needs_approval:
+          type: boolean
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        approved_by_name:
+          type: string
+          readOnly: true
+        approval_note:
+          type: string
+          readOnly: true
+        rejected_reason:
+          type: string
+          readOnly: true
+        accepted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_reason:
+          type: string
+          readOnly: true
+        sales_order:
+          type: string
+          nullable: true
+          readOnly: true
+        sales_order_number:
+          type: string
+          readOnly: true
+      required:
+      - accepted_at
+      - address
+      - address_text
+      - approval_note
+      - approved_at
+      - approved_by_name
+      - branch
+      - branch_code
+      - cancelled_reason
+      - contact
+      - contact_name
+      - created_at
+      - created_by_name
+      - currency
+      - customer
+      - customer_code
+      - customer_name
+      - customer_reference
+      - discount_total
+      - id
+      - is_expired
+      - needs_approval
+      - note
+      - number
+      - payment_terms_days
+      - project_name
+      - rejected_reason
+      - sales_order
+      - sales_order_number
+      - status
+      - status_label
+      - submitted_at
+      - subtotal
+      - terms
+      - total
+      - valid_until
+      - warehouse
+      - warehouse_code
+    QuotationStatusEnum:
+      enum:
+      - draft
+      - pending_approval
+      - approved
+      - accepted
+      - rejected
+      - converted
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `pending_approval` - Waiting for approval
+        * `approved` - Approved
+        * `accepted` - Accepted by the customer
+        * `rejected` - Rejected
+        * `converted` - Converted to an order
         * `cancelled` - Cancelled
     Quote:
       type: object
@@ -19899,6 +22711,536 @@ components:
         * `suspended` - Suspended
         * `completed` - Completed
         * `voided` - Voided
+    SalesInvoiceLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        resolved_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - base_quantity
+      - description
+      - id
+      - line_no
+      - line_total
+      - quantity
+      - resolved_amount
+      - unit_code
+      - unit_price
+    SalesInvoiceLineInput:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+      required:
+      - order_line
+      - quantity
+    SalesOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SalesOrderStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+        customer_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        contact:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        contact_name:
+          type: string
+          readOnly: true
+          default: ''
+        address:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        address_text:
+          type: string
+          readOnly: true
+        project_name:
+          type: string
+          readOnly: true
+        customer_reference:
+          type: string
+          readOnly: true
+        payment_terms_days:
+          type: integer
+          readOnly: true
+        terms:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        quotation:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        quotation_number:
+          type: string
+          readOnly: true
+          default: ''
+        invoiced_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        confirmed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        confirmed_by_name:
+          type: string
+          readOnly: true
+        credit_override_reason:
+          type: string
+          readOnly: true
+          default: ''
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_reason:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesOrderLine'
+          readOnly: true
+        invoices:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - address
+      - address_text
+      - branch
+      - branch_code
+      - cancelled_at
+      - cancelled_reason
+      - confirmed_at
+      - confirmed_by_name
+      - contact
+      - contact_name
+      - created_at
+      - created_by_name
+      - credit_override_reason
+      - currency
+      - customer
+      - customer_code
+      - customer_name
+      - customer_reference
+      - discount_total
+      - id
+      - invoiced_total
+      - invoices
+      - lines
+      - note
+      - number
+      - payment_terms_days
+      - project_name
+      - quotation
+      - quotation_number
+      - status
+      - status_label
+      - subtotal
+      - terms
+      - total
+      - warehouse
+      - warehouse_code
+    SalesOrderLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          format: uuid
+          readOnly: true
+        unit_code:
+          type: string
+          readOnly: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        base_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        resolved_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_percent:
+          type: string
+          readOnly: true
+        price_source:
+          type: string
+          readOnly: true
+        price_list_code:
+          type: string
+          readOnly: true
+        invoiced_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+        invoiced_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        remaining_quantity:
+          type: string
+          readOnly: true
+        allocations:
+          readOnly: true
+        price_snapshot:
+          readOnly: true
+      required:
+      - allocations
+      - base_quantity
+      - description
+      - discount_percent
+      - factor
+      - id
+      - invoiced_amount
+      - invoiced_quantity
+      - line_no
+      - line_total
+      - price_list_code
+      - price_snapshot
+      - price_source
+      - quantity
+      - remaining_quantity
+      - resolved_unit_price
+      - sku
+      - unit
+      - unit_code
+      - unit_price
+      - variant
+    SalesOrderList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SalesOrderStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          format: uuid
+          readOnly: true
+        branch_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+        customer_code:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        contact:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        contact_name:
+          type: string
+          readOnly: true
+          default: ''
+        address:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        address_text:
+          type: string
+          readOnly: true
+        project_name:
+          type: string
+          readOnly: true
+        customer_reference:
+          type: string
+          readOnly: true
+        payment_terms_days:
+          type: integer
+          readOnly: true
+        terms:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        quotation:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        quotation_number:
+          type: string
+          readOnly: true
+          default: ''
+        invoiced_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        confirmed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        confirmed_by_name:
+          type: string
+          readOnly: true
+        credit_override_reason:
+          type: string
+          readOnly: true
+          default: ''
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_reason:
+          type: string
+          readOnly: true
+      required:
+      - address
+      - address_text
+      - branch
+      - branch_code
+      - cancelled_at
+      - cancelled_reason
+      - confirmed_at
+      - confirmed_by_name
+      - contact
+      - contact_name
+      - created_at
+      - created_by_name
+      - credit_override_reason
+      - currency
+      - customer
+      - customer_code
+      - customer_name
+      - customer_reference
+      - discount_total
+      - id
+      - invoiced_total
+      - note
+      - number
+      - payment_terms_days
+      - project_name
+      - quotation
+      - quotation_number
+      - status
+      - status_label
+      - subtotal
+      - terms
+      - total
+      - warehouse
+      - warehouse_code
+    SalesOrderStatusEnum:
+      enum:
+      - draft
+      - confirmed
+      - partly_invoiced
+      - invoiced
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `confirmed` - Confirmed
+        * `partly_invoiced` - Partly invoiced
+        * `invoiced` - Invoiced
+        * `cancelled` - Cancelled
     SandboxOutcome:
       type: object
       properties:
@@ -20108,6 +23450,27 @@ components:
       - status_label
       - warehouse
       - warehouse_code
+    SetCredit:
+      type: object
+      properties:
+        credit_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        payment_terms_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+        credit_hold:
+          type: boolean
+        hold_reason:
+          type: string
+          maxLength: 300
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - reason
     ShopCartInput:
       type: object
       properties:

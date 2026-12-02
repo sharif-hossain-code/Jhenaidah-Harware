@@ -233,6 +233,26 @@ def quote(
     return priced, _totals(priced)
 
 
+def price_lines(
+    *,
+    branch: Any,
+    customer: Customer | None,
+    lines: Sequence[LineInput],
+    user: Any,
+    request: Any = None,
+    enforce: bool,
+) -> tuple[list[PricedLine], Totals]:
+    """Price lines with the till's rules, for other documents (quotations, sales
+    orders). ``enforce`` refuses (and audits) prices the user may not give; otherwise
+    such lines are only flagged ``needs_approval``."""
+    _check_lines(lines, branch.organization_id)
+    priced = [
+        _price(ln, branch=branch, customer=customer, user=user, request=request, check=enforce)
+        for ln in lines
+    ]
+    return priced, _totals(priced)
+
+
 # --- Stock allocation --------------------------------------------------------------
 
 

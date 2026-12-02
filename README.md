@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phase 7 (accounting and financial control) awaiting review, on top of Phases 0 to 6. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
+> **Status:** Phase 8 (customer accounts, CRM and credit) awaiting review, on top of Phases 0 to 7. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
 
 ## Stack
 
@@ -41,6 +41,7 @@ Then sign in at http://localhost:3000/login with one of the sample users (all us
 | `central.store` | Warehouse Supervisor, Central Warehouse (WH-CEN) only |
 | `stock.manager` | Inventory Manager, whole organization (approves adjustments) |
 | `buyer` | Procurement Officer, whole organization (orders, does not receive) |
+| `doha.sales` | Salesperson, Doha Showroom (DOH): quotations, sales orders and customer contacts |
 
 The seed also creates 8 sample building materials (tiles, cement, rebar, cable, paint, screws, sand, pipe) with pack units, retail, wholesale, contractor and customer price lists, a contractor customer (`C-0001`) and a supplier. Try **Price check** with `CEM-OPC-50`, 600 bags and customer Al Noor.
 
@@ -51,6 +52,8 @@ The seed adds three tills: `DOH-1` and `DOH-2` in Doha and `IND-1` in the Indust
 The online store opens at http://localhost:3000 (English at `/en`, Arabic at `/ar`). The seed turns it on: prices come from the Doha branch, delivery is from the Central Warehouse in four zones (Doha city 30.00 and free over 1000.00, Al Rayyan 40.00, Industrial Area 50.00, Al Wakrah 45.00, plus a heavy-load fee) and pickup is at the Doha and Industrial Area stores. Add something to the cart and check out as a guest; the test payment page offers **Pay (test)** and **Decline**. Sign in as `doha.manager` and open **Online orders** to refund it, or mark a pickup order ready and hand it over. The contractor customer has a shop account, `alnoor@example.com` with your `DEV_SEED_PASSWORD`, and sees its own prices in the cart.
 
 The seed also sets up the books: the starting chart of accounts, this year's fiscal year (from 1 January) and the journals for everything above, posted automatically. Sign in as `accountant` and open **Accounting**: the overview shows automatic postings, **Reports** has the trial balance, profit and loss, balance sheet, ledger, ageing, statements and the reconciliations of the ledger to stock and to the till, online and delivery totals. Automatic postings are made by the Celery worker (`make up` starts it); without a worker they wait, and **Post waiting now** on the overview posts them.
+
+Trade customers buy on account through quotations and sales orders. The seed gives Al Noor Contracting a 50,000.00 limit on 30-day terms, adds a wholesale trade customer (Gulf Fixings Trading, 20,000.00, 15 days) and a retail customer with no credit (Fatima Al-Kuwari). Sign in as `doha.sales`, open **Quotations**, quote screws (`SCR-4X40`) in boxes with a 5 % discount and submit: it waits for `doha.manager` to approve. Mark it accepted, convert it to a sales order and confirm it; an order over the customer's credit is refused, and only a manager can confirm it with a reason. A manager invoices the order (in parts or all at once); the invoice reaches the customer's statement on the customer page, with ageing, purchase history and the communication log.
 
 For an existing organization, `python manage.py setup_accounting <slug>` installs the chart, creates the fiscal year (`--year-start`) and posts the history already recorded (`--skip-history` to leave it out); `python manage.py post_accounting_events` posts what is waiting.
 
@@ -113,6 +116,10 @@ Paid delivery orders keep their stock reserved until the customer receives it. A
 ## Accounting in one paragraph
 
 Double-entry books in QAR. The till, online payments and refunds, deliveries and collections, stock movements and supplier bills each record a posting event in their own transaction; a Celery task turns it into a balanced journal through dated account mappings, and the event's unique key means a repeated request never posts twice. A failed posting (for example into a closed month) waits on **Automatic postings** with its reason and is retried there; the sale itself is never undone. Posted journals cannot be changed even from SQL (database triggers): mistakes are reversed, and expenses and payments are voided with a reversing journal. Months are closed, reopened or locked for good. Receivables and payables are open items by party and document, which payments settle; reports read posted lines only and include inventory and source reconciliations. Every accounting screen needs an organization-wide grant. See ADR-0011 and `docs/accounting/ACCOUNTING_POLICY.md`.
+
+## Customer credit in one paragraph
+
+Quotations fix their prices, terms and a snapshot of where each price came from; a discount or price the salesperson may not give makes the quotation wait for a manager with `sales.approve`. An accepted quotation converts to a sales order line for line, once. Confirming an order locks the customer's row and checks exposure (posted receivables, invoices still posting and confirmed orders not yet invoiced) against the credit limit, so two orders cannot use the same headroom; a customer on hold is refused. Going over needs `customers.credit_override` in the branch and a reason, and is recorded and audited. Credit limits, terms and holds change only with a reason, keeping a history. Invoices issue the reserved stock and post a receivable with its due date, so statements and ageing come from the ledger. A daily task emails reminders for overdue invoices, at most weekly. See ADR-0012.
 
 ## Online store in one paragraph
 

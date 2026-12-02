@@ -583,6 +583,12 @@ def source_reconciliation(
     )["v"]
     stock_change = moves.aggregate(v=Coalesce(Sum("value"), ZERO))["v"]
     fees = _delivery_fees(organization_id, lo, hi)
+    from apps.orders.models import SalesInvoice
+
+    invoiced = SalesInvoice.objects.filter(**org, date__gte=date_from, date__lte=date_to).aggregate(
+        t=Coalesce(Sum("total"), ZERO)
+    )["t"]
+    receivable = Q(account_id__in=_mapped_accounts(organization_id, MappingKey.ACCOUNTS_RECEIVABLE))
 
     def row(name: str, source: Decimal, ledger: Decimal, kinds: list[str]) -> dict[str, Any]:
         return {
@@ -611,6 +617,9 @@ def source_reconciliation(
         row("Delivery charges earned", fees,
             _journal_sum(organization_id, ["delivery", "pickup"], a, b, delivery_income, -1),
             ["delivery", "pickup"]),
+        row("Sales invoiced on account", invoiced,
+            _journal_sum(organization_id, ["sales_invoice"], a, b, receivable, 1),
+            ["sales_invoice"]),
         row("Cost of goods sold", issued,
             _journal_sum(organization_id, ["stock"], a, b, cogs, 1), ["stock"]),
         row("Inventory value change", stock_change,

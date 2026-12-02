@@ -17,6 +17,7 @@ from apps.catalog.api import (
     UnitOfMeasureViewSet,
     VariantViewSet,
 )
+from apps.customers import api as cust_api
 from apps.customers.api import CustomerGroupViewSet, CustomerViewSet
 from apps.delivery import api as delivery_api
 from apps.inventory.api import (
@@ -32,6 +33,7 @@ from apps.inventory.api import (
     StockTransferViewSet,
     ValuationView,
 )
+from apps.orders import api as orders_api
 from apps.organizations.api import (
     BranchViewSet,
     OrganizationView,
@@ -74,6 +76,14 @@ router.register("product-specifications", SpecificationViewSet, basename="produc
 router.register("product-media", MediaViewSet, basename="product-media")
 router.register("customer-groups", CustomerGroupViewSet, basename="customer-group")
 router.register("customers", CustomerViewSet, basename="customer")
+router.register("customer-contacts", cust_api.ContactViewSet, basename="customer-contact")
+router.register("customer-addresses", cust_api.AddressViewSet, basename="customer-address")
+router.register(
+    "customer-communications", cust_api.CommunicationViewSet, basename="customer-communication"
+)
+router.register("quotations", orders_api.QuotationViewSet, basename="quotation")
+router.register("sales-orders", orders_api.SalesOrderViewSet, basename="sales-order")
+router.register("sales-invoices", orders_api.SalesInvoiceViewSet, basename="sales-invoice")
 router.register("suppliers", SupplierViewSet, basename="supplier")
 router.register("supplier-products", SupplierProductViewSet, basename="supplier-product")
 router.register("price-lists", PriceListViewSet, basename="price-list")

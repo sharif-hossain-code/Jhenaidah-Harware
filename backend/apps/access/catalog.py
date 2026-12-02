@@ -31,7 +31,11 @@ PERMISSIONS: dict[str, str] = {
     "pricing.manage": "Create and change price lists and prices",
     "pricing.override_minimum": "Sell below a product's minimum price",
     "customers.view": "View customers and customer groups",
-    "customers.manage": "Create and change customers and customer groups",
+    "customers.manage": "Create and change customers, groups, contacts and addresses; "
+    "log customer communication",
+    # Credit (Phase 8)
+    "customers.credit": "Set customers' credit limits, payment terms and credit holds",
+    "customers.credit_override": "Confirm sales orders beyond a customer's credit, with a reason",
     "suppliers.view": "View suppliers",
     "suppliers.manage": "Create and change suppliers and supplier product references",
     # Inventory (Phase 3)
@@ -55,6 +59,7 @@ PERMISSIONS: dict[str, str] = {
     "sales.discount": "Give discounts",
     "sales.cancel": "Cancel sales",
     "sales.refund": "Refund sales",
+    "sales.approve": "Approve quotations priced below what their maker may give (Phase 8)",
     # POS (Phase 4)
     "pos.open_register": "Open a register",
     "pos.close_register": "Close a register",
@@ -62,7 +67,7 @@ PERMISSIONS: dict[str, str] = {
     "pos.manage": "Create and change registers",
     # Online store (Phase 5). Online orders are viewed with sales.view, cancelled with
     # sales.cancel and refunded with sales.refund.
-    "orders.fulfil": "Prepare online orders and hand them over to customers",
+    "orders.fulfil": "Prepare online orders and hand them over; invoice sales orders on account",
     "ecommerce.manage": "Change online store settings and choose what is sold online",
     # Fulfilment and delivery (Phase 6). Pick lists and deliveries are scoped to the
     # warehouse that fulfils them.
@@ -113,7 +118,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         + ["purchasing.view", "suppliers.view"]
         + _module("sales")
         + _module("pos")
-        + ["orders.fulfil", "reports.view"]
+        + ["orders.fulfil", "reports.view", "customers.credit_override"]
         + _module("deliveries"),
     ),
     "Inventory Manager": (
@@ -144,7 +149,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
         VIEW_STRUCTURE
         + ["products.view", "products.view_cost", "pricing.view", "customers.view"]
         + ["suppliers.view", "inventory.view", "purchasing.view", "purchasing.invoice"]
-        + ["sales.view"]
+        + ["sales.view", "customers.credit"]
         + _module("accounting")
         + _module("reports"),
     ),
@@ -156,7 +161,7 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     "Salesperson": (
         "Quotations, customer accounts and sales",
         ["products.view", "pricing.view", "inventory.view", "sales.view", "sales.create"]
-        + _module("customers"),
+        + ["customers.view", "customers.manage"],
     ),
     "HR Manager": (
         "Employee records, attendance and leave records",

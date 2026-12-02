@@ -298,3 +298,42 @@ erDiagram
 ```
 
 Operational modules never write journals. They add a `PostingEvent` in their own transaction; the outbox posts it after commit (ADR-0011). Journal lines use `NUMERIC(20, 4)`. Receivables and payables are not separate invoice tables: open items are the sums of posted receivable or payable lines by party and `reference`.
+
+## Customer accounts, quotations and sales orders (Phase 8)
+
+```mermaid
+erDiagram
+    Customer ||--o{ CustomerContact : has
+    Customer ||--o{ CustomerAddress : has
+    Customer ||--o{ CreditChange : "credit history"
+    Customer ||--o{ Communication : "communication log"
+    CustomerContact |o--o{ Communication : with
+    Customer ||--o{ Quotation : quoted
+    Quotation ||--|{ QuotationLine : lines
+    Quotation |o--o| SalesOrder : "converted to"
+    QuotationLine |o--o| SalesOrderLine : "copied to"
+    Customer ||--o{ SalesOrder : ordered
+    SalesOrder ||--|{ SalesOrderLine : lines
+    SalesOrder |o--o| CreditOverride : "confirmed over credit by"
+    Customer ||--o{ CreditOverride : overrides
+    SalesOrder ||--o{ SalesInvoice : invoiced
+    SalesInvoice ||--|{ SalesInvoiceLine : lines
+    SalesOrderLine ||--o{ SalesInvoiceLine : "invoiced by"
+    Branch ||--o{ SalesOrder : "sold at"
+    Warehouse ||--o{ SalesOrder : "supplied from"
+
+    Customer { uuid id PK; string code; string name; string customer_type; string commercial_registration; string tax_number; int payment_terms_days; decimal credit_limit; bool credit_hold; string credit_hold_reason }
+    CustomerContact { uuid id PK; string name; string position; string phone; string email; bool is_primary; bool is_active }
+    CustomerAddress { uuid id PK; string label; string kind; string line1; string area; string city; bool is_default; bool is_active }
+    CreditChange { uuid id PK; decimal credit_limit_before; decimal credit_limit_after; int terms_before; int terms_after; bool hold_before; bool hold_after; string reason; uuid changed_by_id FK }
+    Communication { uuid id PK; string kind; bool outgoing; string subject; string body; datetime occurred_at; date follow_up_on; bool automatic; uuid recorded_by_id FK }
+    Quotation { uuid id PK; string number; string status; date valid_until; bool needs_approval; int payment_terms_days; text terms; decimal subtotal; decimal discount_total; decimal total; uuid approved_by_id FK }
+    QuotationLine { uuid id PK; int line_no; uuid variant_id FK; uuid unit_id FK; decimal quantity; decimal resolved_unit_price; decimal unit_price; decimal line_total; string price_source; json price_snapshot; bool needs_approval }
+    SalesOrder { uuid id PK; string number; string status; uuid quotation_id FK; uuid credit_override_id FK; decimal total; decimal invoiced_total; datetime confirmed_at }
+    SalesOrderLine { uuid id PK; int line_no; uuid quotation_line_id FK; decimal quantity; decimal unit_price; decimal line_total; decimal invoiced_quantity; decimal invoiced_amount; json allocations }
+    CreditOverride { uuid id PK; decimal credit_limit; decimal exposure; decimal order_amount; bool on_hold; string reason; uuid approved_by_id FK }
+    SalesInvoice { uuid id PK; string number; date date; date due_date; decimal subtotal; decimal discount_total; decimal total }
+    SalesInvoiceLine { uuid id PK; decimal quantity; decimal base_quantity; decimal unit_price; decimal line_total }
+```
+
+A sales invoice posts its receivable through the accounting outbox (`sales_invoice` event): the receivable line carries the customer, the invoice number as reference and the due date, so statements, ageing and receipts use the Phase 7 open items.

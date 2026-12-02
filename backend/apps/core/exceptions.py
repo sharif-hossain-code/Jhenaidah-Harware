@@ -24,7 +24,8 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
     if isinstance(data, dict) and set(data) == {"detail"}:
         message = str(data["detail"])
         code = getattr(data["detail"], "code", code)
-        details = None
+        # An exception may carry figures the client needs (e.g. a credit refusal).
+        details = getattr(exc, "extra_details", None)
     else:
         message = "Request validation failed." if response.status_code == 400 else str(exc)
         details = data
