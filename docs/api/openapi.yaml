@@ -16181,7 +16181,20 @@ components:
         phone:
           type: string
           maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
         address:
+          type: string
+        address_ar:
+          type: string
+        receipt_footer:
+          type: string
+        receipt_footer_ar:
           type: string
         is_active:
           type: boolean
@@ -21760,7 +21773,20 @@ components:
         phone:
           type: string
           maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
         address:
+          type: string
+        address_ar:
+          type: string
+        receipt_footer:
+          type: string
+        receipt_footer_ar:
           type: string
         is_active:
           type: boolean
@@ -26338,7 +26364,22 @@ components:
         branch_phone:
           type: string
           readOnly: true
+        branch_address_ar:
+          type: string
+          readOnly: true
+        branch_email:
+          type: string
+          readOnly: true
+        receipt_footer:
+          type: string
+          readOnly: true
+        receipt_footer_ar:
+          type: string
+          readOnly: true
         organization_name:
+          type: string
+          readOnly: true
+        organization_name_ar:
           type: string
           readOnly: true
         warehouse:
@@ -26475,7 +26516,9 @@ components:
       required:
       - branch
       - branch_address
+      - branch_address_ar
       - branch_code
+      - branch_email
       - branch_name
       - branch_phone
       - change_given
@@ -26497,9 +26540,12 @@ components:
       - note
       - number
       - organization_name
+      - organization_name_ar
       - paid_total
       - payments
       - price_type
+      - receipt_footer
+      - receipt_footer_ar
       - refundable
       - refunded_total
       - register_code
@@ -26532,6 +26578,12 @@ components:
           readOnly: true
         sku:
           type: string
+          readOnly: true
+        barcode:
+          type: string
+          description: |-
+            The code printed on the receipt: the barcode for the unit sold, else the
+            item's unit barcode, else its SKU. Uses the prefetched barcodes.
           readOnly: true
         item_name:
           type: string
@@ -26597,6 +26649,7 @@ components:
           pattern: ^-?\d{0,12}(?:\.\d{0,4})?$
           readOnly: true
       required:
+      - barcode
       - base_quantity
       - cost_value
       - discount_amount

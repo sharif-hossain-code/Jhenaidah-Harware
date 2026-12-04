@@ -58,6 +58,17 @@ USERS = [
 ]
 
 
+# Sample details printed on till receipts (editable per branch under Branches).
+RECEIPT_DETAILS = {
+    "email": "info@example.com",
+    "phone": "+974 4400 0000",
+    "receipt_footer": "Keep this receipt for any refund or exchange within 7 days "
+    "(terms and conditions apply). Thank you.",
+    "receipt_footer_ar": "احتفظ بالإيصال للإرجاع أو الاستبدال خلال 7 أيام "
+    "(تطبق الشروط والأحكام). شكراً.",
+}
+
+
 class Command(BaseCommand):
     help = "Seed development data (DEBUG only)."
 
@@ -84,7 +95,9 @@ class Command(BaseCommand):
         branches = {}
         for code, name, name_ar in BRANCHES:
             branches[code], _ = Branch.objects.get_or_create(
-                organization=org, code=code, defaults={"name": name, "name_ar": name_ar}
+                organization=org,
+                code=code,
+                defaults={"name": name, "name_ar": name_ar, **RECEIPT_DETAILS},
             )
         warehouses = {}
         for code, name, branch_code in WAREHOUSES:

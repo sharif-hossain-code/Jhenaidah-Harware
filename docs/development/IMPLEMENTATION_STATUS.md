@@ -54,6 +54,12 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 
 **Gate:** explicit go-live approval from the business owner (UAT_PLAN.md, sign-off).
 
+## Changes requested after Phase 9
+
+| Change | Status | Evidence |
+|---|---|---|
+| Till receipt in the owner's chosen layout (December 2026): bilingual header with the company's Arabic name, branch email and Arabic address; payment method in English and Arabic; one block per item with its barcode, unit, original price, quantity, net price and total; totals with the amount in words; total item quantity; a Code 128 barcode of the invoice number; a per-branch footer in English and Arabic (set under **Branches**) | Done, awaiting review | `apps/sales/tests/test_receipt.py`, `frontend/src/lib/receipt.test.ts` (barcode checked symbol for symbol against ReportLab), `e2e/pos.spec.ts` |
+
 ## Phase 9 checklist
 
 | # | Task | Status | Where |
