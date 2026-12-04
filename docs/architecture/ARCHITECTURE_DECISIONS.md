@@ -385,3 +385,46 @@ Each record has context, decision, alternatives, consequences and date. Change a
 
 **Consequences.** Reports and dashboards are always consistent with the records and with each other. Reports run against the live database, so the range is limited to two years and defaults to the current month. An online order delivered in parts over two periods has its cost in each period but its revenue when it completes (see the definitions).
 
+## ADR-0017: Production on one Docker Compose host, with checks that fail loudly
+
+- **Date:** 2 December 2026
+- **Status:** Proposed (part of Phase 10 review)
+
+**Context.** Phase 10 asks for:
+
+- managed secrets and secure configuration;
+- HTTPS and security headers;
+- monitoring and alerts;
+- job retry policies;
+- a demonstrated backup restore;
+- a documented rollback.
+
+The business has five branches and an online shop, little in-house IT, and no production host chosen yet.
+
+**Decision.**
+
+- *One host, Docker Compose* (`docker-compose.prod.yml`). The same images as development run behind a Caddy reverse proxy, which obtains certificates automatically.
+  - Each part runs as its own service: the API (gunicorn), the worker, exactly one scheduler, the web app and a one-shot `migrate` step.
+  - The database and Redis publish no ports.
+  - This keeps operation within reach of a small team. A move to managed PostgreSQL or a container platform later changes only the compose file and `DATABASE_URL`.
+- *Secrets in one root-only file* (`.env.production`), kept in the password manager, never committed. Production settings refuse to start with a weak secret key, missing allowed hosts or an unprotected sandbox payment provider, rather than run insecurely. `check --deploy` runs in the tests.
+- *Headers in two places.* The proxy covers every response (HSTS, nosniff, referrer policy). The web app adds a content security policy, frame denial and a permissions policy in production builds. Django keeps its own headers on the API.
+- *Monitoring without new infrastructure.*
+  - `ops_check` checks the database, Redis, a scheduler heartbeat, stuck or failed postings, failed emails and the age of the newest backup. Cron runs it every 5 minutes and emails alerts.
+  - The same checks are exposed at `/api/v1/health/ops/` behind a bearer token, for any external uptime monitor.
+  - Sentry is optional, with request bodies, cookies and user details stripped.
+- *Retries.* Scheduled jobs are idempotent and run again on their next tick, and accounting postings retry from the outbox. Customer emails retry three times with backoff before being marked failed (visible to staff and alerted).
+- *Backups are logical dumps plus files*, with checksums and a manifest. They are verified by restoring into a scratch database and running `verify_integrity`, not merely by existing. Rollback means redeploying the previous image when a release has no migrations, or restoring the pre-release backup when it has.
+- *Go-live tooling.* `create_organization` bootstraps a new database. `import_data` loads customers, suppliers and opening stock, all or nothing and audited. Opening stock uses the existing `opening` movement and its posting rule, so no accounting policy changes.
+
+**Alternatives considered.**
+
+- *Kubernetes or a managed container platform.* Rejected for now: more to operate than the scale needs.
+- *Prometheus and Grafana.* Rejected for now: `ops_check`, an uptime monitor and Sentry cover the risks at this size without more services to run.
+- *Volume snapshots only.* Rejected: they depend on the host provider, and they cannot be checked for consistency the way a restored dump can.
+
+**Consequences.** One server is a single point of failure, so recovery relies on the
+nightly off-site backup: up to 24 hours of data lost and a 4-hour target to recover. To
+lose less, back up more often or move to a managed database with point-in-time recovery.
+Choosing the host, domain, email provider and payment provider is the owner's decision.
+

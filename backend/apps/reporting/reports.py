@@ -394,7 +394,12 @@ def inventory_valuation(f: Filters) -> tuple[list[dict[str, Any]], dict[str, Any
     keys = [k for k in set(value) | set(quantities)
             if value.get(k, ZERO) or any(quantities[k].values())]  # fmt: skip
     names = {w.pk: w.code for w in Warehouse.objects.filter(pk__in={k[0] for k in keys})}
-    variants = {v.pk: v for v in ProductVariant.objects.filter(pk__in={k[1] for k in keys})}
+    variants = {
+        v.pk: v
+        for v in ProductVariant.objects.filter(pk__in={k[1] for k in keys}).select_related(
+            "product"
+        )
+    }
     rows, total = [], ZERO
     for wh, var in sorted(keys, key=lambda k: (names[k[0]], variants[k[1]].sku)):
         q = quantities[(wh, var)]
@@ -419,11 +424,19 @@ def low_stock(f: Filters) -> tuple[list[dict[str, Any]], dict[str, Any]]:
                                        ).select_related("warehouse", "variant")  # fmt: skip
     if f.category:
         rules = rules.filter(variant__product__category_id=f.category)
+    found = list(rules.select_related("variant__product"))
+    held = {
+        (r["warehouse"], r["variant"]): r["a"] - r["r"]
+        for r in StockBalance.objects.filter(
+            warehouse_id__in={rule.warehouse_id for rule in found},
+            variant_id__in={rule.variant_id for rule in found},
+        )
+        .values("warehouse", "variant")
+        .annotate(a=Coalesce(Sum("on_hand"), ZERO), r=Coalesce(Sum("reserved"), ZERO))
+    }
     rows = []
-    for rule in rules:
-        agg = StockBalance.objects.filter(warehouse=rule.warehouse, variant=rule.variant).aggregate(
-            a=Coalesce(Sum("on_hand"), ZERO), r=Coalesce(Sum("reserved"), ZERO))  # fmt: skip
-        available = agg["a"] - agg["r"]
+    for rule in found:
+        available = held.get((rule.warehouse_id, rule.variant_id), ZERO)
         if available < rule.min_quantity:
             rows.append({"warehouse": rule.warehouse.code, "sku": rule.variant.sku,
                          "product": rule.variant.display_name, "available": qty(available),

@@ -55,7 +55,7 @@ from apps.inventory.services import (
 )
 from apps.organizations.models import Warehouse
 from apps.organizations.numbering import next_number
-from apps.pricing.services import PriceQuote, PricingError, resolve_price
+from apps.pricing.services import PriceContext, PriceQuote, PricingError, resolve_price
 from apps.sales.services import LineInput, PricedLine, allocate_stock, request_hash
 
 from . import notifications
@@ -176,12 +176,20 @@ def stock_label(free: Decimal, minimum: Decimal | None) -> str:
 
 
 def shelf_price(
-    store: StoreSettings, variant: ProductVariant, unit: UnitOfMeasure | None = None
+    store: StoreSettings,
+    variant: ProductVariant,
+    unit: UnitOfMeasure | None = None,
+    context: PriceContext | None = None,
 ) -> PriceQuote | None:
     """The public retail price of one unit, or None when the item has no price."""
     try:
         return resolve_price(
-            variant, quantity=Decimal(1), unit=unit, branch=store.pricing_branch, customer=None
+            variant,
+            quantity=Decimal(1),
+            unit=unit,
+            branch=store.pricing_branch,
+            customer=None,
+            context=context,
         )
     except PricingError:
         return None

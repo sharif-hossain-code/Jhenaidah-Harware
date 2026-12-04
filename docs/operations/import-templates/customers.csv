@@ -1,0 +1,3 @@
+code,name,name_ar,customer_type,phone,email,commercial_registration,tax_number,credit_limit,payment_terms_days
+AL-NOOR,Al Noor Contracting,,contractor,55500001,accounts@example.qa,123456,,50000,30
+WALKIN-REG,Regular walk-in customer,,retail,55500002,,,,0,0

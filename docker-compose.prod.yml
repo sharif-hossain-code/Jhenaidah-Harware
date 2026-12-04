@@ -1,0 +1,172 @@
+# Production stack (docs/operations/DEPLOYMENT.md). Secrets come from .env.production,
+# which is never committed: copy deploy/env.production.example and fill it in.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Only the reverse proxy publishes ports. The database and Redis are reachable only
+# inside the Docker network.
+name: jhenaidah-prod
+
+x-app-env: &app-env
+  env_file:
+    - path: .env.production
+      required: true
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+    REDIS_URL: redis://redis:6379/0
+    PRIVATE_MEDIA_ROOT: /app/private-media
+    LOG_FORMAT: json
+    # ops_check reads the newest backup's age from here (mounted read-only below).
+    BACKUP_DIR: /backups
+
+x-backend: &backend
+  build:
+    context: ./backend
+    target: prod
+  image: jhenaidah-backend:${APP_RELEASE:-latest}
+  <<: *app-env
+  restart: unless-stopped
+  volumes:
+    - private_media:/app/private-media
+    - ${BACKUP_DIR:-/var/backups/jhenaidah}:/backups:ro
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Runs once per release: migrations, the permission catalogue and static files.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && python manage.py seed_access && python manage.py collectstatic --noinput
+    volumes:
+      - private_media:/app/private-media
+      - static_files:/app/staticfiles
+
+  backend:
+    <<: *backend
+    command:
+      - gunicorn
+      - config.wsgi:application
+      - --bind=0.0.0.0:8000
+      - --workers=${GUNICORN_WORKERS:-3}
+      - --timeout=60
+      - --access-logfile=-
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready/', timeout=4)"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  worker:
+    <<: *backend
+    command: celery -A config worker --loglevel=INFO --concurrency=${CELERY_CONCURRENCY:-2}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+
+  # Exactly one scheduler. Its schedule file lives in a volume so it survives restarts.
+  beat:
+    <<: *backend
+    command: celery -A config beat --loglevel=INFO --schedule=/app/beat/celerybeat-schedule
+    volumes:
+      - beat_schedule:/app/beat
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_URL:?}
+    image: jhenaidah-frontend:${APP_RELEASE:-latest}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  # Terminates HTTPS (automatic certificates) and adds the security headers.
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - static_files:/srv/static:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  private_media:
+  static_files:
+  beat_schedule:
+  caddy_data:
+  caddy_config:
