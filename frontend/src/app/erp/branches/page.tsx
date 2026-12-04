@@ -17,7 +17,11 @@ const schema = z.object({
   name: z.string().trim().min(1, "Required").max(200),
   name_ar: z.string().trim().max(200),
   phone: z.string().trim().max(30),
+  email: z.union([z.literal(""), z.string().trim().email("Enter a valid email address")]),
   address: z.string().trim(),
+  address_ar: z.string().trim(),
+  receipt_footer: z.string().trim(),
+  receipt_footer_ar: z.string().trim(),
   is_active: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
@@ -78,7 +82,18 @@ function BranchForm({ branch, onDone }: { branch: Branch | null; onDone: () => v
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: branch ?? { code: "", name: "", name_ar: "", phone: "", address: "", is_active: true },
+    defaultValues: branch ?? {
+      code: "",
+      name: "",
+      name_ar: "",
+      phone: "",
+      email: "",
+      address: "",
+      address_ar: "",
+      receipt_footer: "",
+      receipt_footer_ar: "",
+      is_active: true,
+    },
   });
   const save = useMutation({
     mutationFn: (values: Values) =>
@@ -111,9 +126,27 @@ function BranchForm({ branch, onDone }: { branch: Branch | null; onDone: () => v
           <Field label="Phone" htmlFor="phone" error={errors.phone?.message} hint="+974 …">
             <Input id="phone" type="tel" {...register("phone")} />
           </Field>
+          <Field label="Email" htmlFor="email" error={errors.email?.message} hint="Printed on till receipts">
+            <Input id="email" type="email" {...register("email")} aria-invalid={!!errors.email} />
+          </Field>
           <div className="sm:col-span-2">
             <Field label="Address" htmlFor="address">
               <Input id="address" {...register("address")} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Arabic address" htmlFor="address_ar">
+              <Input id="address_ar" dir="rtl" lang="ar" {...register("address_ar")} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Receipt footer" htmlFor="receipt_footer" hint="Printed at the foot of till receipts, e.g. your refund and exchange terms">
+              <Input id="receipt_footer" {...register("receipt_footer")} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="Receipt footer in Arabic" htmlFor="receipt_footer_ar">
+              <Input id="receipt_footer_ar" dir="rtl" lang="ar" {...register("receipt_footer_ar")} />
             </Field>
           </div>
           <label className="flex items-center gap-2 text-sm">

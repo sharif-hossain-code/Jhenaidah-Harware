@@ -41,8 +41,8 @@ class BranchSerializer(serializers.ModelSerializer[Branch]):
     class Meta:
         model = Branch
         fields = [
-            "id", "code", "name", "name_ar", "phone", "address", "is_active",
-            "created_at", "updated_at",
+            "id", "code", "name", "name_ar", "phone", "email", "address", "address_ar",
+            "receipt_footer", "receipt_footer_ar", "is_active", "created_at", "updated_at",
         ]  # fmt: skip
         read_only_fields = ["id", "created_at", "updated_at"]
 
