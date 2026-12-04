@@ -74,6 +74,8 @@ export type SaleLine = {
   line_no: number;
   variant: string;
   sku: string;
+  /** Barcode for the unit sold (or the item), else the SKU: the code on the receipt. */
+  barcode: string;
   item_name: string;
   item_name_ar: string;
   unit: string;
@@ -112,7 +114,12 @@ export type Sale = {
   branch_name: string;
   branch_address: string;
   branch_phone: string;
+  branch_address_ar: string;
+  branch_email: string;
+  receipt_footer: string;
+  receipt_footer_ar: string;
   organization_name: string;
+  organization_name_ar: string;
   warehouse: string;
   warehouse_code: string;
   session: string | null;

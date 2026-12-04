@@ -1,10 +1,11 @@
 """Project-wide fixtures: two organizations, two branches, scoped users."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from celery._state import _set_task_join_will_block
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
@@ -21,6 +22,16 @@ PASSWORD = "Str0ng-test-pass!"
 @pytest.fixture(autouse=True)
 def _clear_cache() -> None:
     cache.clear()  # throttling state
+
+
+@pytest.fixture(autouse=True)
+def _reset_celery_join_guard() -> Iterator[None]:
+    """Eager tasks set Celery's process-wide "inside a task" flag while they run and
+    restore it afterwards. Threads that queue eager tasks at the same time (the
+    concurrency tests) can restore it in the wrong order and leave it on, which makes
+    a later ``result.get()`` fail. Reset it so no test inherits another's state."""
+    yield
+    _set_task_join_will_block(False)
 
 
 @pytest.fixture

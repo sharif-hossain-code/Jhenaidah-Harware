@@ -30,7 +30,12 @@ class Branch(UUIDModel):
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
     phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
     address = models.TextField(blank=True)
+    address_ar = models.TextField(blank=True)
+    # Printed at the foot of till receipts, e.g. the refund and exchange terms.
+    receipt_footer = models.TextField(blank=True)
+    receipt_footer_ar = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:

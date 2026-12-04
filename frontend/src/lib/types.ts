@@ -17,7 +17,11 @@ export type Branch = {
   name: string;
   name_ar: string;
   phone: string;
+  email: string;
   address: string;
+  address_ar: string;
+  receipt_footer: string;
+  receipt_footer_ar: string;
   is_active: boolean;
 };
 

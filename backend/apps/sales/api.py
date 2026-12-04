@@ -57,6 +57,7 @@ class SaleLineSerializer(CostHidingMixin, serializers.ModelSerializer[SaleLine])
     item_name_ar = serializers.CharField(source="variant.product.name_ar", read_only=True)
     unit_code = serializers.CharField(source="unit.code", read_only=True)
     tracking = serializers.CharField(source="variant.product.tracking", read_only=True)
+    barcode = serializers.SerializerMethodField()
 
     class Meta:
         model = SaleLine
@@ -65,6 +66,7 @@ class SaleLineSerializer(CostHidingMixin, serializers.ModelSerializer[SaleLine])
             "line_no",
             "variant",
             "sku",
+            "barcode",
             "item_name",
             "item_name_ar",
             "unit",
@@ -83,6 +85,16 @@ class SaleLineSerializer(CostHidingMixin, serializers.ModelSerializer[SaleLine])
         ]
         read_only_fields = fields
 
+    def get_barcode(self, obj: SaleLine) -> str:
+        """The code printed on the receipt: the barcode for the unit sold, else the
+        item's unit barcode, else its SKU. Uses the prefetched barcodes."""
+        codes = list(obj.variant.barcodes.all())
+        for unit_id in (obj.unit_id, None):
+            for code in codes:
+                if code.unit_id == unit_id:
+                    return code.code
+        return obj.variant.sku
+
 
 class PaymentSerializer(serializers.ModelSerializer[SalePayment]):
     method_label = serializers.CharField(source="get_method_display", read_only=True)
@@ -99,7 +111,14 @@ class SaleSerializer(serializers.ModelSerializer[Sale]):
     branch_name = serializers.CharField(source="branch.name", read_only=True)
     branch_address = serializers.CharField(source="branch.address", read_only=True)
     branch_phone = serializers.CharField(source="branch.phone", read_only=True)
+    branch_address_ar = serializers.CharField(source="branch.address_ar", read_only=True)
+    branch_email = serializers.CharField(source="branch.email", read_only=True)
+    receipt_footer = serializers.CharField(source="branch.receipt_footer", read_only=True)
+    receipt_footer_ar = serializers.CharField(source="branch.receipt_footer_ar", read_only=True)
     organization_name = serializers.CharField(source="branch.organization.name", read_only=True)
+    organization_name_ar = serializers.CharField(
+        source="branch.organization.name_ar", read_only=True
+    )
     warehouse_code = serializers.CharField(source="warehouse.code", read_only=True)
     session_number = serializers.CharField(source="session.number", read_only=True, allow_null=True)
     register_code = serializers.CharField(
@@ -128,7 +147,12 @@ class SaleSerializer(serializers.ModelSerializer[Sale]):
             "branch_name",
             "branch_address",
             "branch_phone",
+            "branch_address_ar",
+            "branch_email",
+            "receipt_footer",
+            "receipt_footer_ar",
             "organization_name",
+            "organization_name_ar",
             "warehouse",
             "warehouse_code",
             "session",
@@ -382,7 +406,12 @@ class SaleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
         if self.action == "list":
             return self._filter(qs)
         return qs.prefetch_related(
-            Prefetch("lines", SaleLine.objects.select_related("variant__product", "unit")),
+            Prefetch(
+                "lines",
+                SaleLine.objects.select_related("variant__product", "unit").prefetch_related(
+                    "variant__barcodes"
+                ),
+            ),
             "payments",
             "returns",
         )
@@ -437,7 +466,12 @@ class SaleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
                 "voided_by",
             )
             .prefetch_related(
-                Prefetch("lines", SaleLine.objects.select_related("variant__product", "unit")),
+                Prefetch(
+                    "lines",
+                    SaleLine.objects.select_related("variant__product", "unit").prefetch_related(
+                        "variant__barcodes"
+                    ),
+                ),
                 "payments",
                 "returns",
             )
