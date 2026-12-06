@@ -2,14 +2,15 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Select } from "@/components/ui";
 import { api, ApiError, type Paginated } from "@/lib/api";
-import { addScanned, lineBody, lineProblem, newLine, stepQuantity, type CartLine, type CartUnit } from "@/lib/cart";
+import { addScanned, findRepeat, lineBody, lineProblem, lineWarning, newLine, stepQuantity, type CartLine, type CartUnit } from "@/lib/cart";
 import { formatPrice } from "@/lib/decimal";
 import { canInBranch } from "@/lib/permissions";
-import type { Quote, RegisterSession, Sale } from "@/lib/pos";
+import type { Quote, QuoteLine, RegisterSession, Sale } from "@/lib/pos";
+import { ScanDetector, SCAN_GAP_MS } from "@/lib/scanner";
 import { useMe } from "@/lib/session";
 import type { ProductDetail, Variant } from "@/lib/types";
 
@@ -36,6 +37,24 @@ function sellUnits(product: ProductDetail): CartUnit[] {
   ];
 }
 
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+/** The focused element if it takes typed text, else null. */
+function textField(target: EventTarget | null): TextField | null {
+  if (target instanceof HTMLTextAreaElement) return target;
+  if (target instanceof HTMLInputElement && ["text", "search", "tel", "email", "number", "url", ""].includes(target.type)) return target;
+  return null;
+}
+
+/** Set a React-controlled field's value the way typing would, so its onChange runs. */
+function setFieldValue(field: TextField, value: string) {
+  const proto = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+type Added = { key: number; name: string; quantity: string; unit: string };
+
 /** The selling screen for the caller's open register session. */
 export function Till({ session }: { session: RegisterSession }) {
   const { data: me } = useMe();
@@ -44,6 +63,8 @@ export function Till({ session }: { session: RegisterSession }) {
   const scanRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [lines, setLines] = useState<CartLine[]>([]);
+  const linesRef = useRef(lines);
+  const [added, setAdded] = useState<Added | null>(null);
   const [customer, setCustomer] = useState<CustomerChoice>({ customer: null, name: "", phone: "" });
   const [resumed, setResumed] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -51,15 +72,38 @@ export function Till({ session }: { session: RegisterSession }) {
   const [matches, setMatches] = useState<Variant[] | null>(null);
   const branch = session.branch;
 
+  useEffect(() => {
+    linesRef.current = lines;
+  }, [lines]);
+
   async function addVariant(variant: Variant, scannedUnit?: string | null) {
     const product = await unitsFor(variant.product, products.current);
     const units = sellUnits(product);
     const unit = units.find((u) => u.code === scannedUnit) ?? units[0];
-    setLines((ls) =>
-      addScanned(ls, newLine({ variant: variant.id, sku: variant.sku, name: variant.display_name, tracking: product.tracking ?? "none", units, unit: unit.id })),
-    );
+    const line = newLine({ variant: variant.id, sku: variant.sku, name: variant.display_name, tracking: product.tracking ?? "none", units, unit: unit.id });
+    const current = linesRef.current;
+    const target = findRepeat(current, line)?.key ?? line.key;
+    const next = addScanned(current, line);
+    const hit = next.find((l) => l.key === target);
+    linesRef.current = next;
+    setLines(next);
+    setAdded(hit ? { key: hit.key, name: hit.name, quantity: hit.quantity, unit: unit.code } : null);
     setDone(null);
   }
+
+  // Confirm each scan where the cashier is looking: bring the line into view and
+  // flash it. The status line under the scan field says the same for screen readers.
+  useEffect(() => {
+    if (!added) return;
+    const row = document.getElementById(`cart-line-${added.key}`);
+    if (!row) return;
+    row.scrollIntoView({ block: "nearest" });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    row.animate([{ backgroundColor: "color-mix(in srgb, var(--brand-gold) 30%, transparent)" }, { backgroundColor: "transparent" }], {
+      duration: 900,
+      easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+    });
+  }, [added]);
 
   const scan = useMutation({
     mutationFn: async (value: string) => {
@@ -81,19 +125,79 @@ export function Till({ session }: { session: RegisterSession }) {
         return false;
       }
     },
-    onSuccess: (added) => {
-      if (added) setCode("");
+    onSuccess: (wasAdded) => {
+      if (wasAdded) setCode("");
       scanRef.current?.focus();
     },
   });
 
+  // A USB scanner types into whatever has focus. Keep its codes out of the
+  // quantity, discount and customer fields: a fast burst ending in Enter there is a
+  // scan, so the field gets its old value back and the code goes to the cart. With
+  // nothing text-like focused (a button, a unit select, the page), typing goes
+  // straight to the scan field. Serial-number fields take scans on purpose.
+  const detector = useRef<ScanDetector | null>(null);
+  const held = useRef<{ field: TextField; before: string } | null>(null);
+  const flushTimer = useRef<number | undefined>(undefined);
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    const scanField = scanRef.current;
+    if (panel !== null || !scanField || e.target === scanField || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (e.target instanceof Element && e.target.closest("[data-scan-input]")) return;
+    const field = textField(e.target);
+    if (!field) {
+      if (e.key.length === 1 && e.key !== " ") scanField.focus();
+      return;
+    }
+    detector.current ??= new ScanDetector();
+    const step = detector.current.key(e.key, e.timeStamp);
+    window.clearTimeout(flushTimer.current);
+    if (step.kind === "pass") {
+      if (step.release && held.current?.field.isConnected) setFieldValue(held.current.field, held.current.field.value + step.release);
+      if (e.key.length === 1) held.current = { field, before: field.value };
+      return;
+    }
+    e.preventDefault();
+    if (step.kind === "hold") {
+      // A burst that stops without Enter was a person typing fast: give the keys back.
+      flushTimer.current = window.setTimeout(() => {
+        const keys = detector.current?.flush();
+        if (keys && held.current?.field.isConnected) setFieldValue(held.current.field, held.current.field.value + keys);
+      }, SCAN_GAP_MS * 3);
+      return;
+    }
+    if (held.current?.field.isConnected) setFieldValue(held.current.field, held.current.before);
+    held.current = null;
+    scanField.focus();
+    setCode("");
+    scan.mutate(step.code);
+  });
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKeyDown(e);
+    window.addEventListener("keydown", listener, true);
+    return () => {
+      window.removeEventListener("keydown", listener, true);
+      window.clearTimeout(flushTimer.current);
+    };
+  }, []);
+
+  // Whenever a dialog closes, the till is ready for the next scan.
+  useEffect(() => {
+    if (panel === null) scanRef.current?.focus();
+  }, [panel]);
+
   const problems = lines.map(lineProblem);
-  const valid = lines.length > 0 && problems.every((p) => p === null);
+  const warnings = lines.map(lineWarning);
+  const broken = problems.filter((p) => p !== null).length;
+  const valid = lines.length > 0 && broken === 0;
   const body = { session: session.id, customer: customer.customer?.id ?? null, lines: lines.map(lineBody) };
+  // Price every line that is filled in correctly, so one half-typed quantity does
+  // not blank the rest of the cart. The total and Pay wait until every line is right.
+  const quotable = lines.filter((_, i) => problems[i] === null);
+  const quoteBody = { ...body, lines: quotable.map(lineBody) };
   const quote = useQuery({
-    queryKey: ["pos-quote", body],
-    queryFn: () => api<Quote>("/sales/quote/", { method: "POST", body }),
-    enabled: valid,
+    queryKey: ["pos-quote", quoteBody],
+    queryFn: () => api<Quote>("/sales/quote/", { method: "POST", body: quoteBody }),
+    enabled: quotable.length > 0,
     placeholderData: keepPreviousData,
     retry: false,
   });
@@ -115,6 +219,7 @@ export function Till({ session }: { session: RegisterSession }) {
     setCustomer({ customer: null, name: "", phone: "" });
     setResumed(null);
     setMatches(null);
+    setAdded(null);
     scanRef.current?.focus();
   }
 
@@ -138,7 +243,12 @@ export function Till({ session }: { session: RegisterSession }) {
   }
 
   const q = quote.data;
-  const quoteFor = (l: CartLine, index: number) => (valid && q && q.lines.length === lines.length ? q.lines[index] : undefined);
+  const priced = new Map<number, QuoteLine>();
+  if (q && q.lines.length === quotable.length && q.lines.every((ql, i) => ql.variant === quotable[i].variant)) {
+    quotable.forEach((l, i) => priced.set(l.key, q.lines[i]));
+  }
+  // Totals only for a cart whose every line is priced.
+  const totals = valid && q && priced.size === lines.length ? q : null;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -163,6 +273,13 @@ export function Till({ session }: { session: RegisterSession }) {
           <div className="mt-2">
             <ErrorNotice error={scan.error} />
           </div>
+          <p role="status" aria-live="polite" className="min-h-5 text-sm" data-testid="scan-status">
+            {added && !scan.error ? (
+              <>
+                Added <span className="font-medium">{added.name}</span> · quantity {added.quantity} {added.unit}
+              </>
+            ) : null}
+          </p>
           {matches && matches.length > 1 ? (
             <ul className="mt-2 divide-y divide-border rounded-md border border-border" aria-label="Search results">
               {matches.map((v) => (
@@ -219,20 +336,29 @@ export function Till({ session }: { session: RegisterSession }) {
           ) : (
             <ul className="divide-y divide-border" aria-label="Cart">
               {lines.map((l, i) => {
-                const priced = quoteFor(l, i);
+                const price = priced.get(l.key);
+                const note = problems[i] ?? warnings[i];
                 return (
-                  <li key={l.key} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]" aria-label={l.sku}>
+                  <li key={l.key} id={`cart-line-${l.key}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]" aria-label={l.sku}>
                     <div className="min-w-0">
                       <p className="font-medium">{l.name}</p>
                       <p className="font-mono text-xs text-muted">{l.sku}</p>
-                      {priced ? (
+                      {price ? (
                         <p className="text-sm">
-                          {formatPrice(priced.unit_price)} / {priced.unit_code}
-                          {priced.discount_amount !== "0.00" ? <span className="text-muted"> (was {formatPrice(priced.resolved_unit_price)})</span> : null}
-                          {priced.needs_approval ? <Badge tone="info">Needs manager approval</Badge> : null}
+                          {formatPrice(price.unit_price)} / {price.unit_code}
+                          {price.discount_amount !== "0.00" ? <span className="text-muted"> (was {formatPrice(price.resolved_unit_price)})</span> : null}
+                          {price.needs_approval ? <Badge tone="info">Needs manager approval</Badge> : null}
                         </p>
                       ) : null}
-                      {problems[i] ? <p className="text-sm text-danger">{problems[i]}</p> : null}
+                      {problems[i] ? (
+                        <p id={`note-${l.key}`} className="text-sm text-danger">
+                          {problems[i]}
+                        </p>
+                      ) : warnings[i] ? (
+                        <p id={`note-${l.key}`} className="mt-1" data-testid={`line-warning-${l.sku}`}>
+                          <Badge tone="warning">{warnings[i]}</Badge>
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex flex-wrap items-end gap-2">
                       <div className="flex items-end">
@@ -242,7 +368,15 @@ export function Till({ session }: { session: RegisterSession }) {
                         <label className="sr-only" htmlFor={`qty-${l.key}`}>
                           Quantity of {l.sku}
                         </label>
-                        <Input id={`qty-${l.key}`} inputMode="decimal" className="h-10 w-20 text-center" value={l.quantity} onChange={(e) => update(l.key, { quantity: e.target.value })} />
+                        <Input
+                          id={`qty-${l.key}`}
+                          inputMode="decimal"
+                          className="h-10 w-20 text-center"
+                          value={l.quantity}
+                          aria-invalid={problems[i] ? true : undefined}
+                          aria-describedby={note ? `note-${l.key}` : undefined}
+                          onChange={(e) => update(l.key, { quantity: e.target.value })}
+                        />
                         <Button type="button" variant="secondary" className="h-10 w-10" aria-label={`One more ${l.sku}`} onClick={() => update(l.key, { quantity: stepQuantity(l.quantity, 1) })}>
                           +
                         </Button>
@@ -270,7 +404,7 @@ export function Till({ session }: { session: RegisterSession }) {
                         <Input id={`disc-${l.key}`} inputMode="decimal" placeholder="Disc %" className="h-10" value={l.discount} onChange={(e) => update(l.key, { discount: e.target.value })} />
                       </div>
                       <p className="w-24 pb-2 text-right font-semibold" data-testid={`line-total-${l.sku}`}>
-                        {priced?.line_total ?? "…"}
+                        {price?.line_total ?? (problems[i] ? "—" : "…")}
                       </p>
                       <Button type="button" variant="ghost" className="h-10" aria-label={`Remove ${l.sku}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
                         ✕
@@ -279,7 +413,7 @@ export function Till({ session }: { session: RegisterSession }) {
                     {l.tracking === "serial" ? (
                       <div className="sm:col-span-2">
                         <Field label={`Serial numbers for ${l.sku}`} htmlFor={`serials-${l.key}`} hint="Scan each unit; separate with spaces">
-                          <Input id={`serials-${l.key}`} className="font-mono" value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} />
+                          <Input id={`serials-${l.key}`} data-scan-input className="font-mono" value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} />
                         </Field>
                       </div>
                     ) : null}
@@ -288,7 +422,7 @@ export function Till({ session }: { session: RegisterSession }) {
               })}
             </ul>
           )}
-          {quote.error && valid ? (
+          {quote.error && quotable.length > 0 ? (
             <div className="mt-3">
               <ErrorNotice error={quote.error} />
             </div>
@@ -303,16 +437,25 @@ export function Till({ session }: { session: RegisterSession }) {
         <Card>
           <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
             <dt>Subtotal</dt>
-            <dd className="text-right">{valid && q ? q.subtotal : "—"}</dd>
+            <dd className="text-right">{totals ? totals.subtotal : "—"}</dd>
             <dt>Discount</dt>
-            <dd className="text-right">{valid && q ? `−${q.discount_total}` : "—"}</dd>
+            <dd className="text-right">{totals ? `−${totals.discount_total}` : "—"}</dd>
             <dt className="pt-2 text-lg font-bold">Total</dt>
             <dd className="pt-2 text-right text-2xl font-bold text-navy" data-testid="cart-total">
-              {valid && q ? q.total : "0.00"}
+              {lines.length === 0 ? "0.00" : totals ? totals.total : "—"}
             </dd>
           </dl>
+          {broken > 0 ? (
+            <p className="mt-2 text-sm text-danger" role="status" data-testid="cart-fix">
+              {broken === 1 ? "Fix the line marked in red to see the total." : `Fix the ${broken} lines marked in red to see the total.`}
+            </p>
+          ) : warnings.some(Boolean) ? (
+            <p className="mt-2 text-sm" role="status">
+              Check the large quantity before taking payment.
+            </p>
+          ) : null}
           <div className="mt-4 grid gap-2">
-            <Button className="h-14 text-lg" disabled={!valid || !q || quote.isFetching || Boolean(quote.error)} onClick={() => setPanel("pay")}>
+            <Button className="h-14 text-lg" disabled={!totals || quote.isFetching || Boolean(quote.error)} onClick={() => setPanel("pay")}>
               Pay
             </Button>
             <div className="grid grid-cols-2 gap-2">
@@ -348,10 +491,10 @@ export function Till({ session }: { session: RegisterSession }) {
         </Card>
       </div>
 
-      {panel === "pay" && q ? (
+      {panel === "pay" && totals ? (
         <PaymentDialog
           session={session}
-          quote={q}
+          quote={totals}
           body={{ ...body, customer_name: customer.name, customer_phone: customer.phone, ...(resumed ? { suspended_sale: resumed } : {}) }}
           canDiscount={canInBranch(me, "sales.discount", branch)}
           canOverrideCredit={canInBranch(me, "customers.credit_override", branch)}

@@ -108,7 +108,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "success" | "danger" | "info"; children: ReactNode }) {
+export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "success" | "danger" | "info" | "warning"; children: ReactNode }) {
   return (
     <span
       className={cx(
@@ -117,6 +117,8 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "succ
         tone === "success" && "bg-success/10 text-success",
         tone === "danger" && "bg-danger/10 text-danger",
         tone === "info" && "bg-blue/10 text-blue",
+        // Navy on a gold tint: gold text itself is too light to read on white.
+        tone === "warning" && "bg-gold/25 text-navy",
       )}
     >
       {children}
