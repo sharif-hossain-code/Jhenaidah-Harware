@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPrice, formatQuantity, isDecimal } from "./decimal";
+import { formatPrice, formatQuantity, groupDigits, isDecimal } from "./decimal";
+
+describe("groupDigits", () => {
+  it("adds thousands separators without touching the decimals", () => {
+    expect(groupDigits("20205.20")).toBe("20,205.20");
+    expect(groupDigits("1234567")).toBe("1,234,567");
+    expect(groupDigits("999.99")).toBe("999.99");
+    expect(groupDigits("-1500.00")).toBe("-1,500.00");
+    expect(groupDigits("")).toBe("—");
+    expect(groupDigits("n/a")).toBe("n/a");
+  });
+});
 
 describe("formatPrice", () => {
   it("keeps at least two decimal places and drops trailing zeros beyond them", () => {

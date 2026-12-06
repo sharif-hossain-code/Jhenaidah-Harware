@@ -4,10 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Select } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Field, Input, Select } from "@/components/ui";
 import { api, ApiError, type Paginated } from "@/lib/api";
 import { addScanned, findRepeat, lineBody, lineProblem, lineWarning, newLine, stepQuantity, type CartLine, type CartUnit } from "@/lib/cart";
-import { formatPrice } from "@/lib/decimal";
+import { formatPrice, groupDigits } from "@/lib/decimal";
 import { canInBranch } from "@/lib/permissions";
 import type { Quote, QuoteLine, RegisterSession, Sale } from "@/lib/pos";
 import { ScanDetector, SCAN_GAP_MS } from "@/lib/scanner";
@@ -15,6 +15,7 @@ import { useMe } from "@/lib/session";
 import type { ProductDetail, Variant } from "@/lib/types";
 
 import { CustomerPicker, type CustomerChoice } from "./customer-picker";
+import { CloseIcon, MinusIcon, PlusIcon } from "./icons";
 import { PaymentDialog } from "./payment-dialog";
 import { CashDialog, CloseDialog } from "./register-dialogs";
 import { ResumeDialog } from "./resume-dialog";
@@ -70,7 +71,16 @@ export function Till({ session }: { session: RegisterSession }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [done, setDone] = useState<Sale | null>(null);
   const [matches, setMatches] = useState<Variant[] | null>(null);
+  // "Tap again to clear" is armed for this exact cart: any change to it disarms it.
+  const [clearArmed, setClearArmed] = useState<CartLine[] | null>(null);
+  const confirmClear = clearArmed !== null && clearArmed === lines;
   const branch = session.branch;
+
+  useEffect(() => {
+    if (!clearArmed) return;
+    const timer = window.setTimeout(() => setClearArmed(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [clearArmed]);
 
   useEffect(() => {
     linesRef.current = lines;
@@ -251,7 +261,7 @@ export function Till({ session }: { session: RegisterSession }) {
   const totals = valid && q && priced.size === lines.length ? q : null;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <Card>
           <form
@@ -304,25 +314,27 @@ export function Till({ session }: { session: RegisterSession }) {
 
         {done ? (
           <Card>
-            <div className="space-y-3 text-center" role="status">
-              <p className="text-sm text-muted">Sale complete</p>
-              <p className="text-2xl font-bold text-navy" data-testid="sale-number">
-                {done.number}
-              </p>
-              <p>
-                Total {done.total} {done.currency}
-                {done.change_given !== "0.00" ? (
-                  <>
-                    {" "}
-                    · Change <span className="font-semibold" data-testid="change-due">{done.change_given}</span>
-                  </>
-                ) : null}
+            <div className="space-y-4 text-center" role="status">
+              {done.change_given !== "0.00" ? (
+                // The change is what the cashier has to act on now: it is the headline.
+                <div>
+                  <p className="text-sm font-medium text-muted">Give change</p>
+                  <p className="text-5xl font-bold tabular-nums text-navy">
+                    <span data-testid="change-due">{done.change_given}</span> <span className="text-xl font-semibold text-muted">{done.currency}</span>
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xl font-semibold text-success">Paid in full</p>
+              )}
+              <p className="text-sm text-muted">
+                Sale <span className="font-mono font-medium text-foreground" data-testid="sale-number">{done.number}</span> · Total{" "}
+                <span className="tabular-nums">{groupDigits(done.total)}</span> {done.currency}
               </p>
               <div className="flex justify-center gap-2">
-                <Link href={`/pos/receipts/${done.id}`} className="rounded-md bg-blue px-4 py-2 text-sm font-medium text-white hover:bg-navy">
+                <Link href={`/pos/receipts/${done.id}`} className="inline-flex h-12 items-center rounded-md bg-blue px-6 text-base font-medium text-white hover:bg-navy">
                   Print receipt
                 </Link>
-                <Button variant="secondary" onClick={() => setDone(null)}>
+                <Button variant="secondary" className="h-12 px-6 text-base" onClick={() => setDone(null)}>
                   New sale
                 </Button>
               </div>
@@ -332,38 +344,46 @@ export function Till({ session }: { session: RegisterSession }) {
 
         <Card title={resumed ? "Cart (resumed sale)" : "Cart"}>
           {lines.length === 0 ? (
-            <EmptyState>Scan an item to start a sale.</EmptyState>
+            <div className="py-10 text-center">
+              <p className="text-lg font-semibold text-navy">Scan an item to start a sale</p>
+              <p className="mt-1 text-sm text-muted">Or type a SKU or product name in the field above.</p>
+            </div>
           ) : (
             <ul className="divide-y divide-border" aria-label="Cart">
               {lines.map((l, i) => {
                 const price = priced.get(l.key);
                 const note = problems[i] ?? warnings[i];
+                // Two rows: what it is and what it costs (read at a glance), then the
+                // controls at counter size. The line total sits where the eye lands.
                 return (
-                  <li key={l.key} id={`cart-line-${l.key}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]" aria-label={l.sku}>
-                    <div className="min-w-0">
-                      <p className="font-medium">{l.name}</p>
-                      <p className="font-mono text-xs text-muted">{l.sku}</p>
-                      {price ? (
-                        <p className="text-sm">
-                          {formatPrice(price.unit_price)} / {price.unit_code}
-                          {price.discount_amount !== "0.00" ? <span className="text-muted"> (was {formatPrice(price.resolved_unit_price)})</span> : null}
-                          {price.needs_approval ? <Badge tone="info">Needs manager approval</Badge> : null}
+                  <li key={l.key} id={`cart-line-${l.key}`} className="space-y-3 rounded-md py-4 first:pt-1" aria-label={l.sku}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-base font-semibold leading-snug">{l.name}</p>
+                        <p className="mt-0.5 text-sm text-muted">
+                          <span className="font-mono text-xs">{l.sku}</span>
+                          {price ? (
+                            <>
+                              {" · "}
+                              <span className="tabular-nums text-foreground">{formatPrice(price.unit_price)}</span> / {price.unit_code}
+                              {price.discount_amount !== "0.00" ? <> (was {formatPrice(price.resolved_unit_price)})</> : null}
+                            </>
+                          ) : null}
                         </p>
-                      ) : null}
-                      {problems[i] ? (
-                        <p id={`note-${l.key}`} className="text-sm text-danger">
-                          {problems[i]}
-                        </p>
-                      ) : warnings[i] ? (
-                        <p id={`note-${l.key}`} className="mt-1" data-testid={`line-warning-${l.sku}`}>
-                          <Badge tone="warning">{warnings[i]}</Badge>
-                        </p>
-                      ) : null}
+                        {price?.needs_approval ? (
+                          <p className="mt-1">
+                            <Badge tone="warning">Manager approval at payment</Badge>
+                          </p>
+                        ) : null}
+                      </div>
+                      <p className={`shrink-0 text-right text-xl font-bold tabular-nums ${problems[i] ? "text-muted" : "text-navy"}`} data-testid={`line-total-${l.sku}`}>
+                        {price ? groupDigits(price.line_total) : problems[i] ? "—" : "…"}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-end gap-2">
-                      <div className="flex items-end">
-                        <Button type="button" variant="secondary" className="h-10 w-10" aria-label={`One less ${l.sku}`} onClick={() => update(l.key, { quantity: stepQuantity(l.quantity, -1) })}>
-                          −
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center">
+                        <Button type="button" variant="secondary" className="h-12 w-12 rounded-e-none px-0" aria-label={`One less ${l.sku}`} onClick={() => update(l.key, { quantity: stepQuantity(l.quantity, -1) })}>
+                          <MinusIcon />
                         </Button>
                         <label className="sr-only" htmlFor={`qty-${l.key}`}>
                           Quantity of {l.sku}
@@ -371,51 +391,62 @@ export function Till({ session }: { session: RegisterSession }) {
                         <Input
                           id={`qty-${l.key}`}
                           inputMode="decimal"
-                          className="h-10 w-20 text-center"
+                          autoComplete="off"
+                          className="-mx-px h-12 w-20 rounded-none text-center text-base font-semibold tabular-nums"
                           value={l.quantity}
                           aria-invalid={problems[i] ? true : undefined}
                           aria-describedby={note ? `note-${l.key}` : undefined}
                           onChange={(e) => update(l.key, { quantity: e.target.value })}
+                          onFocus={(e) => e.currentTarget.select()}
                         />
-                        <Button type="button" variant="secondary" className="h-10 w-10" aria-label={`One more ${l.sku}`} onClick={() => update(l.key, { quantity: stepQuantity(l.quantity, 1) })}>
-                          +
+                        <Button type="button" variant="secondary" className="h-12 w-12 rounded-s-none px-0" aria-label={`One more ${l.sku}`} onClick={() => update(l.key, { quantity: stepQuantity(l.quantity, 1) })}>
+                          <PlusIcon />
                         </Button>
                       </div>
                       {l.units.length > 1 ? (
-                        <div className="w-24">
+                        <>
                           <label className="sr-only" htmlFor={`unit-${l.key}`}>
                             Unit of {l.sku}
                           </label>
-                          <Select id={`unit-${l.key}`} className="h-10" value={l.unit} onChange={(e) => update(l.key, { unit: e.target.value })}>
+                          <Select id={`unit-${l.key}`} className="h-12 w-24" value={l.unit} onChange={(e) => update(l.key, { unit: e.target.value })}>
                             {l.units.map((u) => (
                               <option key={u.id} value={u.id}>
                                 {u.code}
                               </option>
                             ))}
                           </Select>
-                        </div>
+                        </>
                       ) : (
-                        <span className="pb-2 text-sm text-muted">{l.units[0]?.code}</span>
+                        <span className="px-1 text-sm text-muted">{l.units[0]?.code}</span>
                       )}
-                      <div className="w-20">
-                        <label className="sr-only" htmlFor={`disc-${l.key}`}>
-                          Discount % for {l.sku}
-                        </label>
-                        <Input id={`disc-${l.key}`} inputMode="decimal" placeholder="Disc %" className="h-10" value={l.discount} onChange={(e) => update(l.key, { discount: e.target.value })} />
-                      </div>
-                      <p className="w-24 pb-2 text-right font-semibold" data-testid={`line-total-${l.sku}`}>
-                        {price?.line_total ?? (problems[i] ? "—" : "…")}
-                      </p>
-                      <Button type="button" variant="ghost" className="h-10" aria-label={`Remove ${l.sku}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
-                        ✕
+                      <label className="ms-auto flex items-center gap-2 text-sm text-muted" htmlFor={`disc-${l.key}`}>
+                        <span>
+                          Discount<span className="sr-only"> % for {l.sku}</span>
+                        </span>
+                        <span className="relative">
+                          <Input id={`disc-${l.key}`} inputMode="decimal" autoComplete="off" placeholder="0" className="h-12 w-20 pe-7 text-end tabular-nums" value={l.discount} onChange={(e) => update(l.key, { discount: e.target.value })} />
+                          <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center" aria-hidden="true">
+                            %
+                          </span>
+                        </span>
+                      </label>
+                      <Button type="button" variant="ghost" className="h-12 w-12 px-0 text-muted hover:bg-danger/10 hover:text-danger" aria-label={`Remove ${l.sku}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
+                        <CloseIcon />
                       </Button>
                     </div>
+                    {problems[i] ? (
+                      <p id={`note-${l.key}`} className="text-sm font-medium text-danger">
+                        {problems[i]}
+                      </p>
+                    ) : warnings[i] ? (
+                      <p id={`note-${l.key}`} data-testid={`line-warning-${l.sku}`}>
+                        <Badge tone="warning">{warnings[i]}</Badge>
+                      </p>
+                    ) : null}
                     {l.tracking === "serial" ? (
-                      <div className="sm:col-span-2">
-                        <Field label={`Serial numbers for ${l.sku}`} htmlFor={`serials-${l.key}`} hint="Scan each unit; separate with spaces">
-                          <Input id={`serials-${l.key}`} data-scan-input className="font-mono" value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} />
-                        </Field>
-                      </div>
+                      <Field label={`Serial numbers for ${l.sku}`} htmlFor={`serials-${l.key}`} hint="Scan each unit; separate with spaces">
+                        <Input id={`serials-${l.key}`} data-scan-input className="h-12 font-mono" value={l.serials} onChange={(e) => update(l.key, { serials: e.target.value })} />
+                      </Field>
                     ) : null}
                   </li>
                 );
@@ -435,16 +466,27 @@ export function Till({ session }: { session: RegisterSession }) {
           <CustomerPicker value={customer} onChange={setCustomer} />
         </Card>
         <Card>
-          <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-            <dt>Subtotal</dt>
-            <dd className="text-right">{totals ? totals.subtotal : "—"}</dd>
-            <dt>Discount</dt>
-            <dd className="text-right">{totals ? `−${totals.discount_total}` : "—"}</dd>
-            <dt className="pt-2 text-lg font-bold">Total</dt>
-            <dd className="pt-2 text-right text-2xl font-bold text-navy" data-testid="cart-total">
-              {lines.length === 0 ? "0.00" : totals ? totals.total : "—"}
-            </dd>
+          <dl className="grid grid-cols-[1fr_auto] items-baseline gap-y-1 text-sm">
+            <dt className="text-muted">Subtotal</dt>
+            <dd className="text-right tabular-nums">{totals ? groupDigits(totals.subtotal) : "—"}</dd>
+            {totals && totals.discount_total !== "0.00" ? (
+              <>
+                <dt className="text-muted">Discount</dt>
+                <dd className="text-right tabular-nums text-success">−{groupDigits(totals.discount_total)}</dd>
+              </>
+            ) : null}
+            <div className="col-span-2 mt-2 grid grid-cols-subgrid items-baseline border-t border-border pt-3">
+              <dt className="text-base font-bold">
+                Total <span className="text-sm font-medium text-muted">{q?.currency ?? ""}</span>
+              </dt>
+              <dd className="text-right text-3xl font-bold tabular-nums text-navy" data-testid="cart-total">
+                {lines.length === 0 ? "0.00" : totals ? groupDigits(totals.total) : "—"}
+              </dd>
+            </div>
           </dl>
+          <p className="min-h-5 text-right text-xs text-muted" aria-live="polite">
+            {quote.isFetching && quotable.length > 0 ? "Updating prices…" : ""}
+          </p>
           {broken > 0 ? (
             <p className="mt-2 text-sm text-danger" role="status" data-testid="cart-fix">
               {broken === 1 ? "Fix the line marked in red to see the total." : `Fix the ${broken} lines marked in red to see the total.`}
@@ -462,8 +504,17 @@ export function Till({ session }: { session: RegisterSession }) {
               <Button variant="secondary" className="h-11" disabled={!valid || suspend.isPending} onClick={() => suspend.mutate()}>
                 Suspend
               </Button>
-              <Button variant="secondary" className="h-11" disabled={!lines.length} onClick={clear}>
-                Clear
+              <Button
+                variant="secondary"
+                className={`h-11 ${confirmClear ? "border-danger text-danger" : ""}`}
+                disabled={!lines.length}
+                onClick={() => {
+                  // A long cart takes a second tap to throw away; a short one clears at once.
+                  if (lines.length > 2 && !confirmClear) setClearArmed(lines);
+                  else clear();
+                }}
+              >
+                {confirmClear ? "Tap again to clear" : "Clear"}
               </Button>
             </div>
             <ErrorNotice error={suspend.error} />
@@ -484,7 +535,7 @@ export function Till({ session }: { session: RegisterSession }) {
             <Button variant="secondary" className="h-11" onClick={() => setPanel("cash")}>
               Cash in / out
             </Button>
-            <Button variant="secondary" className="h-11" onClick={() => setPanel("close")}>
+            <Button variant="secondary" className="h-11 border-danger/40 text-danger hover:bg-danger/10" onClick={() => setPanel("close")}>
               Close register
             </Button>
           </div>

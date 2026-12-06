@@ -1,8 +1,13 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
-import { forwardRef } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes } from "react";
+import { cloneElement, forwardRef, isValidElement } from "react";
 
 function cx(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
+}
+
+/** Full width unless the caller gave the control its own width (w-20, w-24…). */
+function width(className: string | undefined): string | false {
+  return !/(^|\s)w-/.test(className ?? "") && "w-full";
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -31,7 +36,8 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         className={cx(
-          "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm aria-[invalid=true]:border-danger",
+          width(className),
+          "rounded-md border border-border bg-surface px-3 py-2 text-sm aria-[invalid=true]:border-danger",
           className,
         )}
         {...props}
@@ -45,7 +51,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
     return (
       <select
         ref={ref}
-        className={cx("w-full rounded-md border border-border bg-surface px-3 py-2 text-sm", className)}
+        className={cx(width(className), "rounded-md border border-border bg-surface px-3 py-2 text-sm", className)}
         {...props}
       />
     );
@@ -65,18 +71,30 @@ export function Field({
   hint?: string;
   children: ReactNode;
 }) {
+  // Tie the error (or hint) to the control so screen readers read it with the field,
+  // and mark the control invalid so it shows the error border.
+  const describedBy = error ? `${htmlFor}-error` : hint ? `${htmlFor}-hint` : undefined;
+  const control =
+    isValidElement(children) && describedBy
+      ? cloneElement(children as ReactElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>, {
+          "aria-describedby": describedBy,
+          ...(error ? { "aria-invalid": true } : {}),
+        })
+      : children;
   return (
     <div className="space-y-1">
       <label htmlFor={htmlFor} className="block text-sm font-medium">
         {label}
       </label>
-      {children}
+      {control}
       {error ? (
         <p id={`${htmlFor}-error`} className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-muted">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="text-xs text-muted">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
