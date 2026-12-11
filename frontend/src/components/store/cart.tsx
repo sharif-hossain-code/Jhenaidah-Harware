@@ -19,6 +19,7 @@ import {
   type CartInputLine,
 } from "@/lib/shop";
 
+import { Recommended } from "./recommended";
 import { StoreNotice } from "./shell";
 
 type Line = Cart["lines"][number];
@@ -235,6 +236,9 @@ export function CartView({ lang }: { lang: Lang }) {
           </aside>
         </div>
       )}
+      {c.lines.length > 0 ? (
+        <Recommended lang={lang} products={c.lines.flatMap((line) => (line.slug ? [line.slug] : []))} />
+      ) : null}
     </div>
   );
 }

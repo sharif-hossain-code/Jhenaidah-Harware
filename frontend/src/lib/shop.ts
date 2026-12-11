@@ -50,6 +50,9 @@ export type ProductCard = {
   created_at: string;
 };
 
+/** Recommended products, picked and priced by the server. */
+export type Recommendations = { bought_together: ProductCard[]; similar: ProductCard[] };
+
 export type ProductList = {
   count: number;
   page: number;

@@ -11533,6 +11533,32 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/shop/products/{slug}/recommendations/:
+    get:
+      operationId: shop_product_recommendations
+      description: |-
+        Products to show beside a product: bought together with it, then similar ones.
+
+        Public like the product page. Returns only products sold online, with the same
+        public card (shelf price and stock label) as the product list.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/shop/quick-order/check/:
     post:
       operationId: shop_quick_order_check_create
@@ -11553,6 +11579,29 @@ paths:
             schema:
               $ref: '#/components/schemas/ShopQuickOrderInput'
         required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/recommendations/:
+    get:
+      operationId: shop_recommendations
+      description: 'Products to suggest for a set of products, such as the cart''s:
+        ``?products=a,b``.'
+      parameters:
+      - in: query
+        name: products
+        schema:
+          type: string
+        description: Product slugs, comma separated (20 at most)
+      tags:
+      - shop
       security:
       - {}
       responses:

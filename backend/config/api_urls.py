@@ -173,6 +173,14 @@ shop_patterns = [
     path("categories/", shop_api.ShopCategoriesView.as_view(), name="shop-categories"),
     path("products/", shop_api.ShopProductsView.as_view(), name="shop-products"),
     path("products/<slug:slug>/", shop_api.ShopProductDetailView.as_view(), name="shop-product"),
+    path(
+        "products/<slug:slug>/recommendations/",
+        shop_api.ShopProductRecommendationsView.as_view(),
+        name="shop-product-recommendations",
+    ),
+    path(
+        "recommendations/", shop_api.ShopRecommendationsView.as_view(), name="shop-recommendations"
+    ),
     path("sitemap/", shop_api.ShopSitemapView.as_view(), name="shop-sitemap"),
     path("account/", shop_api.AccountView.as_view(), name="shop-account"),
     path("account/register/", shop_api.AccountRegisterView.as_view(), name="shop-register"),

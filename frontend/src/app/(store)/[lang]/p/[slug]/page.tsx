@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { AddToCart } from "@/components/store/add-to-cart";
 import { RecentlyViewed, RememberView } from "@/components/store/recently-viewed";
+import { Recommended } from "@/components/store/recommended";
 import { isLang, localName, translator, type Lang } from "@/lib/i18n";
 import { formatPrice } from "@/lib/decimal";
 import { getCategories, getProduct, siteUrl } from "@/lib/shop-server";
@@ -137,6 +138,7 @@ async function Product({ params }: { params: Params }) {
           </dl>
         </section>
       ) : null}
+      <Recommended lang={l} product={product.slug} />
       <RecentlyViewed lang={l} exclude={product.slug} />
     </article>
   );

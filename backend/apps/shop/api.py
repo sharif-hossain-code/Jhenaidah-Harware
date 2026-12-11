@@ -45,7 +45,7 @@ from apps.organizations.numbering import next_number
 from apps.payments.models import OnlinePayment, PaymentRefund
 from apps.payments.providers import ProviderError
 
-from . import search, selectors, services
+from . import recommendations, search, selectors, services
 from .models import (
     LANGUAGES,
     Cart,
@@ -512,6 +512,61 @@ class ShopProductDetailView(ShopView):
                 "variants": variants,
             }
         )
+
+
+def _recommended(store: StoreSettings, products: list[Product]) -> dict[str, Any]:
+    found = recommendations.recommend(store, products)
+    ids = found.bought_together + found.similar
+    by_id = {p.pk: p for p in _products_qs(store).filter(pk__in=ids)}
+    picked = [by_id[i] for i in ids if i in by_id]
+    prices, stock = _price_and_stock(store, picked)
+    cards = {p.pk: _product_card(store, p, prices, stock) for p in picked}
+
+    def shelf(group: list[Any]) -> list[dict[str, Any]]:
+        # Priced products only; within "similar", items in stock come first.
+        return [cards[i] for i in group if i in cards and cards[i]["price"] is not None]
+
+    similar = sorted(shelf(found.similar), key=lambda c: c["stock"] == "out_of_stock")
+    return {"bought_together": shelf(found.bought_together), "similar": similar}
+
+
+class ShopProductRecommendationsView(ShopView):
+    """Products to show beside a product: bought together with it, then similar ones.
+
+    Public like the product page. Returns only products sold online, with the same
+    public card (shelf price and stock label) as the product list.
+    """
+
+    @extend_schema(
+        operation_id="shop_product_recommendations", responses={200: OpenApiTypes.OBJECT}
+    )
+    def get(self, request: Request, slug: str) -> Response:
+        store = self.store()
+        product = _products_qs(store).filter(slug=slug).first()
+        if product is None:
+            raise NotFound("This product is not available online.")
+        return Response(_recommended(store, [product]))
+
+
+class ShopRecommendationsView(ShopView):
+    """Products to suggest for a set of products, such as the cart's: ``?products=a,b``."""
+
+    @extend_schema(
+        operation_id="shop_recommendations",
+        parameters=[
+            OpenApiParameter(
+                "products", str, description="Product slugs, comma separated (20 at most)"
+            )
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request: Request) -> Response:
+        store = self.store()
+        slugs = [s for s in (request.query_params.get("products") or "").split(",") if s][:20]
+        products = list(_products_qs(store).filter(slug__in=slugs)) if slugs else []
+        if not products:
+            return Response({"bought_together": [], "similar": []})
+        return Response(_recommended(store, products))
 
 
 class ShopSitemapView(ShopView):
