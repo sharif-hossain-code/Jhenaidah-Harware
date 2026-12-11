@@ -1,11 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import {
   Button,
@@ -26,6 +25,7 @@ import { canInWarehouse, formatDateTime } from "@/lib/permissions";
 import type { SalesInvoiceDetail } from "@/lib/orders";
 import type { SaleReturn } from "@/lib/pos";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function SaleReturnsPage() {
   return (
@@ -36,20 +36,23 @@ export default function SaleReturnsPage() {
 }
 
 function Returns() {
-  const initial = useSearchParams().get("search") ?? "";
   const { data: me } = useMe();
   const warehouses = useWarehouses();
   const client = useQueryClient();
-  const [search, setSearch] = useState(initial);
-  const [pending, setPending] = useState(!initial);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlText("search");
+  // Waiting-for-inspection only, unless the link (or the user) says otherwise.
+  const [pendingParam, setPendingParam] = useUrlState("pending", "1");
+  const pending = pendingParam === "1";
+  const setPending = (on: boolean) => setPendingParam(on ? "1" : "0");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (search.trim()) params.search = search.trim();
   if (pending) params.pending = "true";
-  const returns = useQuery({
+  const returns = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["sale-returns", params],
     queryFn: () => api<Paginated<SaleReturn>>("/sale-returns/", { params }),
   });
+  usePageInRange(returns, page, setPage);
   const inspect = useMutation({
     mutationFn: ({
       ret,
@@ -115,7 +118,7 @@ function Returns() {
           <EmptyState>No returns match.</EmptyState>
         ) : (
           <>
-            <div className="space-y-4">
+            <div aria-busy={returns.isPlaceholderData} className="space-y-4 transition-opacity duration-150 aria-busy:opacity-60">
               {returns.data.results.map((r) => (
                 <section
                   key={r.id}

@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import {
   Button,
@@ -34,20 +34,22 @@ import {
   type CoverageLine,
   type WarrantyClaim,
 } from "@/lib/warranty";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function WarrantyPage() {
   const { data: me } = useMe();
-  const [status, setStatus] = useState("open");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status", "open");
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
   if (search.trim()) params.search = search.trim();
-  const claims = useQuery({
+  const claims = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["warranty-claims", params],
     queryFn: () =>
       api<Paginated<WarrantyClaim>>("/warranty-claims/", { params }),
   });
+  usePageInRange(claims, page, setPage);
   return (
     <>
       <PageHeader
@@ -108,7 +110,7 @@ export default function WarrantyPage() {
             <EmptyState>No claims match.</EmptyState>
           ) : (
             <>
-              <Table
+              <Table stale={claims.isPlaceholderData}
                 head={[
                   "Claim",
                   "Item",

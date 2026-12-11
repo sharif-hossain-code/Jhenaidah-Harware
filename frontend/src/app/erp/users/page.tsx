@@ -1,26 +1,28 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
 import { canOrganizationWide, formatDateTime } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 import type { StaffUser } from "@/lib/types";
+import { useUrlPage, useUrlText } from "@/lib/url-state";
 
 export default function UsersPage() {
   const { data: me } = useMe();
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const [creating, setCreating] = useState(false);
-  const users = useQuery({
+  const users = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["users", search, page],
     queryFn: () => api<Paginated<StaffUser>>("/users/", { params: { search, page: String(page) } }),
   });
+  usePageInRange(users, page, setPage);
 
   return (
     <>
@@ -56,7 +58,7 @@ export default function UsersPage() {
           <EmptyState>No users found.</EmptyState>
         ) : (
           <>
-            <Table head={["Username", "Name", "Email", "Last sign-in", "Status"]}>
+            <Table stale={users.isPlaceholderData} head={["Username", "Name", "Email", "Last sign-in", "Status"]}>
               {users.data.results.map((u) => (
                 <tr key={u.id}>
                   <Td>

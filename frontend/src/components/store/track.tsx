@@ -34,7 +34,7 @@ export function TrackOrder({ lang }: { lang: Lang }) {
     }
   }
   return (
-    <form onSubmit={submit} className="mx-auto max-w-md space-y-3 rounded-lg bg-surface p-5 shadow-sm">
+    <form onSubmit={submit} className="mx-auto max-w-md space-y-3 rounded-lg bg-surface p-5 shadow-tag">
       <h1 className="text-2xl font-bold text-navy">{t("track.title")}</h1>
       <p className="text-sm text-muted">{t("track.intro")}</p>
       <div className="space-y-1">

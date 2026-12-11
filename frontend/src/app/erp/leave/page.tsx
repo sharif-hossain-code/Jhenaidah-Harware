@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import {
   Badge,
@@ -30,17 +30,19 @@ import {
 } from "@/lib/hr";
 import { canAnywhere, canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 export default function LeavePage() {
   const { data: me } = useMe();
-  const [status, setStatus] = useState("requested");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status", "requested");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
-  const list = useQuery({
+  const list = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["leave-requests", params],
     queryFn: () => api<Paginated<LeaveRequest>>("/leave-requests/", { params }),
   });
+  usePageInRange(list, page, setPage);
   const types = useQuery({
     queryKey: ["leave-types"],
     queryFn: () =>
@@ -88,7 +90,7 @@ export default function LeavePage() {
             <EmptyState>No leave requests.</EmptyState>
           ) : (
             <>
-              <Table
+              <Table stale={list.isPlaceholderData}
                 head={["Request", "Employee", "Leave", "Days", "Status", ""]}
               >
                 {list.data.results.map((l) => (

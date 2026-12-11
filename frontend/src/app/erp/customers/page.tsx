@@ -1,16 +1,17 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
 import { useCustomerGroups } from "@/lib/catalog";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 import type { Customer, CustomerGroup } from "@/lib/types";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 const CUSTOMER_TYPES = [
   ["retail", "Retail"],
@@ -23,14 +24,15 @@ const CUSTOMER_TYPES = [
 export default function CustomersPage() {
   const { data: me } = useMe();
   const canManage = canOrganizationWide(me, "customers.manage");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useUrlState("q");
+  const [search, setSearch] = useState(query);
+  const [page, setPage] = useUrlPage();
   const [editing, setEditing] = useState<Customer | "new" | null>(null);
-  const customers = useQuery({
+  const customers = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["customers", query, page],
     queryFn: () => api<Paginated<Customer>>("/customers/", { params: { search: query, page: String(page) } }),
   });
+  usePageInRange(customers, page, setPage);
   return (
     <>
       <PageHeader
@@ -63,7 +65,7 @@ export default function CustomersPage() {
             <EmptyState>No customers found.</EmptyState>
           ) : (
             <>
-              <Table head={["Code", "Name", "Type", "Group", "Prices", "Phone", "Status", ""]}>
+              <Table stale={customers.isPlaceholderData} head={["Code", "Name", "Type", "Group", "Prices", "Phone", "Status", ""]}>
                 {customers.data.results.map((c) => (
                   <tr key={c.id}>
                     <Td className="font-mono">{c.code}</Td>

@@ -45,7 +45,7 @@ from apps.organizations.numbering import next_number
 from apps.payments.models import OnlinePayment, PaymentRefund
 from apps.payments.providers import ProviderError
 
-from . import services
+from . import recommendations, search, selectors, services
 from .models import (
     LANGUAGES,
     Cart,
@@ -329,7 +329,9 @@ class ShopProductsView(ShopView):
         operation_id="shop_products_list",
         parameters=[
             OpenApiParameter("category", str, description="Category slug (includes subcategories)"),
-            OpenApiParameter("brand", str),
+            OpenApiParameter("brand", str, description="Brand name; several as A|B"),
+            OpenApiParameter("min_price", str, description="Lowest unit price"),
+            OpenApiParameter("max_price", str, description="Highest unit price"),
             OpenApiParameter("q", str, description="Name, description, SKU or barcode"),
             OpenApiParameter("sort", str, enum=sorted(SORTS)),
             OpenApiParameter("in_stock", bool),
@@ -350,26 +352,49 @@ class ShopProductsView(ShopView):
                 raise NotFound("No such category.")
             qs = qs.filter(category_id__in=_descendants(categories, category))
         q = (params.get("q") or "").strip()[:100]
+        corrected: str | None = None
         if q:
-            qs = qs.filter(
-                Q(name__icontains=q)
-                | Q(name_ar__icontains=q)
-                | Q(description__icontains=q)
-                | Q(brand__name__icontains=q)
-                | Q(variants__sku__iexact=q)
-                | Q(variants__barcodes__code=q)
-            ).distinct()
+            base = qs
+            qs = base.filter(search.query_filter(q)).distinct()
+            if not qs.exists():
+                corrected = _corrected_query(store, q)
+                if corrected:
+                    qs = base.filter(search.query_filter(corrected)).distinct()
         brand_counts: dict[str, int] = defaultdict(int)
-        for name in qs.values_list("brand__name", flat=True):
-            if name:
-                brand_counts[name] += 1
-        if params.get("brand"):
-            qs = qs.filter(brand__name=params["brand"])
+        category_counts: dict[str, int] = defaultdict(int)
+        category_names: dict[str, dict[str, str]] = {}
+        for brand_name, c_slug, c_name, c_name_ar in qs.values_list(
+            "brand__name", "category__slug", "category__name", "category__name_ar"
+        ):
+            if brand_name:
+                brand_counts[brand_name] += 1
+            if c_slug:
+                category_counts[c_slug] += 1
+                category_names[c_slug] = {"name": c_name, "name_ar": c_name_ar or ""}
+        # Several brands: "A|B" (any of them).
+        brands = [b for b in (params.get("brand") or "").split("|") if b][:20]
+        if brands:
+            qs = qs.filter(brand__name__in=brands)
         products = list(qs.order_by("name")[:MAX_PRICED])
         prices, stock = _price_and_stock(store, products)
         cards = [_product_card(store, p, prices, stock) for p in products]
         if params.get("in_stock") in ("1", "true"):
             cards = [c for c in cards if c["stock"] != "out_of_stock"]
+        priced_values = [Decimal(c["price"]) for c in cards if c["price"] is not None]
+        price_range = (
+            {"min": str(min(priced_values)), "max": str(max(priced_values))}
+            if priced_values
+            else None
+        )
+        low, high = _decimal_param(params.get("min_price")), _decimal_param(params.get("max_price"))
+        if low is not None or high is not None:
+            cards = [
+                c
+                for c in cards
+                if c["price"] is not None
+                and (low is None or Decimal(c["price"]) >= low)
+                and (high is None or Decimal(c["price"]) <= high)
+            ]
         sort = params.get("sort") or ("relevance" if q else "name")
         if sort not in SORTS:
             sort = "name"
@@ -380,8 +405,8 @@ class ShopProductsView(ShopView):
         elif sort == "newest":
             cards.sort(key=lambda c: c["created_at"], reverse=True)
         elif sort == "relevance" and q:
-            needle = q.lower()
-            cards.sort(key=lambda c: (not c["name"].lower().startswith(needle), c["name"]))
+            needle = corrected or q
+            cards.sort(key=lambda c: search.rank(c["name"], needle))
         try:
             page = max(int(params.get("page", 1)), 1)
             size = min(max(int(params.get("page_size", 24)), 1), 48)
@@ -397,14 +422,38 @@ class ShopProductsView(ShopView):
                 "category": (
                     {"slug": category.slug, **_localized(category, "name")} if category else None
                 ),
+                "corrected_query": corrected,
                 "facets": {
                     "brands": [
                         {"name": name, "count": count}
                         for name, count in sorted(brand_counts.items())
-                    ]
+                    ],
+                    "categories": [
+                        {"slug": slug, **category_names[slug], "count": count}
+                        for slug, count in sorted(
+                            category_counts.items(), key=lambda kv: (-kv[1], kv[0])
+                        )[:12]
+                    ],
+                    "price": price_range,
                 },
             }
         )
+
+
+def _decimal_param(value: str | None) -> Decimal | None:
+    try:
+        number = Decimal((value or "").strip())
+    except ArithmeticError:
+        return None
+    return number if number.is_finite() and number >= 0 else None
+
+
+def _corrected_query(store: StoreSettings, q: str) -> str | None:
+    """Correct typos against the words the store's online products actually use."""
+    rows = services.online_products(store).values_list(
+        "name", "name_ar", "brand__name", "category__name", "category__name_ar"
+    )
+    return search.correct(q, search.vocabulary(text for row in rows for text in row))
 
 
 class ShopProductDetailView(ShopView):
@@ -463,6 +512,61 @@ class ShopProductDetailView(ShopView):
                 "variants": variants,
             }
         )
+
+
+def _recommended(store: StoreSettings, products: list[Product]) -> dict[str, Any]:
+    found = recommendations.recommend(store, products)
+    ids = found.bought_together + found.similar
+    by_id = {p.pk: p for p in _products_qs(store).filter(pk__in=ids)}
+    picked = [by_id[i] for i in ids if i in by_id]
+    prices, stock = _price_and_stock(store, picked)
+    cards = {p.pk: _product_card(store, p, prices, stock) for p in picked}
+
+    def shelf(group: list[Any]) -> list[dict[str, Any]]:
+        # Priced products only; within "similar", items in stock come first.
+        return [cards[i] for i in group if i in cards and cards[i]["price"] is not None]
+
+    similar = sorted(shelf(found.similar), key=lambda c: c["stock"] == "out_of_stock")
+    return {"bought_together": shelf(found.bought_together), "similar": similar}
+
+
+class ShopProductRecommendationsView(ShopView):
+    """Products to show beside a product: bought together with it, then similar ones.
+
+    Public like the product page. Returns only products sold online, with the same
+    public card (shelf price and stock label) as the product list.
+    """
+
+    @extend_schema(
+        operation_id="shop_product_recommendations", responses={200: OpenApiTypes.OBJECT}
+    )
+    def get(self, request: Request, slug: str) -> Response:
+        store = self.store()
+        product = _products_qs(store).filter(slug=slug).first()
+        if product is None:
+            raise NotFound("This product is not available online.")
+        return Response(_recommended(store, [product]))
+
+
+class ShopRecommendationsView(ShopView):
+    """Products to suggest for a set of products, such as the cart's: ``?products=a,b``."""
+
+    @extend_schema(
+        operation_id="shop_recommendations",
+        parameters=[
+            OpenApiParameter(
+                "products", str, description="Product slugs, comma separated (20 at most)"
+            )
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request: Request) -> Response:
+        store = self.store()
+        slugs = [s for s in (request.query_params.get("products") or "").split(",") if s][:20]
+        products = list(_products_qs(store).filter(slug__in=slugs)) if slugs else []
+        if not products:
+            return Response({"bought_together": [], "similar": []})
+        return Response(_recommended(store, products))
 
 
 class ShopSitemapView(ShopView):
@@ -630,6 +734,34 @@ class AccountView(ShopView):
 # --- Cart ----------------------------------------------------------------------------
 
 
+def _line_products(lines: list[services.PricedCartLine]) -> dict[Any, Product]:
+    return {
+        p.pk: p
+        for p in Product.objects.filter(
+            pk__in=[ln.variant.product_id for ln in lines if ln.variant]
+        ).prefetch_related("media", "conversions__unit")
+    }
+
+
+def _priced_line(p: services.PricedCartLine, product: Product | None) -> dict[str, Any]:
+    """One server-priced line, as the cart, buy again and quick order show it."""
+    return {
+        "variant": p.line.variant_id,
+        "unit": p.line.unit_id or (str(p.unit.pk) if p.unit else None),
+        "quantity": format(p.line.quantity.normalize(), "f"),
+        "sku": p.variant.sku if p.variant else None,
+        "slug": product.slug if product else None,
+        **(_localized(product, "name") if product else {"name": None, "name_ar": None}),
+        "image": _image(product) if product else None,
+        "unit_info": _unit(p.unit) if p.unit else None,
+        "units": [_unit(u) for u in services.sellable_units(product)] if product else [],
+        "unit_price": str(p.quote.unit_price) if p.quote else None,
+        "line_total": str(p.quote.line_total) if p.quote else None,
+        "stock": p.stock,
+        "problem": p.problem,
+    }
+
+
 def cart_payload(
     store: StoreSettings, quote: services.CartQuote, account: Any, method: str | None = None
 ) -> dict[str, Any]:
@@ -641,31 +773,9 @@ def cart_payload(
         total = str(quote.subtotal + quote.delivery_fee)
     elif method == FulfilmentMethod.PICKUP:
         total = str(quote.subtotal)
-    products = {
-        p.pk: p
-        for p in Product.objects.filter(
-            pk__in=[p.variant.product_id for p in quote.lines if p.variant]
-        ).prefetch_related("media", "conversions__unit")
-    }
+    products = _line_products(quote.lines)
     for p in quote.lines:
-        product = products.get(p.variant.product_id) if p.variant else None
-        lines.append(
-            {
-                "variant": p.line.variant_id,
-                "unit": p.line.unit_id or (str(p.unit.pk) if p.unit else None),
-                "quantity": str(p.line.quantity.normalize()),
-                "sku": p.variant.sku if p.variant else None,
-                "slug": product.slug if product else None,
-                **(_localized(product, "name") if product else {"name": None, "name_ar": None}),
-                "image": _image(product) if product else None,
-                "unit_info": _unit(p.unit) if p.unit else None,
-                "units": [_unit(u) for u in services.sellable_units(product)] if product else [],
-                "unit_price": str(p.quote.unit_price) if p.quote else None,
-                "line_total": str(p.quote.line_total) if p.quote else None,
-                "stock": p.stock,
-                "problem": p.problem,
-            }
-        )
+        lines.append(_priced_line(p, products.get(p.variant.product_id) if p.variant else None))
     return {
         "lines": lines,
         "subtotal": str(quote.subtotal),
@@ -738,6 +848,126 @@ class CartView(ShopView):
             zone=_zone_param(request, store),
         )
         return Response(cart_payload(store, quote, account, request.query_params.get("method")))
+
+
+# --- Returning trade buyers ----------------------------------------------------------
+
+
+BUY_AGAIN_PRICED = 60  # most recent items priced; the unavailable ones are dropped
+
+
+class BuyAgainView(ShopView):
+    """Items from the signed-in account's paid online orders, at today's prices for
+    that account (business pricing included) and with today's stock label."""
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        store = self.store()
+        account = current_account(request, store)
+        if account is None:
+            raise PermissionDenied("Sign in to see what you bought before.", code="not_signed_in")
+        past = selectors.buy_again(store, account)[:BUY_AGAIN_PRICED]
+        quote = services.price_cart(
+            store,
+            [services.CartLine(i.variant_id, i.unit_id, i.last_quantity) for i in past],
+            customer=account.customer,
+        )
+        products = _line_products(quote.lines)
+        results = []
+        for item, p in zip(past, quote.lines, strict=True):
+            if p.problem in ("unavailable", "invalid_unit") or p.variant is None:
+                continue  # no longer sold online
+            results.append(
+                {
+                    **_priced_line(p, products.get(p.variant.product_id)),
+                    "last_ordered_at": item.last_ordered_at.isoformat(),
+                    "times_ordered": item.times_ordered,
+                }
+            )
+        return Response(
+            {
+                "results": results[: selectors.BUY_AGAIN_LIMIT],
+                "currency": quote.currency,
+            }
+        )
+
+
+class QuickOrderCheckView(ShopView):
+    """Check typed or pasted lines of code (SKU or barcode), quantity and optional unit
+    code. Nothing is added to the cart here; each line says whether it can be."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "quick_order"
+
+    @extend_schema(
+        request=inline_serializer(
+            "ShopQuickOrderInput", {"lines": serializers.ListField(child=serializers.DictField())}
+        ),
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def post(self, request: Request) -> Response:
+        store = self.store()
+        account = current_account(request, store)
+        raw = request.data.get("lines") if isinstance(request.data, dict) else None
+        if not isinstance(raw, list) or not all(isinstance(item, dict) for item in raw):
+            raise services.ShopError("Send the lines as a list.", "invalid_lines")
+        if not raw:
+            raise services.ShopError("Enter at least one line.", "invalid_lines")
+        if len(raw) > selectors.QUICK_ORDER_MAX_LINES:
+            raise services.ShopError(
+                f"Enter at most {selectors.QUICK_ORDER_MAX_LINES} lines at a time.",
+                "too_many_lines",
+            )
+        lines = selectors.resolve_quick_lines(store, raw)
+        ready = [ln for ln in lines if not ln.error]
+        quote = services.price_cart(
+            store,
+            [
+                services.CartLine(str(ln.variant.pk), str(ln.unit.pk), ln.quantity)
+                for ln in ready
+                if ln.variant is not None and ln.unit is not None and ln.quantity is not None
+            ],
+            customer=account.customer if account else None,
+        )
+        priced = dict(zip((ln.row for ln in ready), quote.lines, strict=True))
+        products = _line_products(quote.lines)
+        results = []
+        for ln in lines:
+            row: dict[str, Any] = {
+                "row": ln.row,
+                "code": ln.code,
+                "quantity_text": ln.quantity_text,
+                "unit_code": ln.unit_code,
+                "error": ln.error,
+                "item": None,
+            }
+            p = priced.get(ln.row)
+            if p is not None:
+                # Not enough stock is a warning: the line can still go to the cart,
+                # which flags it again before checkout.
+                if p.problem and p.problem != "insufficient_stock":
+                    row["error"] = p.problem
+                product = products.get(p.variant.product_id) if p.variant else None
+                row["item"] = _priced_line(p, product)
+            elif ln.variant is not None and ln.error in ("invalid_quantity", "invalid_unit"):
+                product = ln.variant.product
+                row["item"] = {
+                    "variant": str(ln.variant.pk),
+                    "sku": ln.variant.sku,
+                    "slug": product.slug,
+                    **_localized(product, "name"),
+                    "unit_info": _unit(ln.unit) if ln.unit else None,
+                    "units": [_unit(u) for u in services.sellable_units(product)],
+                }
+            results.append(row)
+        return Response(
+            {
+                "lines": results,
+                "ok_count": sum(1 for r in results if not r["error"]),
+                "currency": quote.currency,
+                "signed_in": account is not None,
+            }
+        )
 
 
 # --- Checkout and the customer's orders ----------------------------------------------

@@ -26,7 +26,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
   // The root <html> element is shared with the ERP, so the language and direction
   // are set on the storefront's own wrapper (screen readers and the browser honour both).
   return (
-    <div lang={lang} dir={dirOf(lang)} className="flex min-h-full flex-1 flex-col">
+    <div lang={lang} dir={dirOf(lang)} className="yard flex min-h-full flex-1 flex-col">
       <StoreHeader lang={lang} />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {children}

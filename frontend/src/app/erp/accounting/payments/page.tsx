@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { AccountingNav, Amount } from "@/components/accounting/nav";
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { checkAllocations, isAmount, useCashBank, type OpenItem } from "@/lib/accounting";
 import { api, type Paginated } from "@/lib/api";
@@ -14,6 +14,7 @@ import { useSuppliers } from "@/lib/inventory";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 import type { Customer } from "@/lib/types";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 type Direction = "supplier_payment" | "customer_receipt";
 
@@ -197,14 +198,15 @@ export default function PaymentsPage() {
   const { data: me } = useMe();
   const client = useQueryClient();
   const [adding, setAdding] = useState<Direction | null>(null);
-  const [filter, setFilter] = useState("");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useUrlState("direction");
+  const [page, setPage] = useUrlPage();
   const [voiding, setVoiding] = useState<string | null>(null);
   const [reason, setReason] = useState("");
-  const payments = useQuery({
+  const payments = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["/accounting/payments/", filter, page],
     queryFn: () => api<Paginated<Payment>>("/accounting/payments/", { params: { direction: filter, page: String(page) } }),
   });
+  usePageInRange(payments, page, setPage);
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["/accounting/payments/"] });
     void client.invalidateQueries({ queryKey: ["/accounting/open-items/"] });
@@ -272,7 +274,7 @@ export default function PaymentsPage() {
           <EmptyState>No payments yet.</EmptyState>
         ) : (
           <>
-            <Table head={["Number", "Date", "Party", "Account", "Amount", "Unallocated", "Settles", "Status", ""]}>
+            <Table stale={payments.isPlaceholderData} head={["Number", "Date", "Party", "Account", "Amount", "Unallocated", "Settles", "Status", ""]}>
               {payments.data.results.map((p) => (
                 <tr key={p.id}>
                   <Td className="font-mono text-xs">

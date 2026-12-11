@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AddToCart } from "@/components/store/add-to-cart";
+import { RecentlyViewed, RememberView } from "@/components/store/recently-viewed";
+import { Recommended } from "@/components/store/recommended";
 import { isLang, localName, translator, type Lang } from "@/lib/i18n";
 import { formatPrice } from "@/lib/decimal";
-import { getProduct, siteUrl } from "@/lib/shop-server";
+import { getCategories, getProduct, siteUrl } from "@/lib/shop-server";
+import { bayLetters } from "@/lib/yard";
 import type { ProductDetail } from "@/lib/shop";
 
 type Params = PageProps<"/[lang]/p/[slug]">["params"];
@@ -63,13 +66,15 @@ async function Product({ params }: { params: Params }) {
   const { lang, slug } = await params;
   const l: Lang = isLang(lang) ? lang : "en";
   const t = translator(l);
-  const product = await getProduct(slug);
+  const [product, categories] = await Promise.all([getProduct(slug), getCategories()]);
   if (!product) notFound();
+  const bay = product.category ? (bayLetters(categories ?? []).get(product.category.slug) ?? "") : "";
   const name = localName(l, product);
   const text = l === "ar" && product.description_ar ? product.description_ar : product.description;
   return (
     <article className="space-y-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(l, product) }} />
+      <RememberView item={{ slug: product.slug, name: product.name, name_ar: product.name_ar, image: product.images[0] ?? null }} />
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <ol className="flex flex-wrap gap-1">
           <li>
@@ -87,20 +92,21 @@ async function Product({ params }: { params: Params }) {
         </ol>
       </nav>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
-        <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-surface shadow-sm">
+        <div className="tag-stock flex aspect-square items-center justify-center overflow-hidden">
           {product.images[0] ? (
             // eslint-disable-next-line @next/next/no-img-element -- product media is served from the backend's storage
-            <img src={product.images[0].url} alt={product.images[0].alt} className="h-full w-full object-contain" />
+            <img src={product.images[0].url} alt={product.images[0].alt} fetchPriority="high" decoding="async" className="h-full w-full object-contain" />
           ) : (
-            <span aria-hidden className="text-7xl font-bold text-navy/15">
-              {name.slice(0, 1)}
+            // No photo yet: the bay plate stands in, not a made-up picture.
+            <span aria-hidden className="flex h-2/5 w-2/5 items-center justify-center border-b-[6px] border-gold bg-plate text-8xl font-extrabold text-white">
+              {bay || name.slice(0, 1)}
             </span>
           )}
         </div>
         <div className="space-y-4">
           <div>
             {product.brand ? <p className="text-sm text-muted">{product.brand}</p> : null}
-            <h1 className="text-2xl font-bold text-navy">{name}</h1>
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-navy text-balance">{name}</h1>
             <p className="mt-1 font-mono text-xs text-muted" dir="ltr">
               {product.variants.length === 1 ? product.variants[0].sku : null}
             </p>
@@ -110,7 +116,7 @@ async function Product({ params }: { params: Params }) {
         </div>
       </div>
       {text ? (
-        <section aria-labelledby="desc" className="rounded-lg bg-surface p-5 shadow-sm">
+        <section aria-labelledby="desc" className="tag-stock p-5">
           <h2 id="desc" className="mb-2 font-semibold">
             {t("product.description")}
           </h2>
@@ -118,7 +124,7 @@ async function Product({ params }: { params: Params }) {
         </section>
       ) : null}
       {product.specifications.length > 0 ? (
-        <section aria-labelledby="specs" className="rounded-lg bg-surface p-5 shadow-sm">
+        <section aria-labelledby="specs" className="tag-stock p-5">
           <h2 id="specs" className="mb-2 font-semibold">
             {t("product.specifications")}
           </h2>
@@ -132,6 +138,8 @@ async function Product({ params }: { params: Params }) {
           </dl>
         </section>
       ) : null}
+      <Recommended lang={l} product={product.slug} />
+      <RecentlyViewed lang={l} exclude={product.slug} />
     </article>
   );
 }

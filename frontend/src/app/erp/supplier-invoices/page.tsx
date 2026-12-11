@@ -1,10 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import { Button, Card, EmptyState, ErrorNotice, Field, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -12,15 +11,17 @@ import { formatPrice } from "@/lib/decimal";
 import { type SupplierInvoice } from "@/lib/inventory";
 import { canAnywhere } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 export default function SupplierInvoicesPage() {
   const { data: me } = useMe();
   const client = useQueryClient();
-  const [status, setStatus] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
-  const invoices = useQuery({ queryKey: ["supplier-invoices", params], queryFn: () => api<Paginated<SupplierInvoice>>("/supplier-invoices/", { params }) });
+  const invoices = useQuery({ placeholderData: keepPreviousData, queryKey: ["supplier-invoices", params], queryFn: () => api<Paginated<SupplierInvoice>>("/supplier-invoices/", { params }) });
+  usePageInRange(invoices, page, setPage);
   const step = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => api(`/supplier-invoices/${id}/${name}/`, { method: "POST" }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["supplier-invoices"] }),
@@ -53,7 +54,7 @@ export default function SupplierInvoicesPage() {
           <EmptyState>No supplier invoices.</EmptyState>
         ) : (
           <>
-            <Table head={["Number", "Supplier", "Invoice", "Order", "Total", "Match", ""]}>
+            <Table stale={invoices.isPlaceholderData} head={["Number", "Supplier", "Invoice", "Order", "Total", "Match", ""]}>
               {invoices.data.results.map((inv) => (
                 <tr key={inv.id}>
                   <Td className="font-mono text-xs">{inv.number}</Td>

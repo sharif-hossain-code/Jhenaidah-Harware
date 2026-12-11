@@ -1,21 +1,22 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Card, EmptyState, ErrorNotice, Input, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
 import { formatDateTime } from "@/lib/permissions";
 import type { AuditEvent } from "@/lib/types";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 export default function AuditPage() {
-  const [action, setAction] = useState("");
-  const [page, setPage] = useState(1);
-  const events = useQuery({
+  const [action, setAction] = useUrlState("action");
+  const [page, setPage] = useUrlPage();
+  const events = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["audit-events", action, page],
     queryFn: () => api<Paginated<AuditEvent>>("/audit-events/", { params: { action, page: String(page) } }),
   });
+  usePageInRange(events, page, setPage);
 
   return (
     <>
@@ -43,7 +44,7 @@ export default function AuditPage() {
           <EmptyState>No events match.</EmptyState>
         ) : (
           <>
-            <Table head={["When (Qatar time)", "Action", "By", "Entity", "Details"]}>
+            <Table stale={events.isPlaceholderData} head={["When (Qatar time)", "Action", "By", "Entity", "Details"]}>
               {events.data.results.map((e) => (
                 <tr key={e.id}>
                   <Td className="whitespace-nowrap">{formatDateTime(e.occurred_at)}</Td>

@@ -9,6 +9,8 @@ import { api, ApiError } from "@/lib/api";
 import { formatStoreDate, formatStoreDay, localName, translator, type Lang } from "@/lib/i18n";
 import { formatMoney, formatQuantity, shopErrorMessage, useShopConfig, type CustomerDelivery, type CustomerOrder } from "@/lib/shop";
 
+import { loadLine } from "@/lib/yard";
+
 import { StoreNotice } from "./shell";
 
 function Pill({ tone, children }: { tone: "info" | "success" | "danger" | "neutral"; children: string }) {
@@ -49,7 +51,7 @@ function DeliveryTimeline({ lang, deliveries, partial }: { lang: Lang; deliverie
   if (deliveries.length === 0 && !partial) return null;
   const tone = (d: CustomerDelivery) => (d.status === "delivered" ? "success" : d.status === "failed" ? "danger" : "info");
   return (
-    <section aria-labelledby="deliveries" className="rounded-lg bg-surface p-4 text-sm shadow-sm" data-testid="order-deliveries">
+    <section aria-labelledby="deliveries" className="rounded-lg bg-surface p-4 text-sm shadow-tag" data-testid="order-deliveries">
       <h2 id="deliveries" className="mb-2 font-semibold">
         {t("delivery.title")}
       </h2>
@@ -83,6 +85,59 @@ function DeliveryTimeline({ lang, deliveries, partial }: { lang: Lang; deliverie
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+/**
+ * The order as one continuous load line from yard to site: a solid rule where it has
+ * travelled, a dashed one where it has yet to go, and the line cut short if the
+ * order did not go ahead.
+ */
+function LoadLine({ lang, order }: { lang: Lang; order: CustomerOrder }) {
+  const t = translator(lang);
+  const { stops, stopped } = loadLine(order);
+  return (
+    <section aria-labelledby="load" className="tag-stock px-5 py-5" data-testid="order-load-line">
+      <h2 id="load" className="mb-5 text-sm font-bold text-navy">
+        {t("load.title")}
+      </h2>
+      <ol className="grid gap-y-4 sm:grid-flow-col sm:auto-cols-fr">
+        {stops.map((s, i) => {
+          const last = i === stops.length - 1;
+          const travelled = s.state === "done" && stops[i + 1]?.state === "done";
+          return (
+            <li key={s.key} className="relative flex items-center gap-3 sm:flex-col sm:items-start" aria-current={s.state === "current" ? "step" : undefined}>
+              {!last ? (
+                <span
+                  aria-hidden
+                  className={`absolute start-[0.6875rem] top-6 h-[calc(100%+0.25rem)] w-0 border-s-[3px] sm:start-6 sm:top-[0.6875rem] sm:h-0 sm:w-[calc(100%-1rem)] sm:border-s-0 sm:border-t-[3px] ${
+                    travelled ? "border-plate" : "border-dashed border-rule"
+                  }`}
+                />
+              ) : null}
+              <span
+                aria-hidden
+                className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center ${
+                  s.state === "done" ? "bg-plate" : s.state === "current" ? "bg-gold ring-4 ring-gold/30" : s.state === "problem" ? "bg-danger ring-4 ring-danger/20" : "border-[3px] border-rule bg-surface"
+                }`}
+              >
+                {s.state === "done" ? (
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12l5 5 9-10" />
+                  </svg>
+                ) : null}
+              </span>
+              <span className={`text-sm sm:pe-2 ${s.state === "todo" ? "text-muted" : "font-semibold text-foreground"}`}>
+                {t(`load.${s.key}`)}
+                {s.state === "problem" ? <span className="block text-xs font-medium text-danger">{t("load.problem")}</span> : null}
+                {s.state === "done" || s.state === "current" ? <span className="sr-only"> ({t(s.state === "done" ? "load.done" : "load.now")})</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {stopped ? <p className="mt-4 text-sm font-medium text-danger">{t("load.stopped")}</p> : null}
     </section>
   );
 }
@@ -162,6 +217,8 @@ export function OrderView({ lang, number }: { lang: Lang; number: string }) {
         </div>
       </div>
 
+      <LoadLine lang={lang} order={o} />
+
       {o.status === "confirmed" && o.payment_status === "paid" && search.get("key") ? (
         <StoreNotice tone="success">{t("order.thanks")}</StoreNotice>
       ) : null}
@@ -200,7 +257,7 @@ export function OrderView({ lang, number }: { lang: Lang; number: string }) {
       ) : null}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-labelledby="items" className="rounded-lg bg-surface p-4 shadow-sm">
+        <section aria-labelledby="items" className="rounded-lg bg-surface p-4 shadow-tag">
           <h2 id="items" className="mb-3 font-semibold">
             {t("order.items")}
           </h2>
@@ -237,7 +294,7 @@ export function OrderView({ lang, number }: { lang: Lang; number: string }) {
           </dl>
         </section>
         <aside className="space-y-4">
-          <section className="rounded-lg bg-surface p-4 text-sm shadow-sm">
+          <section className="rounded-lg bg-surface p-4 text-sm shadow-tag">
             <h2 className="mb-2 font-semibold">{o.fulfilment_method === "pickup" ? t("checkout.pickup") : t("checkout.delivery")}</h2>
             {o.fulfilment_method === "pickup" ? (
               <p>
@@ -258,7 +315,7 @@ export function OrderView({ lang, number }: { lang: Lang; number: string }) {
             <DeliveryTimeline lang={lang} deliveries={o.deliveries ?? []} partial={o.fulfilment_status === "partially_fulfilled"} />
           ) : null}
           {o.payments.length > 0 ? (
-            <section className="rounded-lg bg-surface p-4 text-sm shadow-sm">
+            <section className="rounded-lg bg-surface p-4 text-sm shadow-tag">
               <h2 className="mb-2 font-semibold">{t("order.payments")}</h2>
               <ul className="space-y-1">
                 {o.payments.map((p) => (
@@ -271,7 +328,7 @@ export function OrderView({ lang, number }: { lang: Lang; number: string }) {
             </section>
           ) : null}
           {o.refunds.length > 0 ? (
-            <section className="rounded-lg bg-surface p-4 text-sm shadow-sm" data-testid="order-refunds">
+            <section className="rounded-lg bg-surface p-4 text-sm shadow-tag" data-testid="order-refunds">
               <h2 className="mb-2 font-semibold">{t("order.refunds")}</h2>
               <ul className="space-y-1">
                 {o.refunds.map((r) => (

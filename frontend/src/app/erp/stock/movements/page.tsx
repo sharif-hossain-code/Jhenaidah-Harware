@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { BackLink, WarehouseSelect } from "@/components/inventory/parts";
 import { Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -11,6 +11,7 @@ import { formatPrice, formatQuantity } from "@/lib/decimal";
 import { useWarehouses, type StockMovement } from "@/lib/inventory";
 import { canAnywhere, canInWarehouse, formatDateTime } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 const TYPES: [string, string][] = [
   ["", "All types"],
@@ -35,22 +36,23 @@ export default function MovementsPage() {
   const { data: me } = useMe();
   const client = useQueryClient();
   const warehouses = useWarehouses();
-  const [warehouse, setWarehouse] = useState("");
-  const [type, setType] = useState("");
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [page, setPage] = useState(1);
+  const [warehouse, setWarehouse] = useUrlState("warehouse");
+  const [type, setType] = useUrlState("type");
+  const [search, setSearch] = useUrlText("q");
+  const [dateFrom, setDateFrom] = useUrlState("from");
+  const [dateTo, setDateTo] = useUrlState("to");
+  const [page, setPage] = useUrlPage();
   const filters: Record<string, string> = {};
   if (warehouse) filters.warehouse = warehouse;
   if (type) filters.movement_type = type;
   if (search.trim()) filters.search = search.trim();
   if (dateFrom) filters.date_from = dateFrom;
   if (dateTo) filters.date_to = dateTo;
-  const movements = useQuery({
+  const movements = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["stock-movements", filters, page],
     queryFn: () => api<Paginated<StockMovement>>("/stock-movements/", { params: { ...filters, page: String(page) } }),
   });
+  usePageInRange(movements, page, setPage);
   const reverse = useMutation({
     mutationFn: ({ id, reason }: { id: number; reason: string }) =>
       api(`/stock-movements/${id}/reverse/`, { method: "POST", body: { reason } }),
@@ -108,7 +110,7 @@ export default function MovementsPage() {
           <EmptyState>No movements match.</EmptyState>
         ) : (
           <>
-            <Table head={head}>
+            <Table stale={movements.isPlaceholderData} head={head}>
               {movements.data.results.map((m) => (
                 <tr key={m.id}>
                   <Td className="whitespace-nowrap text-xs">{formatDateTime(m.posted_at)}</Td>

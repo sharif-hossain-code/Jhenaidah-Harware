@@ -1,11 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import { Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -13,6 +12,7 @@ import { formatQuantity } from "@/lib/decimal";
 import { qatarToday, type Dashboard, type Delivery, type DeliveryRow, type OrderSummary, type PickList } from "@/lib/delivery";
 import { canAnywhere, formatDateTime } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 const STATUS_ORDER = ["planned", "scheduled", "out_for_delivery", "delivered", "failed"] as const;
 const STATUS_TITLES: Record<string, string> = {
@@ -23,9 +23,9 @@ const STATUS_TITLES: Record<string, string> = {
   failed: "Failed",
 };
 
-function DeliveryTable({ rows }: { rows: DeliveryRow[] }) {
+function DeliveryTable({ rows, stale }: { rows: DeliveryRow[]; stale?: boolean }) {
   return (
-    <Table head={["Delivery", "Status", "Order", "Customer", "Area", "When", "Driver", "Weight"]}>
+    <Table stale={stale} head={["Delivery", "Status", "Order", "Customer", "Area", "When", "Driver", "Weight"]}>
       {rows.map((d) => (
         <tr key={d.id}>
           <Td className="font-mono text-xs">
@@ -108,10 +108,10 @@ export default function DeliveriesPage() {
   const { data: me } = useMe();
   const router = useRouter();
   const client = useQueryClient();
-  const [date, setDate] = useState(qatarToday());
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [date, setDate] = useUrlState("date", qatarToday());
+  const [status, setStatus] = useUrlState("status");
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const board = useQuery({
     queryKey: ["delivery-dashboard", date],
     queryFn: () => api<Dashboard>("/delivery-dashboard/", { params: { date } }),
@@ -120,10 +120,11 @@ export default function DeliveriesPage() {
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
   if (search.trim()) params.search = search.trim();
-  const list = useQuery({
+  const list = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["deliveries", params],
     queryFn: () => api<Paginated<DeliveryRow>>("/deliveries/", { params }),
   });
+  usePageInRange(list, page, setPage);
   const startPick = useMutation({
     mutationFn: (order: OrderSummary) => api<PickList>("/pick-lists/", { method: "POST", body: { order: order.id } }),
     onSuccess: (p) => {
@@ -272,7 +273,7 @@ export default function DeliveriesPage() {
             <EmptyState>No deliveries match.</EmptyState>
           ) : (
             <>
-              <DeliveryTable rows={list.data.results} />
+              <DeliveryTable rows={list.data.results} stale={list.isPlaceholderData} />
               <Pager page={page} count={list.data.count} onChange={setPage} />
             </>
           )}
