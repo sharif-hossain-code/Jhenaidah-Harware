@@ -5,7 +5,9 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const notoArabic = Noto_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"] });
+// Not preloaded: most pages (the ERP, the English shop) never draw an Arabic glyph, and the
+// font's unicode-range still fetches it the moment one does.
+const notoArabic = Noto_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"], preload: false });
 
 export const metadata: Metadata = {
   title: {

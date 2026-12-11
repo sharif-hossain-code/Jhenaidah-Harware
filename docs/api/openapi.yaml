@@ -11183,6 +11183,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Account'
           description: ''
+  /api/v1/shop/buy-again/:
+    get:
+      operationId: shop_buy_again_retrieve
+      description: |-
+        Items from the signed-in account's paid online orders, at today's prices for
+        that account (business pricing included) and with today's stock label.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/shop/cart/:
     get:
       operationId: shop_cart_retrieve
@@ -11438,6 +11456,7 @@ paths:
         name: brand
         schema:
           type: string
+        description: Brand name; several as A|B
       - in: query
         name: category
         schema:
@@ -11447,6 +11466,16 @@ paths:
         name: in_stock
         schema:
           type: boolean
+      - in: query
+        name: max_price
+        schema:
+          type: string
+        description: Highest unit price
+      - in: query
+        name: min_price
+        schema:
+          type: string
+        description: Lowest unit price
       - in: query
         name: page
         schema:
@@ -11494,6 +11523,36 @@ paths:
         required: true
       tags:
       - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/shop/quick-order/check/:
+    post:
+      operationId: shop_quick_order_check_create
+      description: |-
+        Check typed or pasted lines of code (SKU or barcode), quantity and optional unit
+        code. Nothing is added to the cart here; each line says whether it can be.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopQuickOrderInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShopQuickOrderInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShopQuickOrderInput'
+        required: true
       security:
       - {}
       responses:
@@ -27797,6 +27856,16 @@ components:
       required:
       - email
       - password
+    ShopQuickOrderInput:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - lines
     ShopRegister:
       type: object
       properties:

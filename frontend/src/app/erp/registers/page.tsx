@@ -1,10 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -13,6 +13,7 @@ import { useWarehouses } from "@/lib/inventory";
 import { canAnywhere, canInBranch, formatDateTime } from "@/lib/permissions";
 import type { Register, RegisterSession } from "@/lib/pos";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 export default function RegistersPage() {
   const { data: me } = useMe();
@@ -126,11 +127,12 @@ function RegisterList() {
 }
 
 function SessionList() {
-  const [status, setStatus] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
-  const sessions = useQuery({ queryKey: ["register-sessions", params], queryFn: () => api<Paginated<RegisterSession>>("/register-sessions/", { params }) });
+  const sessions = useQuery({ placeholderData: keepPreviousData, queryKey: ["register-sessions", params], queryFn: () => api<Paginated<RegisterSession>>("/register-sessions/", { params }) });
+  usePageInRange(sessions, page, setPage);
   return (
     <Card
       title="Sessions"
@@ -155,7 +157,7 @@ function SessionList() {
         <EmptyState>No sessions yet.</EmptyState>
       ) : (
         <>
-          <Table head={["Session", "Status", "Register", "Cashier", "Opened", "Closed", "Expected", "Counted", "Difference"]}>
+          <Table stale={sessions.isPlaceholderData} head={["Session", "Status", "Register", "Cashier", "Opened", "Closed", "Expected", "Counted", "Difference"]}>
             {sessions.data.results.map((s) => (
               <tr key={s.id}>
                 <Td className="font-mono text-xs">

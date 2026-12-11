@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { AccountingNav, Amount } from "@/components/accounting/nav";
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { isAmount, useAccounts, useCashBank } from "@/lib/accounting";
 import { api, type Paginated } from "@/lib/api";
@@ -13,6 +13,7 @@ import { useBranches } from "@/lib/catalog";
 import { qatarToday } from "@/lib/delivery";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage } from "@/lib/url-state";
 
 type Expense = {
   id: string;
@@ -111,13 +112,14 @@ export default function ExpensesPage() {
   const { data: me } = useMe();
   const client = useQueryClient();
   const [adding, setAdding] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlPage();
   const [voiding, setVoiding] = useState<string | null>(null);
   const [reason, setReason] = useState("");
-  const expenses = useQuery({
+  const expenses = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["/accounting/expenses/", page],
     queryFn: () => api<Paginated<Expense>>("/accounting/expenses/", { params: { page: String(page) } }),
   });
+  usePageInRange(expenses, page, setPage);
   const refresh = () => void client.invalidateQueries({ queryKey: ["/accounting/expenses/"] });
   const voidIt = useMutation({
     mutationFn: () => api(`/accounting/expenses/${voiding}/void/`, { method: "POST", body: { reason } }),
@@ -156,7 +158,7 @@ export default function ExpensesPage() {
           <EmptyState>No expenses yet.</EmptyState>
         ) : (
           <>
-            <Table head={["Number", "Date", "Account", "Description", "Paid from", "Amount", "Status", ""]}>
+            <Table stale={expenses.isPlaceholderData} head={["Number", "Date", "Account", "Description", "Paid from", "Amount", "Status", ""]}>
               {expenses.data.results.map((x) => (
                 <tr key={x.id}>
                   <Td className="font-mono text-xs">

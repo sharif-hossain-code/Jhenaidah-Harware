@@ -201,6 +201,7 @@ REST_FRAMEWORK = {
         "login": env("THROTTLE_LOGIN", default="10/min"),
         "password": env("THROTTLE_PASSWORD", default="5/hour"),
         "checkout": env("THROTTLE_CHECKOUT", default="30/min"),
+        "quick_order": env("THROTTLE_QUICK_ORDER", default="30/min"),
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }

@@ -61,7 +61,7 @@ async function ensureCsrfCookie(): Promise<void> {
 
 export async function api<T>(
   path: string,
-  options: { method?: string; body?: unknown; params?: Record<string, string | undefined> } = {},
+  options: { method?: string; body?: unknown; params?: Record<string, string | undefined>; signal?: AbortSignal } = {},
 ): Promise<T> {
   const method = (options.method ?? "GET").toUpperCase();
   const query = options.params
@@ -83,6 +83,8 @@ export async function api<T>(
     method,
     headers,
     credentials: "same-origin",
+    // Lets TanStack Query cancel a request the user has typed past.
+    signal: options.signal,
     body: isForm ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
   if (response.status === 204 || response.status === 202) return undefined as T;

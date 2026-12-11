@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import {
   Card,
@@ -22,19 +21,21 @@ import { api, type Paginated } from "@/lib/api";
 import { formatPrice } from "@/lib/decimal";
 import { formatDateTime } from "@/lib/permissions";
 import { RETURN_STATUSES, type ReturnRequest } from "@/lib/returns";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function ReturnsPage() {
-  const [status, setStatus] = useState("open");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status", "open");
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
   if (search.trim()) params.search = search.trim();
-  const returns = useQuery({
+  const returns = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["return-requests", params],
     queryFn: () =>
       api<Paginated<ReturnRequest>>("/return-requests/", { params }),
   });
+  usePageInRange(returns, page, setPage);
   return (
     <>
       <PageHeader
@@ -79,7 +80,7 @@ export default function ReturnsPage() {
           <EmptyState>No returns match.</EmptyState>
         ) : (
           <>
-            <Table
+            <Table stale={returns.isPlaceholderData}
               head={[
                 "Return",
                 "Order",

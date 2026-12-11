@@ -96,7 +96,7 @@ export default function SalePage() {
                 {s.returns.map((r) => (
                   <tr key={r.id}>
                     <Td className="font-mono text-xs">
-                      <Link className="text-blue hover:underline" href={`/erp/sale-returns?search=${r.number}`}>
+                      <Link className="text-blue hover:underline" href={`/erp/sale-returns?search=${r.number}&pending=0`}>
                         {r.number}
                       </Link>
                     </Td>

@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import { Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -13,25 +12,27 @@ import { formatPrice } from "@/lib/decimal";
 import type { OnlineOrderRow } from "@/lib/online-orders";
 import { canOrganizationWide, formatDateTime } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function OnlineOrdersPage() {
   const { data: me } = useMe();
   const branches = useBranches();
-  const [branch, setBranch] = useState("");
-  const [status, setStatus] = useState("");
-  const [fulfilment, setFulfilment] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [branch, setBranch] = useUrlState("branch");
+  const [status, setStatus] = useUrlState("status");
+  const [fulfilment, setFulfilment] = useUrlState("fulfilment");
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (branch) params.branch = branch;
   if (status) params.status = status;
   if (fulfilment) params.fulfilment_status = fulfilment;
   if (search.trim()) params.search = search.trim();
-  const orders = useQuery({
+  const orders = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["online-orders", params],
     queryFn: () => api<Paginated<OnlineOrderRow>>("/online-orders/", { params }),
     refetchInterval: 30_000,
   });
+  usePageInRange(orders, page, setPage);
   const reset = <T,>(fn: (v: T) => void) => (v: T) => {
     fn(v);
     setPage(1);
@@ -92,7 +93,7 @@ export default function OnlineOrdersPage() {
           <EmptyState>No online orders match.</EmptyState>
         ) : (
           <>
-            <Table head={["Order", "Status", "Payment", "Fulfilment", "Method", "Branch / warehouse", "Customer", "Total", "Placed"]}>
+            <Table stale={orders.isPlaceholderData} head={["Order", "Status", "Payment", "Fulfilment", "Method", "Branch / warehouse", "Customer", "Total", "Placed"]}>
               {orders.data.results.map((o) => (
                 <tr key={o.id}>
                   <Td className="font-mono text-xs">

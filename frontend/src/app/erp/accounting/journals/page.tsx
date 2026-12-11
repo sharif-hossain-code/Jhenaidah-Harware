@@ -1,27 +1,34 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 
 import { AccountingNav, Amount } from "@/components/accounting/nav";
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { SOURCE_LABELS, sourceLabel, type Journal } from "@/lib/accounting";
 import { api, type Paginated } from "@/lib/api";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function JournalsPage() {
   const { data: me } = useMe();
-  const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ q: "", status: "", source_type: "", date_from: "", date_to: "" });
-  const journals = useQuery({
+  const [page, setPage] = useUrlPage();
+  const [q, setQ] = useUrlText("q");
+  const [status, setStatus] = useUrlState("status");
+  const [sourceType, setSourceType] = useUrlState("source_type");
+  const [dateFrom, setDateFrom] = useUrlState("date_from");
+  const [dateTo, setDateTo] = useUrlState("date_to");
+  const filters = { q, status, source_type: sourceType, date_from: dateFrom, date_to: dateTo };
+  const setters: Record<keyof typeof filters, (v: string) => void> = { q: setQ, status: setStatus, source_type: setSourceType, date_from: setDateFrom, date_to: setDateTo };
+  const journals = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["/accounting/journals/", filters, page],
     queryFn: () => api<Paginated<Journal>>("/accounting/journals/", { params: { ...filters, page: String(page) } }),
   });
+  usePageInRange(journals, page, setPage);
   const set = (name: string, value: string) => {
-    setFilters({ ...filters, [name]: value });
+    setters[name as keyof typeof filters](value);
     setPage(1);
   };
   return (
@@ -76,7 +83,7 @@ export default function JournalsPage() {
           <EmptyState>No journals match.</EmptyState>
         ) : (
           <>
-            <Table head={["Number", "Date", "Source", "Memo", "Total", "Status"]}>
+            <Table stale={journals.isPlaceholderData} head={["Number", "Date", "Source", "Memo", "Total", "Status"]}>
               {journals.data.results.map((j) => (
                 <tr key={j.id}>
                   <Td className="font-mono text-xs">

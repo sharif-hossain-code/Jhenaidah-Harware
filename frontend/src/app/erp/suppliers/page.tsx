@@ -1,26 +1,28 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 import type { Supplier } from "@/lib/types";
+import { useUrlPage } from "@/lib/url-state";
 
 export default function SuppliersPage() {
   const { data: me } = useMe();
   const client = useQueryClient();
   const canManage = canOrganizationWide(me, "suppliers.manage");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlPage();
   const [form, setForm] = useState({ code: "", name: "", name_ar: "", currency: "QAR" });
-  const suppliers = useQuery({
+  const suppliers = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["suppliers", page],
     queryFn: () => api<Paginated<Supplier>>("/suppliers/", { params: { page: String(page) } }),
   });
+  usePageInRange(suppliers, page, setPage);
   const create = useMutation({
     mutationFn: () => api("/suppliers/", { method: "POST", body: form }),
     onSuccess: () => {
@@ -80,7 +82,7 @@ export default function SuppliersPage() {
           <EmptyState>No suppliers yet.</EmptyState>
         ) : (
           <>
-            <Table head={["Code", "Name", "Arabic name", "Currency", "Status", ""]}>
+            <Table stale={suppliers.isPlaceholderData} head={["Code", "Name", "Arabic name", "Currency", "Status", ""]}>
               {suppliers.data.results.map((s) => (
                 <tr key={s.id}>
                   <Td className="font-mono">{s.code}</Td>
