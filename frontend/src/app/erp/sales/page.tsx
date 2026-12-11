@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import { Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -12,23 +11,25 @@ import { useBranches } from "@/lib/catalog";
 import { canAnywhere, formatDateTime } from "@/lib/permissions";
 import type { SaleListRow } from "@/lib/pos";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function SalesPage() {
   const { data: me } = useMe();
   const branches = useBranches();
-  const [branch, setBranch] = useState("");
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [page, setPage] = useState(1);
+  const [branch, setBranch] = useUrlState("branch");
+  const [status, setStatus] = useUrlState("status");
+  const [search, setSearch] = useUrlText("q");
+  const [from, setFrom] = useUrlState("from");
+  const [to, setTo] = useUrlState("to");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (branch) params.branch = branch;
   if (status) params.status = status;
   if (search.trim()) params.search = search.trim();
   if (from) params.date_from = from;
   if (to) params.date_to = to;
-  const sales = useQuery({ queryKey: ["sales", params], queryFn: () => api<Paginated<SaleListRow>>("/sales/", { params }) });
+  const sales = useQuery({ placeholderData: keepPreviousData, queryKey: ["sales", params], queryFn: () => api<Paginated<SaleListRow>>("/sales/", { params }) });
+  usePageInRange(sales, page, setPage);
   const reset = <T,>(fn: (v: T) => void) => (v: T) => {
     fn(v);
     setPage(1);
@@ -85,7 +86,7 @@ export default function SalesPage() {
           <EmptyState>No sales match.</EmptyState>
         ) : (
           <>
-            <Table head={["Invoice", "Status", "Branch / till", "Customer", "Items", "Total", "Discount", "Refunded", "Cashier", "Date"]}>
+            <Table stale={sales.isPlaceholderData} head={["Invoice", "Status", "Branch / till", "Customer", "Items", "Total", "Discount", "Refunded", "Cashier", "Date"]}>
               {sales.data.results.map((s) => (
                 <tr key={s.id}>
                   <Td className="font-mono text-xs">

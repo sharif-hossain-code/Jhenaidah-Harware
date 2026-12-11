@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import {
   Badge,
   Button,
@@ -26,22 +26,24 @@ import { qatarToday } from "@/lib/delivery";
 import { currentBranch, type Employee } from "@/lib/hr";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function EmployeesPage() {
   const { data: me } = useMe();
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("active");
-  const [branch, setBranch] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlText("q");
+  const [status, setStatus] = useUrlState("status", "active");
+  const [branch, setBranch] = useUrlState("branch");
+  const [page, setPage] = useUrlPage();
   const branches = useBranches();
   const params: Record<string, string> = { page: String(page) };
   if (search.trim()) params.q = search.trim();
   if (status) params.status = status;
   if (branch) params.branch = branch;
-  const list = useQuery({
+  const list = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["employees", params],
     queryFn: () => api<Paginated<Employee>>("/employees/", { params }),
   });
+  usePageInRange(list, page, setPage);
   const reset = (fn: (v: string) => void) => (v: string) => {
     fn(v);
     setPage(1);
@@ -97,7 +99,7 @@ export default function EmployeesPage() {
             <EmptyState>No employees match.</EmptyState>
           ) : (
             <>
-              <Table
+              <Table stale={list.isPlaceholderData}
                 head={["Number", "Name", "Job", "Branch", "Since", "Status"]}
               >
                 {list.data.results.map((e) => (

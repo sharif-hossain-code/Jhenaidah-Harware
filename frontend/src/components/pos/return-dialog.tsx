@@ -77,7 +77,7 @@ export function ReturnDialog({ session, onClose }: { session: RegisterSession; o
             Refund {done.refund_total} by {done.refund_method_label}. The goods are waiting for inspection.
           </p>
           <div className="flex justify-center gap-2">
-            <Link href={`/pos/return-receipts/${done.id}`} className="rounded-md bg-blue px-4 py-2 text-sm font-medium text-white hover:bg-navy">
+            <Link href={`/pos/return-receipts/${done.id}`} className="inline-flex h-12 items-center rounded-md bg-blue px-5 text-base font-medium text-white hover:bg-navy">
               Print refund receipt
             </Link>
             <Button variant="secondary" onClick={onClose}>
@@ -87,18 +87,18 @@ export function ReturnDialog({ session, onClose }: { session: RegisterSession; o
         </div>
       ) : !saleId ? (
         <form
-          className="flex items-end gap-2"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             find.mutate();
           }}
         >
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <Field label="Receipt number" htmlFor="return-number">
-              <Input id="return-number" className="font-mono" placeholder="INV-…" value={number} onChange={(e) => setNumber(e.target.value)} />
+              <Input id="return-number" className="h-11 font-mono" placeholder="INV-…" value={number} onChange={(e) => setNumber(e.target.value)} />
             </Field>
           </div>
-          <Button type="submit" disabled={!number.trim() || find.isPending}>
+          <Button type="submit" className="h-11" disabled={!number.trim() || find.isPending}>
             Find sale
           </Button>
           <div className="basis-full">

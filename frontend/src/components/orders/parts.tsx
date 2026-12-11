@@ -1,10 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { StatusBadge } from "@/components/inventory/parts";
 import { Badge, Card, EmptyState, ErrorNotice, Field, Input, Loading, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -13,6 +13,7 @@ import { formatPrice, formatQuantity } from "@/lib/decimal";
 import type { DocumentLine } from "@/lib/orders";
 import { formatDateTime } from "@/lib/permissions";
 import type { Customer } from "@/lib/types";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 type Doc = { id: string; number: string; status: string; status_label: string; customer_name: string; branch_code: string; total: string; currency: string; created_at: string; project_name: string };
 
@@ -32,14 +33,15 @@ export function SalesDocumentList<T extends Doc>({
   customer?: string;
   extra?: { head: string; cell: (doc: T) => ReactNode };
 }) {
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status");
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (status) params.status = status;
   if (search.trim()) params.search = search.trim();
   if (customer) params.customer = customer;
-  const docs = useQuery({ queryKey: [path.replaceAll("/", ""), params], queryFn: () => api<Paginated<T>>(path, { params }) });
+  const docs = useQuery({ placeholderData: keepPreviousData, queryKey: [path.replaceAll("/", ""), params], queryFn: () => api<Paginated<T>>(path, { params }) });
+  usePageInRange(docs, page, setPage);
   const id = path.replaceAll("/", "");
   return (
     <Card>
@@ -66,7 +68,7 @@ export function SalesDocumentList<T extends Doc>({
         <EmptyState>{empty}</EmptyState>
       ) : (
         <>
-          <Table head={["Number", "Status", "Customer", "Branch", ...(extra ? [extra.head] : []), "Total", "Created"]}>
+          <Table stale={docs.isPlaceholderData} head={["Number", "Status", "Customer", "Branch", ...(extra ? [extra.head] : []), "Total", "Created"]}>
             {docs.data.results.map((d) => (
               <tr key={d.id}>
                 <Td className="font-mono text-xs">

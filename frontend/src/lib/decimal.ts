@@ -15,6 +15,19 @@ export function formatPrice(value: string | null | undefined): string {
   return `${whole}.${trimmed.padEnd(2, "0")}`;
 }
 
+/**
+ * Thousands separators for an amount the API already formatted: "20205.20" →
+ * "20,205.20". Display only; anything that is not a plain decimal is left alone.
+ */
+export function groupDigits(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (!DECIMAL.test(value)) return value;
+  const negative = value.startsWith("-");
+  const [whole, fraction] = (negative ? value.slice(1) : value).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${negative ? "-" : ""}${grouped}${fraction !== undefined ? `.${fraction}` : ""}`;
+}
+
 /** "14.4000" → "14.4", "3.0000" → "3", "1.440000" → "1.44". */
 export function formatQuantity(value: string | null | undefined): string {
   if (value === null || value === undefined || value === "") return "—";

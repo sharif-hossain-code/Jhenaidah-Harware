@@ -110,7 +110,9 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
     key.current = newKey();
   };
   const q = quote.data;
-  const canPlace = q && q.lines.length > 0 && q.problems.length === 0 && q.total !== null && !placing;
+  // While the summary shows the previous quote, the order waits for the real one.
+  const quoting = quote.isPlaceholderData;
+  const canPlace = q && !quoting && q.lines.length > 0 && q.problems.length === 0 && q.total !== null && !placing;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -180,7 +182,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4">
-          <fieldset className="space-y-2 rounded-lg bg-surface p-4 shadow-sm">
+          <fieldset className="space-y-2 rounded-lg bg-surface p-4 shadow-tag">
             <legend className="px-1 font-semibold">{t("checkout.how")}</legend>
             {config.delivery ? (
               <label className="flex cursor-pointer gap-3 rounded-md border border-border p-3 has-[:checked]:border-blue has-[:checked]:bg-blue/5">
@@ -239,7 +241,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
               </TextField>
             ) : null}
           </fieldset>
-          <fieldset className="grid gap-3 rounded-lg bg-surface p-4 shadow-sm sm:grid-cols-2">
+          <fieldset className="grid gap-3 rounded-lg bg-surface p-4 shadow-tag sm:grid-cols-2">
             <legend className="px-1 font-semibold">{t("checkout.contact")}</legend>
             <TextField id="contact_name" label={t("checkout.name")} error={errors.contact_name}>
               <input id="contact_name" autoComplete="name" required value={form.contact_name} onChange={set("contact_name")} aria-invalid={Boolean(errors.contact_name)} className={input} />
@@ -254,7 +256,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
             </div>
           </fieldset>
           {method === "delivery" ? (
-            <fieldset className="grid gap-3 rounded-lg bg-surface p-4 shadow-sm sm:grid-cols-2">
+            <fieldset className="grid gap-3 rounded-lg bg-surface p-4 shadow-tag sm:grid-cols-2">
               <legend className="px-1 font-semibold">{t("checkout.address")}</legend>
               {zones.length > 0 ? (
                 <div className="sm:col-span-2">
@@ -300,13 +302,13 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
               </TextField>
             </fieldset>
           ) : null}
-          <div className="rounded-lg bg-surface p-4 shadow-sm">
+          <div className="rounded-lg bg-surface p-4 shadow-tag">
             <TextField id="note" label={t("checkout.note")} error={errors.note}>
               <textarea id="note" rows={2} value={form.note} onChange={set("note")} className={input} />
             </TextField>
           </div>
         </div>
-        <aside className="space-y-3 rounded-lg bg-surface p-4 shadow-sm lg:self-start" aria-live="polite">
+        <aside className="space-y-3 rounded-lg bg-surface p-4 shadow-tag lg:self-start">
           <h2 className="font-semibold">{t("checkout.summary")}</h2>
           {quote.isPending ? (
             <p className="text-sm text-muted">{t("common.loading")}</p>
@@ -316,7 +318,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
             <p className="text-sm">{t("cart.empty")}</p>
           ) : q ? (
             <>
-              <ul className="space-y-2 text-sm">
+              <ul aria-busy={quoting} className="space-y-2 text-sm transition-opacity duration-150 aria-busy:opacity-60">
                 {q.lines.map((l) => (
                   <li key={`${l.variant}-${l.unit}`} className="flex justify-between gap-3">
                     <span className="min-w-0">
@@ -327,7 +329,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
                   </li>
                 ))}
               </ul>
-              <dl className="space-y-1 border-t border-border pt-2 text-sm">
+              <dl aria-busy={quoting} className="space-y-1 border-t border-border pt-2 text-sm transition-opacity duration-150 aria-busy:opacity-60">
                 <div className="flex justify-between">
                   <dt>{t("cart.subtotal")}</dt>
                   <dd>{formatMoney(lang, q.subtotal, q.currency)}</dd>
@@ -340,7 +342,7 @@ function CheckoutForm({ lang, config, account }: { lang: Lang; config: ShopConfi
                 ) : null}
                 <div className="flex justify-between text-base font-bold">
                   <dt>{t("checkout.total")}</dt>
-                  <dd data-testid="checkout-total">{formatMoney(lang, q.total, q.currency)}</dd>
+                  <dd data-testid="checkout-total" aria-live="polite">{formatMoney(lang, q.total, q.currency)}</dd>
                 </div>
               </dl>
               {q.problems.length > 0 ? (

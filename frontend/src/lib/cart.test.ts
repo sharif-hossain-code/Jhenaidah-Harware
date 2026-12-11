@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addScanned, lineBody, lineProblem, newLine, stepQuantity } from "./cart";
+import { addScanned, findRepeat, lineBody, lineProblem, lineWarning, newLine, stepQuantity } from "./cart";
 
 const base = { variant: "v1", sku: "CEM", name: "Cement", tracking: "none", units: [{ id: "u1", code: "bag", factor: "1" }], unit: "u1" };
 
@@ -30,6 +30,21 @@ describe("cart", () => {
     expect(lineProblem(newLine({ ...base, quantity: "1.23456" }))).toMatch(/quantity/);
     expect(lineProblem(newLine({ ...base, discount: "120" }))).toMatch(/Discount/);
     expect(lineProblem(newLine({ ...base, quantity: "2.5", discount: "10" }))).toBeNull();
+  });
+
+  it("finds the line a repeat scan adds to", () => {
+    const first = newLine(base);
+    expect(findRepeat([first], newLine(base))).toBe(first);
+    expect(findRepeat([first], newLine({ ...base, unit: "u2" }))).toBeUndefined();
+    expect(findRepeat([{ ...first, quantity: "1.5" }], newLine(base))).toBeUndefined();
+  });
+
+  it("warns about large quantities without blocking them", () => {
+    expect(lineWarning(newLine({ ...base, quantity: "999" }))).toBeNull();
+    expect(lineWarning(newLine({ ...base, quantity: "6291" }))).toMatch(/Large quantity/);
+    expect(lineProblem(newLine({ ...base, quantity: "6291" }))).toBeNull();
+    // An invalid line shows its problem, not a warning.
+    expect(lineWarning(newLine({ ...base, quantity: "0" }))).toBeNull();
   });
 
   it("builds the API body", () => {

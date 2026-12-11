@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, ApiError, type Paginated } from "@/lib/api";
 import { PRODUCT_TYPES, useBrands, useCategories, useUnits } from "@/lib/catalog";
@@ -13,19 +13,25 @@ import { formatPrice, isDecimal } from "@/lib/decimal";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 import type { Product, ProductDetail } from "@/lib/types";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 export default function ProductsPage() {
   const { data: me } = useMe();
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({ search: "", category: "", brand: "", is_active: "true" });
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useUrlState("q");
+  const [category, setCategory] = useUrlState("category");
+  const [brand, setBrand] = useUrlState("brand");
+  const [isActive, setIsActive] = useUrlState("status", "true");
+  const [search, setSearch] = useState(query);
+  const filters = { search: query, category, brand, is_active: isActive === "all" ? "" : isActive };
+  const [page, setPage] = useUrlPage();
   const [creating, setCreating] = useState(false);
   const categories = useCategories();
   const brands = useBrands();
-  const products = useQuery({
+  const products = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["products", filters, page],
     queryFn: () => api<Paginated<Product>>("/products/", { params: { ...filters, page: String(page) } }),
   });
+  usePageInRange(products, page, setPage);
   const canCreate = canOrganizationWide(me, "products.create");
   const canImport = canCreate && canOrganizationWide(me, "products.update");
   const exportQuery = new URLSearchParams(
@@ -35,7 +41,7 @@ export default function ProductsPage() {
   function applySearch(event: FormEvent) {
     event.preventDefault();
     setPage(1);
-    setFilters((f) => ({ ...f, search }));
+    setQuery(search);
   }
 
   return (
@@ -74,7 +80,7 @@ export default function ProductsPage() {
             value={filters.category}
             onChange={(e) => {
               setPage(1);
-              setFilters((f) => ({ ...f, category: e.target.value }));
+              setCategory(e.target.value);
             }}
           >
             <option value="">All categories</option>
@@ -89,7 +95,7 @@ export default function ProductsPage() {
             value={filters.brand}
             onChange={(e) => {
               setPage(1);
-              setFilters((f) => ({ ...f, brand: e.target.value }));
+              setBrand(e.target.value);
             }}
           >
             <option value="">All brands</option>
@@ -101,15 +107,15 @@ export default function ProductsPage() {
           </Select>
           <Select
             aria-label="Status"
-            value={filters.is_active}
+            value={isActive}
             onChange={(e) => {
               setPage(1);
-              setFilters((f) => ({ ...f, is_active: e.target.value }));
+              setIsActive(e.target.value);
             }}
           >
             <option value="true">Active</option>
             <option value="false">Archived</option>
-            <option value="">All</option>
+            <option value="all">All</option>
           </Select>
           <Button type="submit" variant="secondary">
             Search
@@ -123,7 +129,7 @@ export default function ProductsPage() {
           <EmptyState>No products match.</EmptyState>
         ) : (
           <>
-            <Table head={["Product", "SKU", "Category", "Brand", "Unit", "Retail", "Status"]}>
+            <Table stale={products.isPlaceholderData} head={["Product", "SKU", "Category", "Brand", "Unit", "Retail", "Status"]}>
               {products.data.results.map((p) => (
                 <tr key={p.id}>
                   <Td>

@@ -46,6 +46,71 @@ async function pay(page: Page, tendered?: string) {
   await dialog.getByRole("button", { name: "Complete sale" }).click();
 }
 
+test("a scan into the wrong field still reaches the cart, and one bad line does not blank the cart", async ({ page }) => {
+  await signIn(page, "doha.cashier");
+  await page.goto("/pos");
+  const scan = page.getByLabel("Scan or type barcode, SKU or name");
+  const openHeading = page.getByRole("heading", { name: "Open a register" });
+  await expect(openHeading.or(scan)).toBeVisible();
+  if (await openHeading.isVisible()) {
+    const register = page.getByLabel("Register", { exact: true });
+    const doh1 = await register.locator("option", { hasText: "DOH-1" }).getAttribute("value");
+    await register.selectOption(doh1!);
+    await page.getByLabel("Opening float (cash in the drawer)").fill("0.00");
+    await page.getByRole("button", { name: "Open register" }).click();
+  }
+
+  await scan.fill(CEMENT_BARCODE);
+  await scan.press("Enter");
+  await expect(page.getByTestId("scan-status")).toContainText("quantity 1");
+  const qty = page.getByLabel("Quantity of CEM-OPC-50");
+
+  // The scanner "types" the code into the focused quantity field and presses Enter.
+  // The quantity keeps its value and the scan adds one more bag instead.
+  await qty.click();
+  await page.keyboard.type(CEMENT_BARCODE, { delay: 0 });
+  await page.keyboard.press("Enter");
+  await expect(qty).toHaveValue("2");
+  await expect(page.getByTestId("scan-status")).toContainText("quantity 2");
+  await expect(scan).toBeFocused();
+
+  // A person still types a quantity normally, and a large one gets a warning.
+  await qty.fill("1500");
+  await expect(page.getByTestId("line-warning-CEM-OPC-50")).toBeVisible();
+  await qty.fill("2");
+
+  // A second item, then a half-typed quantity on the first: the other line keeps its
+  // price, the total waits, and Pay is off.
+  await scan.fill("SCR-4X40");
+  await scan.press("Enter");
+  await expect(page.getByTestId("line-total-SCR-4X40")).toHaveText(/^\d+\.\d{2}$/);
+  await qty.fill("");
+  await expect(page.getByTestId("cart-total")).toHaveText("—");
+  await expect(page.getByTestId("cart-fix")).toBeVisible();
+  await expect(page.getByTestId("line-total-SCR-4X40")).toHaveText(/^\d+\.\d{2}$/);
+  await expect(page.getByRole("button", { name: "Pay", exact: true })).toBeDisabled();
+  await qty.fill("2");
+  await expect(page.getByTestId("cart-total")).toHaveText(/^\d+\.\d{2}$/);
+
+  // Escape on the manager approval closes only the approval, not the payment.
+  await page.getByLabel("Discount % for CEM-OPC-50").fill("30");
+  await expect(page.getByText("Needs manager approval")).toBeVisible();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  const payment = page.getByRole("dialog", { name: "Payment" });
+  await payment.getByRole("button", { name: "Add payment" }).click();
+  await payment.getByRole("button", { name: "Complete sale" }).click();
+  await expect(page.getByRole("dialog", { name: "Manager approval" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Manager approval" })).toHaveCount(0);
+  await expect(payment).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(payment).toHaveCount(0);
+  await expect(scan).toBeFocused();
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByTestId("cart-total")).toHaveText("0.00");
+});
+
 test("gate: open a register, scan, sell, take payment, print, refund and close", async ({ page }) => {
   // Count print requests instead of opening the browser's print dialog.
   await page.addInitScript(() => {

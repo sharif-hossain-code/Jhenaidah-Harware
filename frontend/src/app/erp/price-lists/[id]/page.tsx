@@ -1,12 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { ItemPicker, type PickedItem } from "@/components/catalog/item-picker";
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
 import { appliesTo, kindLabel, validity } from "@/lib/catalog";
@@ -14,17 +14,19 @@ import { formatPrice, formatQuantity, isDecimal } from "@/lib/decimal";
 import { canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
 import type { PriceList, PriceListLine } from "@/lib/types";
+import { useUrlPage } from "@/lib/url-state";
 
 export default function PriceListDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: me } = useMe();
   const client = useQueryClient();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useUrlPage();
   const list = useQuery({ queryKey: ["price-lists", id], queryFn: () => api<PriceList>(`/price-lists/${id}/`) });
-  const lines = useQuery({
+  const lines = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["price-list-lines", id, page],
     queryFn: () => api<Paginated<PriceListLine>>("/price-list-lines/", { params: { price_list: id, page: String(page) } }),
   });
+  usePageInRange(lines, page, setPage);
   const canManage = canOrganizationWide(me, "pricing.manage");
   const refresh = () => {
     client.invalidateQueries({ queryKey: ["price-list-lines", id] });
@@ -74,7 +76,7 @@ export default function PriceListDetailPage() {
           <EmptyState>No prices in this list yet.</EmptyState>
         ) : (
           <>
-            <Table head={["SKU", "Item", "Unit", "From quantity", "Price (QAR)", ""]}>
+            <Table stale={lines.isPlaceholderData} head={["SKU", "Item", "Unit", "From quantity", "Price (QAR)", ""]}>
               {lines.data.results.map((line) => (
                 <tr key={line.id}>
                   <Td className="font-mono text-xs">{line.sku}</Td>

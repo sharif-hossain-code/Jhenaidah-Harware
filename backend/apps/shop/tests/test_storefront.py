@@ -5,7 +5,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from apps.catalog.models import Product, Tracking
+from apps.catalog.models import Brand, Category, Product, Tracking
 from apps.customers.models import Customer
 
 from .conftest import SHOP_PASSWORD
@@ -54,6 +54,67 @@ def test_search_filter_and_sort(store, shopper, materials):
     prices = [D(c["price"]) for c in by_price]
     assert prices == sorted(prices, reverse=True)
     assert shopper.get("/api/v1/shop/products/", {"category": "nope"}).status_code == 404
+
+
+def _names(client, **params):
+    return [c["name"] for c in client.get("/api/v1/shop/products/", params).json()["results"]]
+
+
+def test_search_matches_each_word_in_any_order(store, shopper, materials):
+    assert _names(shopper, q="cement portland") == ["Portland cement 50 kg"]
+    assert _names(shopper, q="PORTLAND 50") == ["Portland cement 50 kg"]
+    # Every word must match somewhere.
+    assert _names(shopper, q="portland sand") == []
+
+
+def test_search_corrects_a_typo_and_says_so(store, shopper, materials):
+    r = shopper.get("/api/v1/shop/products/", {"q": "cemnt"}).json()
+    assert r["corrected_query"] == "cement"
+    assert [c["name"] for c in r["results"]] == ["Portland cement 50 kg"]
+    # A query that already matches is left alone.
+    assert shopper.get("/api/v1/shop/products/", {"q": "cement"}).json()["corrected_query"] is None
+    # Nothing close: no correction and no results.
+    r = shopper.get("/api/v1/shop/products/", {"q": "xylophone"}).json()
+    assert r["corrected_query"] is None and r["results"] == []
+
+
+def test_relevance_puts_name_starts_first(store, shopper, materials):
+    names = _names(shopper, q="w")
+    assert names.index("Washed sand") < names.index("Emulsion paint white")
+
+
+def test_filter_by_several_brands_and_price_range(org, store, shopper, materials):
+    a = Brand.objects.create(organization=org, name="Alpha")
+    b = Brand.objects.create(organization=org, name="Beta")
+    Product.objects.filter(pk=materials["cement"].product_id).update(brand=a)
+    Product.objects.filter(pk=materials["paint"].product_id).update(brand=b)
+    Product.objects.filter(pk=materials["cable"].product_id).update(brand=b)
+
+    r = shopper.get("/api/v1/shop/products/").json()
+    assert {f["name"]: f["count"] for f in r["facets"]["brands"]} == {"Alpha": 1, "Beta": 2}
+    assert D(r["facets"]["price"]["min"]) <= D("0.15") and D(r["facets"]["price"]["max"]) >= D("35")
+
+    assert sorted(_names(shopper, brand="Alpha|Beta")) == [
+        "Cable 2.5 mm² red",
+        "Emulsion paint white",
+        "Portland cement 50 kg",
+    ]
+    assert _names(shopper, brand="Beta", min_price="10", max_price="20") == ["Emulsion paint white"]
+    priced = _names(shopper, min_price="3", max_price="3.5")
+    assert priced == ["Steel rebar 12 mm x 12 m"]
+    # Nonsense bounds are ignored rather than failing.
+    assert len(_names(shopper, min_price="abc", max_price="-5")) == len(_names(shopper))
+
+
+def test_search_reports_categories_with_counts(org, store, shopper, materials):
+    binders = Category.objects.create(
+        organization=org, name="Binders", name_ar="مواد ربط", slug="binders"
+    )
+    Product.objects.filter(pk=materials["cement"].product_id).update(category=binders)
+    r = shopper.get("/api/v1/shop/products/", {"q": "cement"}).json()
+    assert r["facets"]["categories"] == [
+        {"slug": "binders", "name": "Binders", "name_ar": "مواد ربط", "count": 1}
+    ]
 
 
 def test_closed_store_and_no_settings(org, shopper):

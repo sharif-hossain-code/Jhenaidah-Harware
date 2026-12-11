@@ -11,6 +11,7 @@ import { ACCOUNT_KEY, CART_KEY, formatMoney, shopErrorMessage, type CustomerOrde
 
 import { OrderBadges } from "./order";
 import { StoreNotice } from "./shell";
+import { BuyAgainSection } from "./trade";
 
 const input = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm aria-[invalid=true]:border-danger";
 
@@ -47,7 +48,7 @@ function SignInForm({ lang }: { lang: Lang }) {
     }
   }
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-lg bg-surface p-5 shadow-sm" aria-labelledby="signin-title">
+    <form onSubmit={submit} className="space-y-3 rounded-lg bg-surface p-5 shadow-tag" aria-labelledby="signin-title">
       <h2 id="signin-title" className="text-lg font-semibold">
         {t("account.signIn")}
       </h2>
@@ -119,7 +120,7 @@ function RegisterForm({ lang }: { lang: Lang }) {
     </div>
   );
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-lg bg-surface p-5 shadow-sm" aria-labelledby="register-title">
+    <form onSubmit={submit} className="space-y-3 rounded-lg bg-surface p-5 shadow-tag" aria-labelledby="register-title">
       <h2 id="register-title" className="text-lg font-semibold">
         {t("account.register")}
       </h2>
@@ -191,7 +192,7 @@ function Profile({ lang, account }: { lang: Lang; account: ShopAccount }) {
     router.refresh();
   }
   return (
-    <form onSubmit={save} className="space-y-3 rounded-lg bg-surface p-5 shadow-sm">
+    <form onSubmit={save} className="space-y-3 rounded-lg bg-surface p-5 shadow-tag">
       <h2 className="text-lg font-semibold">{t("account.details")}</h2>
       <p className="text-sm text-muted" dir="ltr">
         {account.email}
@@ -245,11 +246,23 @@ export function AccountPage({ lang }: { lang: Lang }) {
       {account.data ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
           <Profile lang={lang} account={account.data} />
-          <section aria-labelledby="orders-title" className="rounded-lg bg-surface p-5 shadow-sm">
+          <section aria-labelledby="orders-title" className="rounded-lg bg-surface p-5 shadow-tag">
             <h2 id="orders-title" className="mb-3 text-lg font-semibold">
               {t("account.orders")}
             </h2>
             <MyOrders lang={lang} />
+          </section>
+          <section aria-labelledby="buy-again-title" className="rounded-lg bg-surface p-5 shadow-tag md:col-span-2">
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="buy-again-title" className="scroll-mt-20 text-lg font-semibold">
+                {t("again.title")}
+              </h2>
+              <Link href={`/${lang}/quick-order`} className="text-sm font-semibold text-blue hover:underline">
+                {t("nav.quickOrder")}
+              </Link>
+            </div>
+            <p className="mb-3 text-sm text-muted">{t("again.intro")}</p>
+            <BuyAgainSection lang={lang} />
           </section>
         </div>
       ) : (

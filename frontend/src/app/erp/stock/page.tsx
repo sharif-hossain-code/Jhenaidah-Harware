@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { ItemPicker, type PickedItem } from "@/components/catalog/item-picker";
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { WarehouseSelect } from "@/components/inventory/parts";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
@@ -13,21 +13,23 @@ import { formatQuantity, isDecimal } from "@/lib/decimal";
 import { useWarehouses, type ReorderRule, type StockLevel } from "@/lib/inventory";
 import { canAnywhere, canInWarehouse, canOrganizationWide } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlFlag, useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 export default function StockPage() {
   const { data: me } = useMe();
-  const [warehouse, setWarehouse] = useState("");
-  const [search, setSearch] = useState("");
-  const [lowOnly, setLowOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const [warehouse, setWarehouse] = useUrlState("warehouse");
+  const [search, setSearch] = useUrlText("q");
+  const [lowOnly, setLowOnly] = useUrlFlag("low");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (warehouse) params.warehouse = warehouse;
   if (search.trim()) params.search = search.trim();
   if (lowOnly) params.low = "true";
-  const levels = useQuery({
+  const levels = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["stock-levels", params],
     queryFn: () => api<Paginated<StockLevel>>("/stock-levels/", { params }),
   });
+  usePageInRange(levels, page, setPage);
   const exportParams = new URLSearchParams({ ...params, page: "" });
   exportParams.delete("page");
   const canExport = canAnywhere(me, "reports.export");
@@ -74,7 +76,7 @@ export default function StockPage() {
           <EmptyState>{lowOnly ? "Nothing is below its minimum." : "No stock recorded yet."}</EmptyState>
         ) : (
           <>
-            <Table head={["Warehouse", "SKU", "Item", "On hand", "Reserved", "Available", "Damaged", "Incoming", "In transit", "Minimum", ""]}>
+            <Table stale={levels.isPlaceholderData} head={["Warehouse", "SKU", "Item", "On hand", "Reserved", "Available", "Damaged", "Incoming", "In transit", "Minimum", ""]}>
               {levels.data.results.map((r) => (
                 <tr key={`${r.warehouse}-${r.variant}`}>
                   <Td className="font-mono text-xs">{r.warehouse_code}</Td>

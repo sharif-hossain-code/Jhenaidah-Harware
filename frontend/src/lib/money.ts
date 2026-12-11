@@ -32,6 +32,26 @@ export function fromCents(cents: bigint): string {
   return `${negative ? "-" : ""}${whole}.${fraction}`;
 }
 
+/** Qatari riyal notes a customer is likely to hand over. */
+const NOTES = [5, 10, 50, 100, 200, 500].map((n) => BigInt(n) * HUNDRED);
+
+/**
+ * Cash amounts to offer as one-tap buttons for `due` cents: the exact amount, then
+ * the next round sums a customer is likely to hand over (up to three), e.g. 37.50 →
+ * 37.50, 40.00, 50.00, 100.00.
+ */
+export function cashSuggestions(due: bigint): string[] {
+  if (due <= ZERO) return [];
+  const rounded = new Set<bigint>();
+  for (const step of [BigInt(1000), BigInt(5000), BigInt(10000), BigInt(50000)]) {
+    const up = ((due + step - BigInt(1)) / step) * step;
+    if (up > due) rounded.add(up);
+  }
+  for (const note of NOTES) if (note > due) rounded.add(note);
+  const above = [...rounded].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).slice(0, 3);
+  return [due, ...above].map(fromCents);
+}
+
 /** Sum of amounts given as strings ("" counts as zero). */
 export function sumMoney(values: string[]): bigint {
   return values.reduce((total, v) => total + (v.trim() ? toCents(v) : ZERO), ZERO);

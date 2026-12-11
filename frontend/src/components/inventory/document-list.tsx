@@ -1,15 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Card, EmptyState, ErrorNotice, Field, Input, Loading, Select, Table, Td } from "@/components/ui";
 import { api, type Paginated } from "@/lib/api";
 import { formatDateTime } from "@/lib/permissions";
 
 import { StatusBadge, WarehouseSelect } from "./parts";
+import { useUrlPage, useUrlState, useUrlText } from "@/lib/url-state";
 
 type Doc = { id: string; number: string; status?: string; status_label?: string; created_at?: string; received_at?: string };
 
@@ -31,15 +32,16 @@ export function DocumentList<T extends Doc>({
   statuses?: [string, string][];
   empty: string;
 }) {
-  const [warehouse, setWarehouse] = useState("");
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [warehouse, setWarehouse] = useUrlState("warehouse");
+  const [status, setStatus] = useUrlState("status");
+  const [search, setSearch] = useUrlText("q");
+  const [page, setPage] = useUrlPage();
   const params: Record<string, string> = { page: String(page) };
   if (warehouse) params.warehouse = warehouse;
   if (status) params.status = status;
   if (search.trim()) params.search = search.trim();
-  const docs = useQuery({ queryKey: [queryKey, params], queryFn: () => api<Paginated<T>>(path, { params }) });
+  const docs = useQuery({ placeholderData: keepPreviousData, queryKey: [queryKey, params], queryFn: () => api<Paginated<T>>(path, { params }) });
+  usePageInRange(docs, page, setPage);
 
   return (
     <Card>
@@ -69,7 +71,7 @@ export function DocumentList<T extends Doc>({
         <EmptyState>{empty}</EmptyState>
       ) : (
         <>
-          <Table head={["Number", ...(statuses ? ["Status"] : []), ...columns.map((c) => c.head), "Date"]}>
+          <Table stale={docs.isPlaceholderData} head={["Number", ...(statuses ? ["Status"] : []), ...columns.map((c) => c.head), "Date"]}>
             {docs.data.results.map((doc) => (
               <tr key={doc.id}>
                 <Td className="font-mono text-xs">

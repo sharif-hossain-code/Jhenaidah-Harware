@@ -173,6 +173,14 @@ shop_patterns = [
     path("categories/", shop_api.ShopCategoriesView.as_view(), name="shop-categories"),
     path("products/", shop_api.ShopProductsView.as_view(), name="shop-products"),
     path("products/<slug:slug>/", shop_api.ShopProductDetailView.as_view(), name="shop-product"),
+    path(
+        "products/<slug:slug>/recommendations/",
+        shop_api.ShopProductRecommendationsView.as_view(),
+        name="shop-product-recommendations",
+    ),
+    path(
+        "recommendations/", shop_api.ShopRecommendationsView.as_view(), name="shop-recommendations"
+    ),
     path("sitemap/", shop_api.ShopSitemapView.as_view(), name="shop-sitemap"),
     path("account/", shop_api.AccountView.as_view(), name="shop-account"),
     path("account/register/", shop_api.AccountRegisterView.as_view(), name="shop-register"),
@@ -180,6 +188,12 @@ shop_patterns = [
     path("account/logout/", shop_api.AccountLogoutView.as_view(), name="shop-logout"),
     path("cart/", shop_api.CartView.as_view(), name="shop-cart"),
     path("checkout/", shop_api.CheckoutView.as_view(), name="shop-checkout"),
+    path("buy-again/", shop_api.BuyAgainView.as_view(), name="shop-buy-again"),
+    path(
+        "quick-order/check/",
+        shop_api.QuickOrderCheckView.as_view(),
+        name="shop-quick-order-check",
+    ),
     path("orders/", shop_api.CustomerOrdersView.as_view(), name="shop-orders"),
     path("orders/track/", shop_api.TrackOrderView.as_view(), name="shop-track"),
     path("orders/<str:number>/", shop_api.CustomerOrderView.as_view(), name="shop-order"),

@@ -3,7 +3,7 @@
  * the backend (`/api/v1/shop/…`); the browser only displays them and sends back the
  * total it showed (`expected_total`) so the server can refuse a stale checkout.
  */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, ApiError } from "./api";
 import { formatPrice, formatQuantity } from "./decimal";
@@ -50,13 +50,22 @@ export type ProductCard = {
   created_at: string;
 };
 
+/** Recommended products, picked and priced by the server. */
+export type Recommendations = { bought_together: ProductCard[]; similar: ProductCard[] };
+
 export type ProductList = {
   count: number;
   page: number;
   page_size: number;
   results: ProductCard[];
   category: Named | null;
-  facets: { brands: { name: string; count: number }[] };
+  /** Set when nothing matched the query as typed and a corrected spelling was searched instead. */
+  corrected_query?: string | null;
+  facets: {
+    brands: { name: string; count: number }[];
+    categories?: (Named & { count: number })[];
+    price?: { min: string; max: string } | null;
+  };
 };
 
 export type ProductDetail = ProductCard & {
@@ -104,6 +113,11 @@ export type Cart = {
   item_count: number;
   signed_in: boolean;
 };
+
+/** An item from the account's paid online orders, priced today for that account. */
+export type BuyAgainItem = Cart["lines"][number] & { last_ordered_at: string; times_ordered: number };
+
+export type BuyAgainList = { results: BuyAgainItem[]; currency: string };
 
 export type CartInputLine = { variant: string; unit: string | null; quantity: string };
 
@@ -242,6 +256,8 @@ export function useCart(params?: { method?: string; warehouse?: string; zone?: s
     queryKey: [...CART_KEY, params ?? {}],
     queryFn: () => api<Cart>("/shop/cart/", { params }),
     staleTime: 0,
+    // Switching delivery zone or pickup keeps the last quote on screen (dimmed) until the new one arrives.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -279,6 +295,8 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   throttled: "error.throttled",
   not_found: "error.not_found",
   zone_required: "error.zone_required",
+  invalid_lines: "error.invalid_lines",
+  too_many_lines: "error.too_many_lines",
 };
 
 /** The reader's-language message for an API error; field errors stay as the server wrote them. */

@@ -49,7 +49,7 @@ export function SandboxPay() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-6 shadow-md">
+      <div className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-6 shadow-tag">
         <p className="rounded bg-gold/20 px-2 py-1 text-center text-xs font-semibold uppercase tracking-wide text-navy">
           Test payment · no money moves
         </p>

@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T23:37:02Z",
+  "title": "Design System: Jhenaidah Building Materials & Hardware",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "primary",
+        "displayName": "Enamel Navy",
+        "canonical": "oklch(34.1% 0.064 244.9)",
+        "tonalRamp": [
+          "#020c17",
+          "#132738",
+          "#2a455b",
+          "#446581",
+          "#6487a4",
+          "#8ba9c3",
+          "#b4cde3",
+          "#def1ff"
+        ]
+      },
+      "plate": {
+        "role": "primary",
+        "displayName": "Enamel Navy (plate)",
+        "canonical": "oklch(34.1% 0.064 244.9)",
+        "tonalRamp": [
+          "#020c17",
+          "#132738",
+          "#2a455b",
+          "#446581",
+          "#6487a4",
+          "#8ba9c3",
+          "#b4cde3",
+          "#def1ff"
+        ]
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "Action Blue",
+        "canonical": "oklch(54.0% 0.169 257.9)",
+        "tonalRamp": [
+          "#00062d",
+          "#002157",
+          "#073e86",
+          "#1d5eb8",
+          "#4181de",
+          "#6fa6f7",
+          "#9dcbff",
+          "#ccf1ff"
+        ]
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Kick-plate Gold",
+        "canonical": "oklch(76.4% 0.147 78.1)",
+        "tonalRamp": [
+          "#1a0400",
+          "#3d1c00",
+          "#623700",
+          "#8a5400",
+          "#ae7600",
+          "#cc9c49",
+          "#ebc282",
+          "#ffe9b8"
+        ]
+      },
+      "yard": {
+        "role": "neutral",
+        "displayName": "Galvanised Grey",
+        "canonical": "oklch(92.9% 0.007 247.9)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#404245",
+          "#5e6265",
+          "#7f8386",
+          "#a2a5a8",
+          "#c7c9cc",
+          "#edeff1"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Steel Rule",
+        "canonical": "oklch(84.1% 0.016 248.0)",
+        "tonalRamp": [
+          "#090b0e",
+          "#21262a",
+          "#3d4348",
+          "#5b6269",
+          "#7c838b",
+          "#9fa6ad",
+          "#c4cad0",
+          "#eaeff4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Tag Stock White",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Cool Off-white",
+        "canonical": "oklch(97.2% 0.003 247.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a7",
+          "#c8c9ca",
+          "#edeeef"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(29.3% 0.020 251.5)",
+        "tonalRamp": [
+          "#080b0f",
+          "#21262b",
+          "#3c434a",
+          "#5a626c",
+          "#7b838d",
+          "#9ea6af",
+          "#c3cad1",
+          "#eaeff5"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "oklch(50.5% 0.023 250.6)",
+        "tonalRamp": [
+          "#080c10",
+          "#20262c",
+          "#3b434c",
+          "#58626d",
+          "#79848f",
+          "#9da6b0",
+          "#c2cad3",
+          "#e9eff6"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(91.3% 0.010 247.9)",
+        "tonalRamp": [
+          "#090b0d",
+          "#232528",
+          "#3f4246",
+          "#5d6267",
+          "#7e8388",
+          "#a1a6aa",
+          "#c6cacd",
+          "#eceff2"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Ledger Green",
+        "canonical": "oklch(51.5% 0.110 156.8)",
+        "tonalRamp": [
+          "#001103",
+          "#002f16",
+          "#084f2f",
+          "#217249",
+          "#479569",
+          "#76b68f",
+          "#a4d7b7",
+          "#d2fae0"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Signal Red",
+        "canonical": "oklch(50.0% 0.182 29.5)",
+        "tonalRamp": [
+          "#260000",
+          "#4f0000",
+          "#7c1109",
+          "#ac2a1f",
+          "#d45141",
+          "#f17f6f",
+          "#ffac9d",
+          "#ffd9cc"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home search-gate headline only; 36px below 640px, 60px above."
+      },
+      "bay-letter": {
+        "displayName": "Bay Letter",
+        "purpose": "Wayfinding letter on bay plates (72px to 96px), listing plate (60-72px), bay chips and photo fallbacks."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Product name on the product page; listing titles use 700 at 24-30px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings in navy."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "Every price on white: 24px on tags, 18px in search suggestions, 30px on the product page. Top-seller prices on bay plates are 600 12px white."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text, specs, order lines; 16px search bar, 18px gate lead."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Brands, units, stock text, badges, suggestion group headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tag",
+        "value": "0 0 0 1px #c3ccd5, 0 1px 2px rgb(23 59 87 / 0.06)",
+        "purpose": "Every resting tag, panel, chip, ERP card and thumbnail frame."
+      },
+      {
+        "name": "lift",
+        "value": "0 0 0 1px #9fb0c0, 0 10px 24px -8px rgb(23 59 87 / 0.28)",
+        "purpose": "A tag or chip under the pointer."
+      },
+      {
+        "name": "plate-forward",
+        "value": "0 18px 30px -14px rgb(23 59 87 / 0.55)",
+        "purpose": "A bay plate on hover or focus, paired with translateY(-6px)."
+      },
+      {
+        "name": "suggestions",
+        "value": "0 0 0 1px #9fb0c0, 0 24px 48px -16px rgb(23 59 87 / 0.45)",
+        "purpose": "The search-suggestion listbox, the highest surface in the shop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Bay plates riding forward (320ms) and tag lift (300ms)."
+      },
+      {
+        "name": "plate-rail",
+        "value": "transform 320ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Bay plate hover/focus; removed under prefers-reduced-motion."
+      },
+      {
+        "name": "press",
+        "value": "transform 150ms; active scale 0.97",
+        "purpose": "Application-register buttons."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "container",
+        "value": "1152px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action in the ERP and POS; in the shop it becomes the full-width Add to cart.",
+      "html": "<button class=\"ds-btn-primary\">Save receipt</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 8px; background: var(--brand-blue, #246bce); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-btn-primary:hover { background: var(--brand-navy, #173b57); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet alternative action beside a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; background: var(--surface, #ffffff); color: var(--foreground, #252d36); border: 1px solid var(--border, #dde3e9); border-radius: 6px; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-btn-secondary:hover { background: var(--background, #f4f6f8); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; }"
+    },
+    {
+      "name": "Cart Button",
+      "kind": "button",
+      "refersTo": "cart-button",
+      "description": "The one gold control: the cart in the navy shop header, with its count.",
+      "html": "<div class=\"ds-cart-band\"><a class=\"ds-cart\" href=\"#\">Cart<span class=\"ds-cart-count\">3</span></a></div>",
+      "css": ".ds-cart-band { background: var(--brand-navy, #173b57); border-bottom: 4px solid var(--brand-gold, #e5a52b); padding: 12px 16px; } .ds-cart { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 4px; background: var(--brand-gold, #e5a52b); color: var(--brand-navy, #173b57); font-weight: 700; font-size: 14px; text-decoration: none; } .ds-cart:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; } .ds-cart-count { margin-inline-start: 8px; min-width: 24px; padding: 2px 6px; background: var(--brand-navy, #173b57); color: #fff; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Search Gate",
+      "kind": "input",
+      "refersTo": "search-gate-input",
+      "description": "The home page's primary action: a 72px search field with a navy frame and a blue submit.",
+      "html": "<form class=\"ds-gate\" role=\"search\"><input class=\"ds-gate-input\" placeholder=\"Search products\" aria-label=\"Search products\"><button class=\"ds-gate-btn\" type=\"submit\">Search</button></form>",
+      "css": ".ds-gate { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: flex; gap: 8px; background: #e4e8ec; padding: 16px; } .ds-gate-input { flex: 1; height: 72px; border: 3px solid var(--brand-navy, #173b57); border-radius: 3px; background: #fff; padding: 0 20px; font: inherit; font-size: 24px; color: var(--foreground, #252d36); } .ds-gate-input::placeholder { color: var(--muted, #5b6672); opacity: 1; } .ds-gate-input:focus-visible { outline: 3px solid var(--brand-blue, #246bce); outline-offset: 4px; } .ds-gate-btn { height: 72px; padding: 0 40px; border: 0; border-radius: 3px; background: var(--brand-blue, #246bce); color: #fff; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; } .ds-gate-btn:hover { background: var(--brand-navy, #173b57); } .ds-gate-btn:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; }"
+    },
+    {
+      "name": "Bay Plate",
+      "kind": "custom",
+      "refersTo": "bay-plate",
+      "description": "A top-level category as a lettered navy enamel plate with a gold kick-plate; rides 6px forward on hover or focus.",
+      "html": "<a class=\"ds-bay\" href=\"#\"><span class=\"ds-bay-letter\" aria-hidden=\"true\">A</span><span class=\"ds-bay-name\">Building materials</span><span class=\"ds-bay-alt\" lang=\"ar\">مواد البناء</span><span class=\"ds-bay-top\"><span><span>Portland cement 50 kg</span><b>QAR 18.50</b></span><span><span>Washed sand</span><b>QAR 95.00</b></span></span><span class=\"ds-bay-count\">3 products</span></a>",
+      "css": ".ds-bay { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; width: 220px; min-height: 384px; padding: 20px; background: var(--brand-navy, #173b57); color: #fff; border-bottom: 6px solid var(--brand-gold, #e5a52b); text-decoration: none; transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-bay:hover, .ds-bay:focus-visible { transform: translateY(-6px); box-shadow: 0 18px 30px -14px rgb(23 59 87 / 0.55); } .ds-bay:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 4px; } .ds-bay-letter { font-size: 96px; font-weight: 800; line-height: 1; letter-spacing: -0.025em; } .ds-bay-name { margin-top: 16px; font-size: 18px; font-weight: 700; line-height: 1.25; } .ds-bay-alt { font-size: 14px; color: rgb(255 255 255 / 0.75); } .ds-bay-top { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 0.2); font-size: 12px; color: rgb(255 255 255 / 0.85); } .ds-bay-top > span { display: block; } .ds-bay-top > span + span { margin-top: 8px; } .ds-bay-top > span > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-bay-top b { display: block; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; } .ds-bay-count { margin-top: auto; padding-top: 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em; color: rgb(255 255 255 / 0.75); } @media (prefers-reduced-motion: reduce) { .ds-bay { transition: none; } .ds-bay:hover, .ds-bay:focus-visible { transform: none; } }"
+    },
+    {
+      "name": "Shelf Tag",
+      "kind": "card",
+      "refersTo": "shelf-tag",
+      "description": "A product as a shelf-edge tag: white stock with a ruled edge, bay chip, name, dashed rule, navy price per unit, and the three-bar stock gauge.",
+      "html": "<a class=\"ds-tag\" href=\"#\"><span class=\"ds-tag-head\"><span class=\"ds-chip\" aria-hidden=\"true\">B</span><span><span class=\"ds-tag-brand\">Ducab</span><span class=\"ds-tag-name\">Cable 2.5 mm² red</span></span></span><span class=\"ds-tag-foot\"><span class=\"ds-tag-price\">QAR 2.75</span><span class=\"ds-tag-unit\">per Metre</span><span class=\"ds-gauge\"><span class=\"ds-bars\" aria-hidden=\"true\"><i class=\"on\"></i><i></i><i></i></span>Low stock</span></span></a>",
+      "css": ".ds-tag { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; position: relative; display: flex; flex-direction: column; gap: 8px; width: 240px; padding: 16px 32px 16px 16px; background: #fff; box-shadow: 0 0 0 1px #c3ccd5, 0 1px 2px rgb(23 59 87 / 0.06); color: var(--foreground, #252d36); text-decoration: none; transition: box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-tag:hover { box-shadow: 0 0 0 1px #9fb0c0, 0 10px 24px -8px rgb(23 59 87 / 0.28); } .ds-tag:hover .ds-tag-name { color: var(--brand-blue, #246bce); } .ds-tag:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; } .ds-tag-head { display: flex; gap: 8px; align-items: flex-start; } .ds-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 4px; background: var(--brand-navy, #173b57); color: #fff; font-size: 14px; font-weight: 800; } .ds-tag-brand { display: block; font-size: 12px; color: var(--muted, #5b6672); } .ds-tag-name { display: block; font-size: 14px; font-weight: 600; line-height: 1.375; } .ds-tag-foot { display: flex; flex-direction: column; margin-top: 8px; padding-top: 12px; border-top: 1px dashed #c3ccd5; } .ds-tag-price { font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -0.025em; color: var(--brand-navy, #173b57); font-variant-numeric: tabular-nums; } .ds-tag-unit { margin-top: 4px; font-size: 12px; color: var(--muted, #5b6672); } .ds-gauge { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 500; color: var(--brand-navy, #173b57); } .ds-bars { display: flex; gap: 2px; } .ds-bars i { width: 6px; height: 10px; background: #c3ccd5; } .ds-bars i.on { background: var(--brand-gold, #e5a52b); }"
+    },
+    {
+      "name": "Load Line",
+      "kind": "custom",
+      "refersTo": "shelf-tag",
+      "description": "The order's journey from yard to site as one line of square stops: navy done, gold current, ruled to come.",
+      "html": "<ol class=\"ds-load\"><li class=\"done\"><span class=\"ds-stop\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"white\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12l5 5 9-10\"/></svg></span>Placed</li><li class=\"done\"><span class=\"ds-stop\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"white\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12l5 5 9-10\"/></svg></span>Paid</li><li class=\"now\"><span class=\"ds-stop\"></span>Prepared</li><li><span class=\"ds-stop\"></span>On the way</li><li><span class=\"ds-stop\"></span>Delivered</li></ol>",
+      "css": ".ds-load { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; list-style: none; margin: 0; padding: 20px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; box-shadow: 0 0 0 1px #c3ccd5, 0 1px 2px rgb(23 59 87 / 0.06); font-size: 14px; color: var(--muted, #5b6672); } .ds-load li { position: relative; display: flex; flex-direction: column; gap: 12px; } .ds-load li:not(:last-child)::after { content: ''; position: absolute; top: 11px; inset-inline-start: 24px; width: calc(100% - 16px); border-top: 3px dashed #c3ccd5; } .ds-load li.done:has(+ li.done)::after { border-top-style: solid; border-top-color: var(--brand-navy, #173b57); } .ds-stop { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; box-sizing: border-box; border: 3px solid #c3ccd5; background: #fff; } .ds-load li.done, .ds-load li.now { color: var(--foreground, #252d36); font-weight: 600; } .ds-load li.done .ds-stop { border: 0; background: var(--brand-navy, #173b57); } .ds-load li.now .ds-stop { border: 0; background: var(--brand-gold, #e5a52b); box-shadow: 0 0 0 4px rgb(229 165 43 / 0.3); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Application-register field with label, hint and error wiring; 3px corners inside the shop.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-qty\">Quantity</label><input id=\"ds-qty\" class=\"ds-input\" value=\"12\"><p class=\"ds-hint\">Whole units only.</p></div>",
+      "css": ".ds-field { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: grid; gap: 4px; width: 260px; } .ds-label { font-size: 14px; font-weight: 500; color: var(--foreground, #252d36); } .ds-input { font: inherit; font-size: 14px; color: var(--foreground, #252d36); background: var(--surface, #ffffff); border: 1px solid var(--border, #dde3e9); border-radius: 6px; padding: 8px 12px; } .ds-input:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; } .ds-input[aria-invalid=true] { border-color: var(--danger, #b42318); } .ds-hint { margin: 0; font-size: 12px; color: var(--muted, #5b6672); }"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-neutral",
+      "description": "Pill badges as tint-behind-text; order, payment and fulfilment state always shown separately.",
+      "html": "<span class=\"ds-badges\"><span class=\"ds-badge ok\">Confirmed</span><span class=\"ds-badge\">Unpaid</span><span class=\"ds-badge warn\">Low stock</span><span class=\"ds-badge bad\">Cancelled</span></span>",
+      "css": ".ds-badges { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 6px; } .ds-badge { display: inline-flex; border-radius: 9999px; padding: 2px 8px; font-size: 12px; font-weight: 500; background: var(--background, #f4f6f8); color: var(--muted, #5b6672); } .ds-badge.ok { background: rgb(31 122 77 / 0.1); color: var(--success, #1f7a4d); } .ds-badge.bad { background: rgb(180 35 24 / 0.1); color: var(--danger, #b42318); } .ds-badge.warn { background: rgb(229 165 43 / 0.25); color: var(--brand-navy, #173b57); }"
+    },
+    {
+      "name": "ERP Sidebar",
+      "kind": "nav",
+      "refersTo": "erp-sidebar",
+      "description": "The application register's navigation: navy, gold section labels, gold marker on the active page.",
+      "html": "<nav class=\"ds-side\" aria-label=\"Main\"><p class=\"ds-side-brand\">Jhenaidah ERP</p><p class=\"ds-side-group\">Sales</p><a class=\"ds-side-item\" href=\"#\" aria-current=\"page\">Orders</a><a class=\"ds-side-item\" href=\"#\">Quotations</a><p class=\"ds-side-group\">Inventory</p><a class=\"ds-side-item\" href=\"#\">Stock levels</a></nav>",
+      "css": ".ds-side { font-family: var(--font-inter, Inter), var(--font-arabic, 'Noto Sans Arabic'), ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; gap: 2px; width: 256px; padding: 0 12px 16px; background: var(--brand-navy, #173b57); color: #fff; } .ds-side-brand { margin: 0 -12px 8px; padding: 16px 20px; border-bottom: 4px solid var(--brand-gold, #e5a52b); font-weight: 800; letter-spacing: -0.025em; } .ds-side-group { margin: 16px 0 4px; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--brand-gold, #e5a52b); } .ds-side-item { position: relative; display: block; padding: 6px 12px; border-radius: 6px; font-size: 14px; color: rgb(255 255 255 / 0.8); text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-side-item:hover { background: rgb(255 255 255 / 0.1); color: #fff; } .ds-side-item:focus-visible { outline: 2px solid var(--brand-blue, #246bce); outline-offset: 2px; } .ds-side-item[aria-current=page] { background: rgb(255 255 255 / 0.15); color: #fff; font-weight: 600; } .ds-side-item[aria-current=page]::before { content: ''; position: absolute; inset-block: 6px; inset-inline-start: 0; width: 4px; border-radius: 9999px; background: var(--brand-gold, #e5a52b); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Merchant's Yard",
+    "overview": "The public shop is laid out like a building-materials yard you could walk. The ground is galvanised grey. Each top-level category is a lettered bay marked by a navy enamel plate with a gold kick-plate along its foot. Each product is a white shelf-edge tag with square corners, a ruled edge, a dashed rule above the price and the same three-bar stock gauge as every other tag. The order page draws the journey from yard to site as one continuous load line. The world is dense on purpose. Trade buyers and walk-in customers both need to see the whole range, the price per unit and whether it is in stock at a glance, and the yard holds more on one screen than rounded promo cards would.\n\nThe staff ERP and POS are the same system in its application register. They share the brand tokens (navy, blue, gold, the neutrals, Inter and Noto Sans Arabic, the 1px tag ring for depth), but not the yard scope. Their corners are gently rounded (6–8px), their ground is the cool off-white background, and their one piece of yard character is the navy sidebar with gold section labels and a gold marker on the active page. Both registers use colour by role: blue only for actions, gold for edges and for the cart, navy for structure and for money figures.\n\nEverything is bilingual. The shop wrapper sets `lang` and `dir` per route, layout uses logical properties (start/end, inline/block), and Arabic text is never given negative letter-spacing. No logo and no store or product photography is in the repository yet. A product without a photo shows its bay letter on a navy plate in place of an image.",
+    "keyCharacteristics": [
+      "Galvanised-grey ground with white tag stock, inside the shop only (the `.yard` scope).",
+      "Monumental bay letters (A, B, C…; I and O skipped) in heavy Inter as the main wayfinding.",
+      "Square tag corners in the shop (2–3px); gently rounded corners in the ERP and POS (6–8px).",
+      "Depth from a 1px ring plus a faint drop shadow, with a deeper lift only on hover or focus.",
+      "One three-bar stock gauge, identical on every tag.",
+      "Tabular figures for every price, count and quantity.",
+      "Bilingual by construction: logical properties, per-wrapper `dir`, no Arabic tracking."
+    ],
+    "rules": [
+      {
+        "name": "The Blue Acts Rule",
+        "body": "Blue appears only where something can be pressed, typed into or followed. A heading, an icon or a decorative block is never blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Edge Rule",
+        "body": "Gold runs along edges (rules, kick-plates, markers) and fills exactly one control: the cart. Gold is never body text on white. Where a warning needs it, the text is navy on a 25% gold tint.",
+        "section": "colors"
+      },
+      {
+        "name": "The Navy Money Rule",
+        "body": "Prices on white are extra-bold navy with tabular figures. On a navy plate they turn semibold white.",
+        "section": "colors"
+      },
+      {
+        "name": "The Joined Script Rule",
+        "body": "Arabic letters join, so any negative tracking is reset to 0 under `:lang(ar)` inside the yard. Never tighten Arabic.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Prices, counts, quantities and the cart count always use tabular figures so columns and totals line up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Monumental Letter Rule",
+        "body": "The bay letter is the largest type on any screen that shows one, and it is always 800 weight on navy.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ring Before Shadow Rule",
+        "body": "Every raised surface starts with a 1px ring. A soft shadow is added only for hover, focus or a floating panel, never at rest.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Rail Rule",
+        "body": "Bay plates move only along their rail: 6px up, 320ms, `cubic-bezier(0.16, 1, 0.3, 1)`. Under `prefers-reduced-motion` they do not move at all.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** scope the yard to the public shop: the grey ground and square tag corners belong inside `.yard` only.",
+      "**Do** give every product the shelf-tag anatomy: bay chip, name, dashed rule, navy price per unit, unit line, and the three-bar stock gauge with its text label.",
+      "**Do** use the bay letter on a navy plate wherever a product has no photo.",
+      "**Do** keep blue for actions and the focus ring, and darken blue buttons to navy on hover.",
+      "**Do** put gold on edges (4px band rules, 6px kick-plates) and on the cart, and use navy text on a 25% gold tint when a warning needs gold.",
+      "**Do** set prices and counts in tabular figures, extra-bold navy on white and gold on navy.",
+      "**Do** use logical properties (start/end, inline/block) so every layout and marker mirrors in Arabic.",
+      "**Do** give every loading state the final geometry (faded plates, blank tags, reserved blocks) so nothing jumps when data arrives.",
+      "**Do** honour `prefers-reduced-motion`: bay plates stop moving entirely."
+    ],
+    "donts": [
+      "**Don't** use rounded cards in the shop. Inside the yard, corners are 2–3px at most, and plates, tags and chips are square.",
+      "**Don't** apply negative letter-spacing to Arabic text.",
+      "**Don't** set gold text on white or on the grey ground. It fails contrast.",
+      "**Don't** use blue for headings, icons or decoration.",
+      "**Don't** add a different stock indicator. There is one gauge, identical on every tag.",
+      "**Don't** invent a logo, store photos or product photography, or use stock imagery as the company's own products. None has been supplied.",
+      "**Don't** carry the yard scope (grey ground, square corners) into the ERP or POS. They keep the 6–8px application register.",
+      "**Don't** lean on drop shadows for structure. Start with the 1px ring and save soft shadows for hover, focus and floating panels."
+    ]
+  }
+}

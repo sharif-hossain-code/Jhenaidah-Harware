@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { isDecimal } from "@/lib/decimal";
 import { localName, translator, type Lang } from "@/lib/i18n";
@@ -16,11 +16,16 @@ import {
   useCart,
   useSaveCart,
   type Cart,
+  type CartInputLine,
 } from "@/lib/shop";
 
+import { Recommended } from "./recommended";
 import { StoreNotice } from "./shell";
 
 type Line = Cart["lines"][number];
+
+/** A line just removed, kept for a few seconds so it can be put back. */
+type Removed = { name: string; index: number; line: CartInputLine };
 
 function QuantityInput({ lang, line, onCommit }: { lang: Lang; line: Line; onCommit: (quantity: string) => void }) {
   const t = translator(lang);
@@ -54,6 +59,13 @@ export function CartView({ lang }: { lang: Lang }) {
   const save = useSaveCart();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [removed, setRemoved] = useState<Removed | null>(null);
+
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
 
   async function run(lines: Parameters<typeof save>[0]) {
     setBusy(true);
@@ -71,23 +83,57 @@ export function CartView({ lang }: { lang: Lang }) {
   if (cart.error) return <StoreNotice tone="danger">{shopErrorMessage(t, cart.error)}</StoreNotice>;
   const c = cart.data;
 
+  function remove(line: Line, index: number, name: string) {
+    setRemoved({
+      name,
+      index,
+      line: { variant: line.variant, unit: line.unit, quantity: line.quantity },
+    });
+    void run(cartWith(c, { variant: line.variant, unit: line.unit, quantity: "0" }, "set"));
+  }
+
+  function undo() {
+    if (!removed) return;
+    setRemoved(null);
+    void run(cartWith(c, removed.line, "set"));
+  }
+
+  // Sits where the line was, so the list doesn't close up under the pointer straight away.
+  const undoRow: ReactNode = removed ? (
+    <li
+      key="removed"
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border px-4 py-3 text-sm"
+    >
+      <span className="min-w-0 text-muted">{t("cart.removed", { name: removed.name })}</span>
+      <button type="button" onClick={undo} disabled={busy} className="font-semibold text-blue hover:underline disabled:opacity-60">
+        {t("cart.undo")}
+      </button>
+    </li>
+  ) : null;
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-navy">{t("cart.title")}</h1>
       {c.lines.length === 0 ? (
-        <div className="rounded-lg bg-surface p-6 shadow-sm">
-          <p>{t("cart.empty")}</p>
-          <Link href={`/${lang}/search`} className="mt-3 inline-block text-blue hover:underline">
-            {t("cart.continue")}
-          </Link>
-        </div>
+        <>
+          {undoRow ? <ul>{undoRow}</ul> : null}
+          <div className="rounded-lg bg-surface p-6 shadow-tag">
+            <p>{t("cart.empty")}</p>
+            <Link href={`/${lang}/search`} className="mt-3 inline-block text-blue hover:underline">
+              {t("cart.continue")}
+            </Link>
+          </div>
+        </>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <ul className="space-y-3" aria-busy={busy}>
-            {c.lines.map((line) => {
+          <ul className="space-y-3 transition-opacity duration-150 aria-busy:opacity-60" aria-busy={busy}>
+            {c.lines.flatMap((line, index) => {
               const name = localName(lang, { name: line.name, name_ar: line.name_ar }) || line.sku || "";
-              return (
-                <li key={`${line.variant}-${line.unit}`} aria-label={line.sku ?? name} className="rounded-lg bg-surface p-4 shadow-sm">
+              const before = removed && removed.index === index ? [undoRow] : [];
+              return [
+                ...before,
+                <li key={`${line.variant}-${line.unit}`} aria-label={line.sku ?? name} className="rounded-lg bg-surface p-4 shadow-tag">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       {line.slug ? (
@@ -102,7 +148,10 @@ export function CartView({ lang }: { lang: Lang }) {
                       </p>
                       {line.unit_price ? (
                         <p className="text-sm text-muted">
-                          {formatMoney(lang, line.unit_price, c.currency)} {t("price.per", { unit: unitName(lang, line.unit_info) })}
+                          {formatMoney(lang, line.unit_price, c.currency)}{" "}
+                          {t("price.per", {
+                            unit: unitName(lang, line.unit_info),
+                          })}
                         </p>
                       ) : null}
                       {line.problem ? <p className="mt-1 text-sm font-medium text-danger">{t(`problem.${line.problem}`)}</p> : null}
@@ -116,7 +165,19 @@ export function CartView({ lang }: { lang: Lang }) {
                       key={line.quantity}
                       lang={lang}
                       line={line}
-                      onCommit={(q) => run(cartWith(c, { variant: line.variant, unit: line.unit, quantity: q }, "set"))}
+                      onCommit={(q) =>
+                        run(
+                          cartWith(
+                            c,
+                            {
+                              variant: line.variant,
+                              unit: line.unit,
+                              quantity: q,
+                            },
+                            "set",
+                          ),
+                        )
+                      }
                     />
                     {line.units.length > 1 && line.unit ? (
                       <select
@@ -132,22 +193,21 @@ export function CartView({ lang }: { lang: Lang }) {
                         ))}
                       </select>
                     ) : null}
-                    <button
-                      type="button"
-                      className="text-sm text-danger hover:underline"
-                      onClick={() => run(cartWith(c, { variant: line.variant, unit: line.unit, quantity: "0" }, "set"))}
-                    >
+                    <button type="button" className="text-sm text-danger hover:underline" onClick={() => remove(line, index, name)}>
                       {t("cart.remove")}
                     </button>
                   </div>
-                </li>
-              );
+                </li>,
+              ];
             })}
+            {removed && removed.index >= c.lines.length ? undoRow : null}
           </ul>
-          <aside className="space-y-3 rounded-lg bg-surface p-4 shadow-sm lg:self-start">
+          <aside className="space-y-3 rounded-lg bg-surface p-4 shadow-tag lg:self-start">
             <div className="flex justify-between font-semibold">
               <span>{t("cart.subtotal")}</span>
-              <span data-testid="cart-subtotal">{formatMoney(lang, c.subtotal, c.currency)}</span>
+              <span data-testid="cart-subtotal" aria-busy={busy} className="transition-opacity duration-150 aria-busy:opacity-60">
+                {formatMoney(lang, c.subtotal, c.currency)}
+              </span>
             </div>
             {c.delivery_fee !== null ? (
               <p className="text-xs text-muted">
@@ -156,7 +216,9 @@ export function CartView({ lang }: { lang: Lang }) {
                       fee: formatMoney(lang, c.delivery_fee, c.currency),
                       over: formatMoney(lang, c.free_delivery_over, c.currency),
                     })
-                  : t("cart.deliveryFee", { fee: formatMoney(lang, c.delivery_fee, c.currency) })}
+                  : t("cart.deliveryFee", {
+                      fee: formatMoney(lang, c.delivery_fee, c.currency),
+                    })}
               </p>
             ) : null}
             <p className="text-xs text-muted">{t("cart.serverPrices")}</p>
@@ -167,16 +229,16 @@ export function CartView({ lang }: { lang: Lang }) {
                 {t("cart.checkout")}
               </span>
             ) : (
-              <Link
-                href={`/${lang}/checkout`}
-                className="block w-full rounded-md bg-blue px-4 py-2.5 text-center font-semibold text-white hover:bg-navy"
-              >
+              <Link href={`/${lang}/checkout`} className="block w-full rounded-md bg-blue px-4 py-2.5 text-center font-semibold text-white hover:bg-navy">
                 {t("cart.checkout")}
               </Link>
             )}
           </aside>
         </div>
       )}
+      {c.lines.length > 0 ? (
+        <Recommended lang={lang} products={c.lines.flatMap((line) => (line.slug ? [line.slug] : []))} />
+      ) : null}
     </div>
   );
 }

@@ -1,17 +1,17 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { AccountingNav } from "@/components/accounting/nav";
-import { Pager } from "@/components/erp/pager";
+import { Pager, usePageInRange } from "@/components/erp/pager";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td } from "@/components/ui";
 import { eventTone, type PostingEvent } from "@/lib/accounting";
 import { api, type Paginated } from "@/lib/api";
 import { canOrganizationWide, formatDateTime } from "@/lib/permissions";
 import { useMe } from "@/lib/session";
+import { useUrlPage, useUrlState } from "@/lib/url-state";
 
 function Retry({ event, onDone }: { event: PostingEvent; onDone: () => void }) {
   const { data: me } = useMe();
@@ -67,12 +67,13 @@ function Retry({ event, onDone }: { event: PostingEvent; onDone: () => void }) {
 function Events() {
   const { data: me } = useMe();
   const client = useQueryClient();
-  const [status, setStatus] = useState(useSearchParams().get("status") ?? "");
-  const [page, setPage] = useState(1);
-  const events = useQuery({
+  const [status, setStatus] = useUrlState("status");
+  const [page, setPage] = useUrlPage();
+  const events = useQuery({ placeholderData: keepPreviousData,
     queryKey: ["/accounting/events/", status, page],
     queryFn: () => api<Paginated<PostingEvent>>("/accounting/events/", { params: { status, page: String(page) } }),
   });
+  usePageInRange(events, page, setPage);
   const postAll = useMutation({
     mutationFn: () => api<Record<string, number>>("/accounting/events/post-pending/", { method: "POST" }),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["/accounting/events/"] }),
@@ -119,7 +120,7 @@ function Events() {
           <EmptyState>Nothing here.</EmptyState>
         ) : (
           <>
-            <Table head={["Event", "Document", "Happened", "Status", "Journal", ""]}>
+            <Table stale={events.isPlaceholderData} head={["Event", "Document", "Happened", "Status", "Journal", ""]}>
               {events.data.results.map((ev) => (
                 <tr key={ev.id}>
                   <Td>{ev.kind_label}</Td>
