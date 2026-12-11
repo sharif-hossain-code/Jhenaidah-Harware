@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import io
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, BinaryIO
@@ -82,7 +83,15 @@ class ImportReport:
 # --- Reading -----------------------------------------------------------------
 
 
-def read_rows(upload: BinaryIO, filename: str) -> list[dict[str, str]]:
+def read_rows(
+    upload: BinaryIO,
+    filename: str,
+    columns: Collection[str] | None = None,
+    required: str = "sku",
+) -> list[dict[str, str]]:
+    """Rows of a CSV or XLSX file as dicts keyed by lower-case header. ``columns`` are the
+    allowed headers (default: the product import's) and ``required`` must be present."""
+    allowed = COLUMNS if columns is None else columns
     data = upload.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ImportFileError("The file is larger than 5 MB.")
@@ -112,11 +121,11 @@ def read_rows(upload: BinaryIO, filename: str) -> list[dict[str, str]]:
     if not table:
         raise ImportFileError("The file is empty.")
     header = [h.strip().lower() for h in table[0]]
-    unknown = [h for h in header if h and h not in COLUMNS]
+    unknown = [h for h in header if h and h not in allowed]
     if unknown:
         raise ImportFileError(f"Unknown columns: {', '.join(unknown)}.")
-    if "sku" not in header:
-        raise ImportFileError("The file needs a 'sku' column.")
+    if required not in header:
+        raise ImportFileError(f"The file needs a '{required}' column.")
     rows: list[dict[str, str]] = []
     for raw in table[1:]:
         if not any(c.strip() for c in raw):

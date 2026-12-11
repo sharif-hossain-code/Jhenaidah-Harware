@@ -1,0 +1,45 @@
+# Reverse proxy for production (docs/operations/DEPLOYMENT.md).
+# Caddy obtains and renews the HTTPS certificate for SITE_DOMAIN automatically and
+# redirects HTTP to HTTPS.
+{
+	email {$ACME_EMAIL}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Django sets these on API responses too; the proxy covers every page.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	request_body {
+		max_size 20MB
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /admin/* {
+		reverse_proxy backend:8000
+	}
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -44,6 +44,7 @@ from apps.organizations.models import Branch, Warehouse
 from apps.organizations.numbering import next_number
 from apps.payments.models import OnlinePayment, PaymentRefund
 from apps.payments.providers import ProviderError
+from apps.pricing.services import price_context
 
 from . import recommendations, search, selectors, services
 from .models import (
@@ -195,7 +196,13 @@ def _price_and_stock(
     store: StoreSettings, products: list[Product]
 ) -> tuple[dict[Any, Any], dict[Any, str]]:
     variants = [v for p in products for v in p.variants.all() if v.is_active]
-    prices = {v.pk: services.shelf_price(store, v) for v in variants}
+    context = price_context(
+        store.organization_id,
+        store.organization.currency,
+        store.pricing_branch,
+        [v.pk for v in variants],
+    )
+    prices = {v.pk: services.shelf_price(store, v, context=context) for v in variants}
     warehouses = services.fulfilment_warehouses(store)
     ids = [v.pk for v in variants]
     free = services.availability(ids, warehouses)
@@ -232,7 +239,11 @@ def _products_qs(store: StoreSettings) -> QuerySet[Product]:
         services.online_products(store)
         .select_related("category", "brand", "base_unit")
         .prefetch_related(
-            Prefetch("variants", ProductVariant.objects.filter(is_active=True)), "media"
+            Prefetch(
+                "variants",
+                ProductVariant.objects.filter(is_active=True).select_related("organization"),
+            ),
+            "media",
         )
     )
 

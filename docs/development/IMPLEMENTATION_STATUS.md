@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2 December 2026 (Phase 9 implemented)
+Last updated: 2 December 2026 (Phase 10 in progress: everything that can be prepared before a production server exists is done)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -18,7 +18,41 @@ Legend: **Implemented** = code exists and its tests pass. **Planned** = not star
 | 7 | Accounting and financial control | **Implemented, awaiting owner approval and the accountant's validation** (the gate: an accountant must validate the scenarios in `docs/accounting/ACCOUNTING_POLICY.md` before production use) |
 | 8 | Customer accounts, CRM and credit | **Implemented, awaiting owner approval** (the gate: the owner validates the retail, wholesale and contractor scenarios) |
 | 9 | Returns, warranty, HR and analytics | **Implemented, awaiting owner approval** (the gate: business users validate the after-sales and management reporting scenarios) |
-| 10 | Production readiness and launch | Planned |
+| 10 | Production readiness and launch | **Prepared, awaiting the owner's decisions and UAT** (production server, domain, email and payment provider, then UAT and the go-live approval) |
+
+## Phase 10 checklist
+
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Security review and threat model | Done | `docs/operations/SECURITY_REVIEW.md`: assets, attackers, STRIDE controls with their tests, findings (none critical open) and remaining risks |
+| 2 | Review all role and data-scope permissions | Done (automated) | `apps/access/tests/test_permission_review.py` checks every API endpoint (public by review, or sign-in plus a mapped catalogue key), refuses anonymous and role-less users on every staff list, and keeps `docs/operations/PERMISSIONS_MATRIX.md` current |
+| 3 | Performance tests on key workflows | Done in development | `tests/test_query_counts.py` (no per-row queries on busy lists and reports; four fixed); `scripts/perf/load_test.py`; results in `docs/operations/PERFORMANCE.md`. Repeat on the staging server |
+| 4 | Test POS devices in the operating environment | **On hold** | At the owner's request (Phase 4 hardware test); UAT scenario 24 |
+| 5 | Test payment provider production configuration | **Waiting for the owner** | No real provider is chosen; the sandbox is off in production and refuses to start without its secret |
+| 6 | Test database backup and restore | Done (drill in development) | `scripts/backup.sh`, `scripts/restore.sh check\|replace`, `verify_integrity`; drill log in `docs/operations/BACKUP_AND_RECOVERY.md`. Repeat on production after go-live |
+| 7 | Configure production secrets and storage | Done (configuration) | `deploy/env.production.example`, `.env.production` (root-only, never committed); production settings refuse unsafe values; volumes for data, private files and backups |
+| 8 | HTTPS, domain, reverse proxy and security headers | Done (configuration); domain waits for the owner | `docker-compose.prod.yml`, `deploy/Caddyfile` (validated), `frontend/src/lib/security-headers.ts`; `check --deploy` passes |
+| 9 | Monitoring, error reporting and alerts | Done (configuration) | `ops_check` (`--alert`), `/api/v1/health/ops/` (token), worker heartbeat, optional Sentry with scrubbing; `docs/operations/MONITORING_AND_INCIDENTS.md` |
+| 10 | Scheduled jobs and task retry policies | Done | Beat schedule (reminders at 08:00 Qatar time, heartbeat), email retries with backoff, worker limits; host cron for backups, checks and integrity in `DEPLOYMENT.md` |
+| 11 | Data import and migration plan | Done | `create_organization`, `import_data customers\|suppliers\|opening-stock` (check first, all or nothing, audited), templates; `docs/operations/DATA_MIGRATION_PLAN.md` |
+| 12 | User training and operating procedures | Done | `docs/operations/USER_TRAINING_GUIDE.md` (by role), runbooks |
+| 13 | User acceptance testing | **Plan ready; needs the business** | `docs/operations/UAT_PLAN.md` (24 scenarios, defect log, attendance, sign-off). Automated: `tests/test_business_scenario.py` (section 14) and the browser suite against a production build |
+| 14 | Rollback and incident response plans | Done (rollback by restore drilled; redeploy rollback to rehearse on staging) | `MONITORING_AND_INCIDENTS.md` |
+| 15 | Deploy using a documented release checklist | Checklist ready; **no production server yet** | `docs/operations/RELEASE_CHECKLIST.md`, `DEPLOYMENT.md` |
+| 16 | Monitor initial launch and resolve critical issues | Not started (after go-live) | |
+
+### Phase 10 acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| Production environment uses managed secrets and secure configuration | Secrets only from `.env.production`; start-up refuses a weak key, missing hosts or an unprotected sandbox; `check --deploy` passes (`apps/core/tests/test_operations.py`). **Pending:** the real server |
+| Backup restore has been demonstrated, not merely configured | Drill on 2 December 2026: backup, restore check into a scratch database (integrity and counts verified), full replace into a throwaway database, damaged backup refused. **Pending:** the same on production |
+| Critical workflows pass UAT | Automated equivalents pass (backend suite, section 14 scenario, 25 browser tests against a production build). **Pending:** UAT by the business |
+| No unresolved critical security or data-integrity defects remain | None open (SECURITY_REVIEW.md); one high defect found and fixed (receiving without freight) |
+| Monitoring and alerting are active | Built and tested (`ops_check`, ops endpoint, heartbeat, Sentry scrubbing). **Pending:** switching them on for the production server |
+| Rollback procedure is documented and tested where feasible | Documented; restore-based rollback drilled; redeploy rollback to rehearse on staging (UAT scenario 22) |
+
+**Gate:** explicit go-live approval from the business owner (UAT_PLAN.md, sign-off).
 
 ## Changes requested after Phase 9
 
@@ -353,6 +387,18 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 ## Phase 0 checklist
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
+
+## Phase 10 verification log (2 December 2026, Linux)
+
+- Backend `pytest`: 344 passed. 16 new: settings refuse unsafe values and `check --deploy` passes, the ops endpoint and `ops_check` alerts, backup age, Sentry scrubbing, email retries, the permission review across every endpoint, the section 14 business scenario, query-count guards, and the go-live import and `create_organization` commands.
+- The flaky `test_ping_task_runs_eagerly_in_tests` (seen in Phase 9) is fixed. Cause: the concurrency tests queue eager tasks from several threads at once, which can leave Celery's process-wide "inside a task" flag on, so a later `result.get()` failed. It failed every time when run after `apps/inventory/tests/test_concurrency.py`; an autouse fixture in `backend/conftest.py` now resets the flag after each test, and the same pair passes.
+- `ruff check`, `ruff format --check`, `mypy` (263 files), `makemigrations --check`, OpenAPI schema validation (`make schema`, fail on warnings): clean. `pip-audit` and `npm audit`: no known vulnerabilities.
+- Frontend `eslint`, `tsc --noEmit`, `prettier --check`: clean. `vitest`: 78 passed. `next build`: succeeded.
+- Playwright against the production standalone build (with the content security policy) on a fresh database: 25 passed.
+- `docker compose -f docker-compose.prod.yml config` and `caddy validate` on `deploy/Caddyfile`: valid.
+- Backup and restore drill: `scripts/backup.sh`, then `scripts/restore.sh check` and `replace` passed; a damaged backup was refused at the checksum step. `verify_integrity` clean afterwards.
+- Load test (`scripts/perf/load_test.py`, 10 users for 60 seconds, 3 API workers): median about 120 ms, 76 requests a second, no errors, exactly 60 sales of the 60 bags in stock; `verify_integrity` clean afterwards.
+- Not done (needs the owner): a production server, UAT, the release and rollback rehearsal on staging, and a load test on the real server.
 
 ## Phase 9 verification log, HR and analytics (2 December 2026, Linux)
 
