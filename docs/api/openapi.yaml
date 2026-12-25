@@ -5123,6 +5123,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Liveness'
           description: ''
+  /api/v1/health/ops/:
+    get:
+      operationId: health_ops_retrieve
+      description: |-
+        Operational checks for an external uptime monitor. Needs the ``OPS_CHECK_TOKEN``
+        bearer token; without a configured token the endpoint does not exist (404). Returns 503
+        when any check is critical, so a monitor can alert on the status code alone.
+      summary: Operational checks (monitoring token)
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsChecks'
+          description: ''
+        '404':
+          description: No response body
+        '503':
+          description: No response body
   /api/v1/health/ready/:
     get:
       operationId: health_ready_retrieve
@@ -19940,6 +19963,19 @@ components:
       required:
       - opening_float
       - register
+    OpsChecks:
+      type: object
+      properties:
+        status:
+          type: string
+        checks:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - checks
+      - status
     OrderCreate:
       type: object
       properties:

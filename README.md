@@ -4,7 +4,7 @@ One integrated platform (ERP, POS and online store) for a multi-branch building 
 
 The full product specification is in [`Jhenaidah_Building_Materials_Product_Development_Document.md`](Jhenaidah_Building_Materials_Product_Development_Document.md). Current progress is tracked in [`docs/development/IMPLEMENTATION_STATUS.md`](docs/development/IMPLEMENTATION_STATUS.md).
 
-> **Status:** Phases 0 to 9 implemented and awaiting review; Phase 10 (production readiness) is next. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
+> **Status:** Phases 0 to 9 implemented and awaiting review. Phase 10 (production readiness) is prepared: the production stack, runbooks and checks are in place, and the production server, UAT and go-live approval wait for the owner. The starting chart of accounts and posting rules are a draft that the business's accountant must approve (`docs/accounting/ACCOUNTING_POLICY.md`). The Phase 4 hardware test is on hold.
 
 ## Stack
 
@@ -133,6 +133,24 @@ Reports and dashboards (Phase 9): **Reports** in the ERP has sales, stock, purch
 
 The storefront lists only products marked **Sell in the online store**, with retail prices and an in stock, low stock or out of stock label, never quantities or other customers' prices. The cart keeps items and quantities on the server and is priced again on every read. Checkout sends back the total the customer saw, so a changed price is refused, and reserves the stock with the same allocation rules as the till. The customer pays on the payment provider's page (a sandbox in development), so card details never reach us. Provider webhooks are signed and stored once, so a repeated event changes nothing. Unpaid orders expire and release their stock. Order, payment and fulfilment status are shown separately to the customer and to staff. See ADR-0009.
 
+## Production
+
+`docker-compose.prod.yml` runs the production stack behind a Caddy reverse proxy with automatic HTTPS. Secrets live in `.env.production` (from `deploy/env.production.example`), and the backend refuses to start with unsafe settings. The runbooks are in `docs/operations/`:
+
+| Document | For |
+|---|---|
+| `DEPLOYMENT.md` | Server, secrets, HTTPS, first deployment, scheduled jobs |
+| `RELEASE_CHECKLIST.md` | Every release, with smoke checks and rollback triggers |
+| `BACKUP_AND_RECOVERY.md` | `scripts/backup.sh`, `scripts/restore.sh` (check or replace), drill log |
+| `MONITORING_AND_INCIDENTS.md` | `ops_check`, the ops endpoint, Sentry, severities, rollback |
+| `SECURITY_REVIEW.md` | Threat model, permission review, findings |
+| `PERFORMANCE.md` | Query guards and load test results |
+| `DATA_MIGRATION_PLAN.md` | `create_organization`, `import_data`, cut-over |
+| `USER_TRAINING_GUIDE.md`, `UAT_PLAN.md` | Training by role; UAT scenarios and go-live sign-off |
+| `RELEASE_NOTES.md` | What each release contains |
+
+Useful commands: `make ops-check`, `make verify`, `make backup` and `make restore-check BACKUP=<folder>` (see `make help`).
+
 ## Checks
 
 `make check` runs what CI runs:
@@ -149,7 +167,10 @@ backend/            Django project (config/) and domain apps (apps/)
 frontend/           Next.js app (src/app, src/components, src/lib)
 docs/               Architecture decisions, API schema, development status
 .github/workflows/  CI
+deploy/             Production proxy config and settings template
+scripts/            Backup, restore and load-test scripts
 docker-compose.yml  Local development stack
+docker-compose.prod.yml  Production stack
 ```
 
 ## Troubleshooting

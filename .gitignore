@@ -38,3 +38,4 @@ playwright-report/
 # Celery beat state (the worker runs with --beat in development)
 celerybeat-schedule*
 private-media/
+/backups/

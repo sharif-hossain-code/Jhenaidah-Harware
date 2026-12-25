@@ -1,3 +1,5 @@
+import hmac
+
 from django.conf import settings
 from django.http import HttpRequest, JsonResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
@@ -8,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .health import check_database, check_redis
+from .monitoring import overall, run_checks
 from .request_context import get_request_id
 
 SERVICE_NAME = "jhenaidah-api"
@@ -80,3 +83,40 @@ def csrf_failure(request: HttpRequest, reason: str = "") -> JsonResponse:
         },
         status=403,
     )
+
+
+class OpsCheckView(APIView):
+    """Operational checks for an external uptime monitor. Needs the ``OPS_CHECK_TOKEN``
+    bearer token; without a configured token the endpoint does not exist (404). Returns 503
+    when any check is critical, so a monitor can alert on the status code alone."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type] = []
+
+    @extend_schema(
+        summary="Operational checks (monitoring token)",
+        responses={
+            200: inline_serializer(
+                "OpsChecks",
+                {
+                    "status": serializers.CharField(),
+                    "checks": serializers.ListField(child=serializers.DictField()),
+                },
+            ),
+            404: None,
+            503: None,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        expected = settings.OPS_CHECK_TOKEN
+        given = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+        if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        checks = run_checks()
+        state = overall(checks)
+        return Response(
+            {"status": state, "checks": [c.as_dict() for c in checks]},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE
+            if state == "critical"
+            else status.HTTP_200_OK,
+        )

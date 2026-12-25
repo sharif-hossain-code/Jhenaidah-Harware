@@ -417,3 +417,7 @@ Payroll runs are records only: nothing is posted to the ledger and no WPS file i
 
 The `reporting` app has no tables. Reports and dashboards are queries over the records above (ADR-0016).
 
+## Production readiness (Phase 10)
+
+No new tables. Phase 10 adds operational commands (`create_organization`, `import_data`, `verify_integrity`, `ops_check`, `permission_matrix`) that use the records above.
+
