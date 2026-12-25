@@ -28,7 +28,10 @@ RUN uv sync --frozen --no-install-project --no-dev
 COPY . .
 RUN DJANGO_BUILD_ONLY=1 DJANGO_SECRET_KEY=build-only DATABASE_URL=sqlite:////tmp/build.db REDIS_URL=redis://localhost:6379/0 \
     python manage.py collectstatic --noinput --settings=config.settings.prod \
-    && chown app:app /app
+    && mkdir -p private-media beat \
+    # Named volumes copy the owner of the folder they are mounted on.
+    && chown app:app /app \
+    && chown -R app:app private-media beat staticfiles
 USER app
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]

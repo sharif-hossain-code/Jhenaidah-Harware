@@ -62,6 +62,9 @@ else
 fi
 
 (cd "$work" && sha256sum database.dump media.tar.gz manifest.json > SHA256SUMS)
+# The files stay private to this user. The folder may be entered but not listed, so that
+# ops_check (another user, in the backend container) can see how old the dump is.
+chmod 711 "$work"
 mv "$work" "$final"
 log "backup written to $final ($(du -sh "$final" | cut -f1))"
 

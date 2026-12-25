@@ -4,14 +4,15 @@
  * The content security policy applies in production builds only: the development
  * server needs `eval` for fast refresh. Next.js adds small inline scripts to each page,
  * so scripts allow 'unsafe-inline' from this site only; no other site may run scripts,
- * receive form posts or frame the app.
+ * receive form posts or frame the app. Images may come from any https address, because
+ * product images are stored as https links.
  */
 export function contentSecurityPolicy(): string {
   return [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self'",
     "frame-ancestors 'none'",

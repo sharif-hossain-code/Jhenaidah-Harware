@@ -116,7 +116,8 @@ test("an adjustment waits for someone else to approve it", async ({ page }) => {
 test("low-stock report lists items under their minimum; cashiers cannot change stock", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/erp/stock");
-  await page.getByLabel("Low stock only").check();
+  await page.getByLabel("Low stock only").click();
+  await expect(page.getByLabel("Low stock only")).toBeChecked();
   const row = page.getByRole("row", { name: /WH-DOH.*CEM-OPC-50.*Low · order/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText("Low · order");

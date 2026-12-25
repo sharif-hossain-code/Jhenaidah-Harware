@@ -10,7 +10,9 @@ import type { ProductDetail, ShopCategory } from "./shop";
 
 async function shopGet<T>(path: string): Promise<T | null> {
   const response = await fetch(`${getServerApiBaseUrl()}/api/v1/shop${path}`, {
-    headers: { Accept: "application/json" },
+    // Django redirects plain HTTP to HTTPS in production. This call stays inside the private
+    // network, so it says so the way the proxy does.
+    headers: { Accept: "application/json", "X-Forwarded-Proto": "https" },
     cache: "no-store",
   });
   if (response.status === 404 || response.status === 503) return null;

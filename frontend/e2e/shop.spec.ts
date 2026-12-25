@@ -25,7 +25,7 @@ async function staffSignIn(page: Page, username: string) {
 
 async function addToCart(page: Page, lang: "en" | "ar", search: string, productName: string, quantity: string) {
   await page.goto(`/${lang}`);
-  const box = page.getByRole("searchbox");
+  const box = page.getByRole("combobox");
   await box.fill(search);
   await box.press("Enter");
   await expect(page).toHaveURL(/\/search\?q=/);
@@ -109,7 +109,7 @@ test("gate: a guest buys online with the sandbox, a manager refunds, the custome
 test("Arabic checkout: a declined payment is retried, then the order is picked up", async ({ page }) => {
   await page.goto("/ar");
   await expect(page.locator('div[lang="ar"][dir="rtl"]')).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("جهينيداه لمواد البناء والأدوات");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("كل ما يحتاجه مشروعك، في ساحة واحدة.");
 
   await addToCart(page, "ar", "PVC", "أنبوب بي في سي 110 مم", "3");
   await page.getByRole("link", { name: "عرض السلة" }).click();

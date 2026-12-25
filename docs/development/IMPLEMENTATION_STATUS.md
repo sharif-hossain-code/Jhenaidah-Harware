@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2 December 2026 (Phase 10 in progress: everything that can be prepared before a production server exists is done)
+Last updated: 26 December 2026 (Phase 10 in progress: everything that can be prepared before a production server exists is done)
 
 Legend: **Implemented** = code exists and its tests pass. **Planned** = not started.
 
@@ -388,6 +388,28 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 ## Phase 0 checklist
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
+
+## Phase 10 verification log (26 December 2026, production images in Docker on Windows)
+
+The production stack (`docker-compose.prod.yml`) was started for the first time, with the shop work of PR 7 merged in. It did not work as written. Found and fixed:
+
+- The web app's health check used `localhost`, which is IPv6 in the image, so the proxy never started.
+- `packaging` was missing from the production image, so the worker and scheduler crashed.
+- The web app's internal API calls were refused (host name, then the HTTPS redirect), so product and category pages failed.
+- The private files and scheduler volumes were not writable.
+- The content security policy blocked product images, which are https links.
+- `restore.sh replace` stopped before starting the application again; `ops_check` could not see backups on Linux.
+- The sitemap and robots.txt gave `localhost` addresses.
+- Django 5.2.19 had 7 published vulnerabilities; now 5.2.20. Pillow 13.0.0 has one with no fixed release yet (CVE-2026-137940).
+- The four public endpoints of PR 7 (buy again, quick order, two for recommendations) were reviewed and added to the permission review.
+
+Results:
+
+- Backend `pytest --ds=config.settings.test`: 362 passed. `ruff`, `mypy`, `makemigrations --check` and the OpenAPI comparison: clean. The small web and Compose fixes for the internal API calls and the sitemap came after this run.
+- Frontend `eslint`, `tsc`: clean. `vitest`: 127 passed. `npm audit`: no known vulnerabilities.
+- Playwright on a fresh production install over HTTPS: 26 passed, with the sign-in rate limit raised for the test. Outdated selectors and texts in four spec files were updated. In an earlier run on a much-used database one test in `customers.spec.ts` failed; the cause was not confirmed, and it passed on the fresh install.
+- `backup.sh`, `restore.sh check` and `restore.sh replace` passed; a damaged backup was refused.
+- Not done: a real server, real certificates and email, UAT, and the rollback rehearsal.
 
 ## Phase 10 verification log (2 December 2026, Linux)
 
