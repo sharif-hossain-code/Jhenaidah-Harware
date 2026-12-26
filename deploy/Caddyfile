@@ -13,7 +13,8 @@
 
 	header {
 		# Django sets these on API responses too; the proxy covers every page.
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Browsers remember this, so it starts at 5 minutes (DEPLOYMENT.md, "HSTS ramp").
+		Strict-Transport-Security "max-age={$DJANGO_SECURE_HSTS_SECONDS:300}; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "same-origin"
 		-Server

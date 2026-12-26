@@ -389,6 +389,13 @@ New permission keys: `products.view_cost`, `catalog.manage`, `pricing.view`, `pr
 
 All 12 tasks are done. See `docs/development/PHASE_0_PLAN.md`.
 
+## Phase 10 follow-up fixes (27 December 2026)
+
+Found in a review of v1.0.0, so they are not in that tag:
+
+- In production the audit log recorded the proxy's address instead of the visitor's. It now reads the address Caddy adds to `X-Forwarded-For`, and ignores anything the visitor wrote there. The rate limits use the same rule (`TRUSTED_PROXY_COUNT`, 1 in production, 0 in development).
+- The proxy sent a one-year HTTPS-only (HSTS) rule whatever `DJANGO_SECURE_HSTS_SECONDS` said. It now follows that setting and starts at 5 minutes.
+
 ## Phase 10 verification log (26 December 2026, production images in Docker on Windows)
 
 The production stack (`docker-compose.prod.yml`) was started for the first time, with the shop work of PR 7 merged in. It did not work as written. Found and fixed:

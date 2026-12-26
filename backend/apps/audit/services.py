@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import ipaddress
 import logging
 from typing import Any
 
+from django.conf import settings
 from django.db import models
 from django.http import HttpRequest
 
@@ -30,7 +32,16 @@ def _redact(value: Any) -> Any:
 def _client_ip(request: HttpRequest | None) -> str | None:
     if request is None:
         return None
-    # REMOTE_ADDR only. X-Forwarded-For is trusted once a reverse proxy is configured.
+    # Each proxy adds the address it was called from at the end of X-Forwarded-For, so only
+    # the last TRUSTED_PROXY_COUNT entries can be believed; a visitor can write the rest.
+    count = settings.TRUSTED_PROXY_COUNT
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    if count > 0 and forwarded:
+        address = forwarded.split(",")[-count:][0].strip()
+        try:
+            return str(ipaddress.ip_address(address))
+        except ValueError:
+            pass
     return request.META.get("REMOTE_ADDR") or None
 
 
