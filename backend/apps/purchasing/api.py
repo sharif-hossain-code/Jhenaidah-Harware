@@ -318,8 +318,8 @@ class OrderLinesSerializer(serializers.Serializer[Any]):
 
 class ReceiptLineInput(serializers.Serializer[Any]):
     line = serializers.UUIDField()
-    quantity = qty_field(required=False, default=0)
-    rejected_quantity = qty_field(required=False, default=0)
+    quantity = qty_field(required=False, default=Decimal("0"))
+    rejected_quantity = qty_field(required=False, default=Decimal("0"))
     rejection_reason = serializers.CharField(required=False, allow_blank=True, max_length=255)
     lot_number = serializers.CharField(required=False, allow_blank=True, max_length=60)
     expiry_date = serializers.DateField(required=False, allow_null=True)
@@ -328,7 +328,7 @@ class ReceiptLineInput(serializers.Serializer[Any]):
 
 class ReceiveSerializer(serializers.Serializer[Any]):
     location = location_field(required=False, allow_null=True)
-    freight = price_field(required=False, default=0)
+    freight = price_field(required=False, default=Decimal("0"))
     delivery_note = serializers.CharField(required=False, allow_blank=True, max_length=60)
     note = serializers.CharField(required=False, allow_blank=True, max_length=255)
     lines = LineListField(child=ReceiptLineInput())

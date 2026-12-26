@@ -119,6 +119,30 @@ def _valid_lists(org_id: Any, currency: str, on_date: datetime.date, branch: Bra
     return qs
 
 
+@dataclass(frozen=True)
+class PriceContext:
+    """Price lists valid for one branch and day, with their lines for a set of variants."""
+
+    lists: list[PriceList]
+    lines: dict[Any, list[PriceListLine]]
+
+
+def price_context(
+    org_id: Any,
+    currency: str,
+    branch: Branch | None,
+    variant_ids: list[Any],
+    on_date: datetime.date | None = None,
+) -> PriceContext:
+    lists = list(_valid_lists(org_id, currency, on_date or business_today(), branch))
+    lines: dict[Any, list[PriceListLine]] = {}
+    for line in PriceListLine.objects.filter(
+        price_list_id__in=[pl.pk for pl in lists], variant_id__in=variant_ids
+    ):
+        lines.setdefault(line.variant_id, []).append(line)
+    return PriceContext(lists=lists, lines=lines)
+
+
 def _ordered(lists: list[PriceList], branch: Branch | None) -> list[PriceList]:
     def key(pl: PriceList) -> tuple[int, int, str]:
         specific = 0 if branch is not None and pl.branch_id == branch.pk else 1
@@ -175,7 +199,10 @@ def resolve_price(
     requested_unit_price: Decimal | None = None,
     user: Any = None,
     request: Any = None,
+    context: PriceContext | None = None,
 ) -> PriceQuote:
+    """``context`` (from ``price_context``) prices many variants with two queries in all
+    instead of two per variant; it must be built for the same branch and day."""
     product = variant.product
     org_id = variant.organization_id
     unit = unit or product.base_unit
@@ -196,10 +223,16 @@ def resolve_price(
     on_date = on_date or business_today()
     currency = variant.organization.currency
 
-    candidate_lists = list(_valid_lists(org_id, currency, on_date, branch))
-    list_ids = [pl.pk for pl in candidate_lists]
+    if context is not None:
+        candidate_lists = context.lists
+        variant_lines: Any = context.lines.get(variant.pk, [])
+    else:
+        candidate_lists = list(_valid_lists(org_id, currency, on_date, branch))
+        variant_lines = PriceListLine.objects.filter(
+            price_list_id__in=[pl.pk for pl in candidate_lists], variant=variant
+        )
     lines_by_list: dict[Any, list[PriceListLine]] = {}
-    for line in PriceListLine.objects.filter(price_list_id__in=list_ids, variant=variant):
+    for line in variant_lines:
         lines_by_list.setdefault(line.price_list_id, []).append(line)
     line_args: dict[str, Any] = {
         "unit": unit,

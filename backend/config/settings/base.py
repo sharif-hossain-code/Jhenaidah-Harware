@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -115,7 +116,13 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_TIME_LIMIT = 300
+CELERY_TASK_SOFT_TIME_LIMIT = 270
 CELERY_TIMEZONE = "UTC"
+CELERY_RESULT_EXPIRES = 24 * 60 * 60
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_MAX_TASKS_PER_CHILD = 1000
+# Retry policy (ADR-0017): scheduled jobs are idempotent and simply run again on their
+# next tick; customer emails retry with backoff (shop.send_order_notification).
 
 # --- Auth -----------------------------------------------------------------
 AUTH_PASSWORD_VALIDATORS = [
@@ -174,9 +181,19 @@ PAYMENT_SANDBOX_WEBHOOK_SECRET = env(
 CELERY_BEAT_SCHEDULE = {
     "expire-unpaid-online-orders": {"task": "shop.expire_unpaid_orders", "schedule": 60.0},
     "post-accounting-events": {"task": "accounting.post_pending_events", "schedule": 60.0},
-    # Overdue payment reminders, once a day (each customer at most once a week).
-    "send-overdue-reminders": {"task": "customers.send_overdue_reminders", "schedule": 86400.0},
+    # Overdue payment reminders at 08:00 Qatar time (05:00 UTC), each customer at most
+    # once a week.
+    "send-overdue-reminders": {
+        "task": "customers.send_overdue_reminders",
+        "schedule": crontab(hour=5, minute=0),
+    },
+    # Monitoring alerts when this stops (apps.core.monitoring.check_worker).
+    "worker-heartbeat": {"task": "core.heartbeat", "schedule": 60.0},
 }
+
+# Token for the external uptime monitor's /api/v1/health/ops/ check; unset disables it.
+OPS_CHECK_TOKEN = env("OPS_CHECK_TOKEN", default="")
+OPS_ALERT_EMAILS: list[str] = env.list("OPS_ALERT_EMAILS", default=[])
 
 # --- Static files ---------------------------------------------------------
 STATIC_URL = "static/"

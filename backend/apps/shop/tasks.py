@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from celery import shared_task
 from django.conf import settings
@@ -10,8 +11,13 @@ from .models import NotificationStatus, OrderNotification
 logger = logging.getLogger(__name__)
 
 
-@shared_task(name="shop.send_order_notification")
-def send_order_notification(notification_id: str) -> str:
+EMAIL_RETRIES = 3
+
+
+@shared_task(bind=True, name="shop.send_order_notification", max_retries=EMAIL_RETRIES)
+def send_order_notification(self: Any, notification_id: str) -> str:
+    """Send one customer email. A failure is retried after 1, 2 and 4 minutes and is
+    marked failed (visible to staff and to monitoring) only after the last attempt."""
     from .notifications import render
 
     notification = (
@@ -25,6 +31,9 @@ def send_order_notification(notification_id: str) -> str:
     try:
         send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [notification.recipient])
     except Exception as exc:  # noqa: BLE001 - recorded, and visible to staff
+        if self.request.retries < EMAIL_RETRIES and not self.request.is_eager:
+            logger.info("order notification %s failed; retrying", notification_id)
+            raise self.retry(exc=exc, countdown=60 * 2**self.request.retries) from exc
         notification.status = NotificationStatus.FAILED
         notification.error = str(exc)[:300]
         notification.save(update_fields=["status", "error", "updated_at"])
