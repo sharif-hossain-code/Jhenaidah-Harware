@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Jhenaidah Building Materials & Hardware platform API (modular monolith)"
 requires-python = ">=3.12"
 dependencies = [
-    "Django==5.2.19",
+    "django==5.2.20",
     "djangorestframework==3.18.3",
     "drf-spectacular==0.30.0",
     "django-environ==0.14.0",
@@ -17,6 +17,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "reportlab==4.4.4",
     "sentry-sdk==2.77.0",
+    "packaging==26.4",
 ]
 
 [dependency-groups]

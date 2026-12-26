@@ -23,7 +23,7 @@ async function choose(select: Locator, text: string) {
 
 async function buyForDelivery(page: Page): Promise<{ number: string; url: string }> {
   await page.goto("/en");
-  const box = page.getByRole("searchbox");
+  const box = page.getByRole("combobox");
   await box.fill("cement");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/search\?q=/);

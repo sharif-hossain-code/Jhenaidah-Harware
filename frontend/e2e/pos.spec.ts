@@ -41,7 +41,7 @@ async function approveAsManager(page: Page) {
 async function pay(page: Page, tendered?: string) {
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Payment" });
-  if (tendered) await dialog.getByLabel("Cash received").fill(tendered);
+  if (tendered) await dialog.getByLabel("Cash received", { exact: true }).fill(tendered);
   await dialog.getByRole("button", { name: "Add payment" }).click();
   await dialog.getByRole("button", { name: "Complete sale" }).click();
 }
@@ -94,7 +94,7 @@ test("a scan into the wrong field still reaches the cart, and one bad line does 
 
   // Escape on the manager approval closes only the approval, not the payment.
   await page.getByLabel("Discount % for CEM-OPC-50").fill("30");
-  await expect(page.getByText("Needs manager approval")).toBeVisible();
+  await expect(page.getByText("Manager approval at payment")).toBeVisible();
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   const payment = page.getByRole("dialog", { name: "Payment" });
   await payment.getByRole("button", { name: "Add payment" }).click();
@@ -145,7 +145,7 @@ test("gate: open a register, scan, sell, take payment, print, refund and close",
   await scan.fill(CEMENT_BARCODE);
   await scan.press("Enter");
   await expect(page.getByRole("listitem", { name: "CEM-OPC-50" })).toBeVisible();
-  await expect(page.getByTestId("cart-total")).not.toHaveText("0.00");
+  await expect(page.getByTestId("cart-total")).toHaveText(/^(?!0\.00$)\d+\.\d{2}$/); // "—" while pricing
   const oneBag = await page.getByTestId("cart-total").innerText();
   await scan.fill(CEMENT_BARCODE);
   await scan.press("Enter");

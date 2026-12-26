@@ -127,7 +127,15 @@ Inside the stack, the `beat` service runs:
 | Worker heartbeat | Every minute | `ops_check` alerts after 5 minutes |
 | Customer emails (on demand) | After each order event | Retried after 1, 2 and 4 minutes, then marked failed and alerted |
 
-On the host, add these to the deploy user's crontab:
+On the host, create the log files once. The deploy user cannot create files in `/var/log`,
+and a job whose log cannot be opened does not run at all:
+
+```bash
+sudo install -o "$USER" -m 640 /dev/null /var/log/jhenaidah-backup.log
+sudo install -o "$USER" -m 640 /dev/null /var/log/jhenaidah-integrity.log
+```
+
+Then add these to the deploy user's crontab:
 
 ```cron
 # Database and private files, every night at 01:30 Qatar time (22:30 UTC)

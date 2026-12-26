@@ -19,4 +19,10 @@ describe("security headers", () => {
     expect(csp?.value).toContain("object-src 'none'");
     expect(csp?.value).not.toContain("unsafe-eval");
   });
+
+  it("let product images load from https links, but nothing else", () => {
+    const rules = contentSecurityPolicy().split("; ");
+    expect(rules).toContain("img-src 'self' data: blob: https:");
+    expect(rules.filter((r) => r.includes("https:"))).toHaveLength(1);
+  });
 });

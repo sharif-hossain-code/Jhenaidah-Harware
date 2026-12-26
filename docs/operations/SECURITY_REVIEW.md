@@ -71,6 +71,7 @@ the automated parts on every change; repeat the whole review before each major r
 - Health checks: the liveness and readiness checks reveal no data; the ops check needs its token and answers 404 without it.
 - Staff sign-in, the CSRF cookie and password reset, all rate-limited.
 - The shop catalogue, cart, checkout, customer account and order pages. Each customer sees only their own orders or carts; anonymous order tracking needs the order number plus the email or phone.
+- Quick order, buy again and product recommendations (reviewed 26 December 2026). Quick order is rate-limited and takes 100 lines at most; buy again needs a shop sign-in and reads only that account's orders; recommendations take 20 products at most. All show the same prices and stock labels as the catalogue, never costs or exact stock.
 - The payment webhook (signature-checked).
 - The sandbox payment pages, which are off in production.
 

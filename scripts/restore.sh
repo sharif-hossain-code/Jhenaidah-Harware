@@ -108,7 +108,12 @@ if [ -n "${MANAGE_LOCAL:-}" ]; then
 else
   $COMPOSE run --rm --no-deps migrate
 fi
-manage verify_integrity
+if [ -n "${MANAGE_LOCAL:-}" ]; then
+  manage verify_integrity
+else
+  # The backend is stopped here, so run the check in a one-off container.
+  $COMPOSE run --rm -T --no-deps backend python manage.py verify_integrity
+fi
 if [ -n "$APP_SERVICES" ]; then
   log "starting the application"
   $COMPOSE start $APP_SERVICES
