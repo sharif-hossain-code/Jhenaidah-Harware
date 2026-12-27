@@ -1,0 +1,12 @@
+// AWS Amplify build settings, used when the app's root directory is the repository root
+// (`./`, Amplify's default). The web app is in frontend/, so every step runs there.
+// With root directory `frontend`, Amplify reads frontend/amplify.jsonc instead: keep the
+// two files in step. See "AWS Amplify" in docs/operations/DEPLOYMENT.md.
+{
+  "name": "jhenaidah-harware",
+  "deploy": {
+    "install": "cd frontend && npm ci",
+    "build": "cd frontend && npx --yes @aws-amplifygen3/adapter-nextjs@1.1.1",
+    "output_directory": "frontend/.amplify"
+  }
+}

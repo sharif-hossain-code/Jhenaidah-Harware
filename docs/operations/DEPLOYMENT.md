@@ -160,11 +160,13 @@ Celery worker and scheduler, or Redis, and its own database and sign-in features
 used by this project. Without a separately hosted API, pages open but sign-in, the ERP,
 the till and the shop do not work.
 
-`frontend/amplify.jsonc` holds the build settings. In Amplify:
+The build settings are in `amplify.jsonc` (used when Amplify's **Root directory** is the
+default `./`) and `frontend/amplify.jsonc` (used when it is `frontend`). Change both
+together. In Amplify:
 
-1. Set **Root directory** to `frontend`. With the default `./` the build fails with
-   `Could not read package.json`, because the repository root has none.
-2. Keep `name` in `frontend/amplify.jsonc` the same as the app's name in Amplify.
+1. Keep **Root directory** as `./`, or set it to `frontend`. Without these files a build
+   from `./` fails with `Could not read package.json`, because the repository root has none.
+2. Keep `name` in both files the same as the app's name in Amplify.
 3. Do not add an Amplify database or sign-in (auth) to the app.
 4. Once the API has a public HTTPS address, set these environment variables and deploy
    again: `API_INTERNAL_URL` (the API's address) and `SITE_URL` (the web app's address).
