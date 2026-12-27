@@ -15,7 +15,8 @@ x-app-env: &app-env
     DJANGO_SETTINGS_MODULE: config.settings.prod
     # The web app calls the API inside the network as http://backend:8000. The proxy only
     # answers for SITE_DOMAIN, so this name is not reachable from the internet.
-    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?},backend
+    # The backend's own health check calls it as localhost.
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?},backend,localhost
     DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
     REDIS_URL: redis://redis:6379/0
     PRIVATE_MEDIA_ROOT: /app/private-media
