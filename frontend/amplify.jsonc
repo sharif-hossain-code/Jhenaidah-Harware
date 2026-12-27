@@ -1,0 +1,11 @@
+// AWS Amplify build settings for the web app only (docs/operations/DEPLOYMENT.md,
+// "AWS Amplify"). In Amplify, the app's root directory must be `frontend`.
+{
+  // Keep this the same as the app's name in the Amplify console.
+  "name": "jhenaidah-harware",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx --yes @aws-amplifygen3/adapter-nextjs@1.1.1",
+    "output_directory": ".amplify"
+  }
+}

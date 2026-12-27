@@ -20,6 +20,7 @@ backend/media/
 # Node / Next.js
 node_modules/
 .next/
+.amplify/
 out/
 coverage/
 *.tsbuildinfo

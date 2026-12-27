@@ -151,3 +151,24 @@ Then add these to the deploy user's crontab:
 Follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). In short: back up, pull the tag,
 `up -d --build` (the `migrate` service runs before the new backend starts), run the
 smoke checks. If they fail, roll back.
+
+## AWS Amplify (web app only)
+
+The supported production setup is the single server described above (ADR-0017). AWS
+Amplify can build and serve only `frontend/`. It has no place for the Django API, the
+Celery worker and scheduler, or Redis, and its own database and sign-in features are not
+used by this project. Without a separately hosted API, pages open but sign-in, the ERP,
+the till and the shop do not work.
+
+`frontend/amplify.jsonc` holds the build settings. In Amplify:
+
+1. Set **Root directory** to `frontend`. With the default `./` the build fails with
+   `Could not read package.json`, because the repository root has none.
+2. Keep `name` in `frontend/amplify.jsonc` the same as the app's name in Amplify.
+3. Do not add an Amplify database or sign-in (auth) to the app.
+4. Once the API has a public HTTPS address, set these environment variables and deploy
+   again: `API_INTERNAL_URL` (the API's address) and `SITE_URL` (the web app's address).
+   On the API, set `FRONTEND_URL` to the web app's address.
+
+Amplify limits a request to 6 MB, against 20 MB on the single server, so larger uploads
+fail there.
