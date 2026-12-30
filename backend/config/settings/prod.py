@@ -3,7 +3,7 @@
 Start-up fails on an unsafe configuration rather than running with it."""
 
 from .base import *  # noqa: F403
-from .base import ALLOWED_HOSTS, SECRET_KEY, env
+from .base import ALLOWED_HOSTS, REST_FRAMEWORK, SECRET_KEY, env
 
 DEBUG = False
 
@@ -16,6 +16,10 @@ if not env.bool("DJANGO_BUILD_ONLY", default=False):
 
 # --- HTTPS and security headers (the reverse proxy terminates TLS) ----------
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# The proxy also passes on the visitor's address, for the audit log and the rate limits.
+# Raise this if a load balancer is put in front of the proxy.
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1)
+REST_FRAMEWORK["NUM_PROXIES"] = TRUSTED_PROXY_COUNT
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
 # Health probes come from inside the Docker network over plain HTTP.
 SECURE_REDIRECT_EXEMPT = [r"^api/v1/health/"]

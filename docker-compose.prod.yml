@@ -154,6 +154,7 @@ services:
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?}
       ACME_EMAIL: ${ACME_EMAIL:?}
+      DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-300}
     ports:
       - "80:80"
       - "443:443"

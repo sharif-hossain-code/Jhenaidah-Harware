@@ -204,6 +204,11 @@ CORS_ALLOWED_ORIGINS: list[str] = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 
+# --- Client address -------------------------------------------------------
+# How many reverse proxies in front of the app add to X-Forwarded-For. With 0 the header
+# is ignored, because a visitor could write anything in it.
+TRUSTED_PROXY_COUNT = 0
+
 # --- Django REST Framework ------------------------------------------------
 REST_FRAMEWORK = {
     # Deny by default: every endpoint must opt in to anonymous access explicitly.

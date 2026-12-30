@@ -78,9 +78,13 @@ Caddy obtains and renews the Let's Encrypt certificate itself. Headers:
   and opener policies, and secure, HTTP-only session cookies.
 
 **HSTS ramp.** Start with `DJANGO_SECURE_HSTS_SECONDS=300`. After a week of working
-HTTPS, raise it to `31536000` and set the proxy header to match. Submitting the domain to
-the browsers' preload list is a separate decision for the owner, because it is hard to
-undo.
+HTTPS, raise it to `31536000` and run `up -d` again. This one setting covers both the proxy
+and Django. Submitting the domain to the browsers' preload list is a separate decision for
+the owner, because it is hard to undo.
+
+**Visitor addresses.** The audit log and the rate limits use the visitor's address, which
+Caddy adds to `X-Forwarded-For`. If a load balancer is ever put in front of Caddy, set
+`TRUSTED_PROXY_COUNT=2`; otherwise leave it out.
 
 **Django admin.** `/admin/` is reachable through the proxy for superusers only. To
 limit it to the office's IP address, add a `@admin_ip` matcher in `deploy/Caddyfile`.

@@ -62,7 +62,8 @@ def test_production_settings_pass_the_deployment_check():
         "call_command('check', deploy=True, fail_level='WARNING'); "
         "from django.conf import settings as s; "
         "print(s.DEBUG, s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE, s.SECURE_HSTS_SECONDS, "
-        "s.PAYMENT_SANDBOX_ENABLED, s.EMAIL_BACKEND)",
+        "s.PAYMENT_SANDBOX_ENABLED, s.EMAIL_BACKEND, s.TRUSTED_PROXY_COUNT, "
+        "s.REST_FRAMEWORK['NUM_PROXIES'])",
         DJANGO_SECRET_KEY=STRONG_KEY,
         DJANGO_ALLOWED_HOSTS="erp.example.qa",
     )
@@ -74,6 +75,8 @@ def test_production_settings_pass_the_deployment_check():
         "31536000",
         "False",
         "django.core.mail.backends.smtp.EmailBackend",
+        "1",
+        "1",
     ]
 
 
