@@ -147,6 +147,25 @@ def test_refunds_need_permission_and_never_exceed_the_sale(
     assert reconcile(org.id) == []
 
 
+@pytest.mark.parametrize("code", ["DOH-HARAJ", "B" * 20])
+def test_long_branch_codes_can_sell_and_refund(
+    code, cashier, manager, branch_a, register_a, warehouse_a, materials, stock_in, till
+):
+    """A branch code may have 20 characters and is part of each invoice and refund number."""
+    branch_a.code = code
+    branch_a.save(update_fields=["code"])
+    cement = materials["cement"]
+    stock_in(cement, warehouse_a, "10")
+    client, session = till(cashier, register_a)
+    sale = _sell(client, session, cement)
+    assert sale["number"] == f"INV-{code}-000001"
+
+    token = approval(client, branch_a, "sales.refund", "manager").json()["token"]
+    refund = _return(client, session, sale, "1", token)
+    assert refund.status_code == 201, refund.content
+    assert refund.json()["number"] == f"RET-{code}-000001"
+
+
 def test_partial_refund_of_a_discounted_line(
     cashier, manager, branch_a, register_a, warehouse_a, materials, stock_in, till
 ):

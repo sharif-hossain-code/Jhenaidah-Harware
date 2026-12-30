@@ -180,7 +180,7 @@ class StockMovement(models.Model):
     bucket_balance_after = QuantityField()
     document_type = models.CharField(max_length=30, blank=True)
     document_id = models.CharField(max_length=64, blank=True)
-    document_number = models.CharField(max_length=30, blank=True)
+    document_number = models.CharField(max_length=40, blank=True)
     reversal_of = models.ForeignKey(
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="reversals"
     )
