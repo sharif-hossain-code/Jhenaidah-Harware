@@ -104,7 +104,8 @@ class DocumentSequence(models.Model):
     """
 
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="+")
-    prefix = models.CharField(max_length=10)
+    # Till prefixes hold the branch code (up to 20 characters), e.g. ``INV-DOH-HARAJ``.
+    prefix = models.CharField(max_length=30)
     next_value = models.PositiveIntegerField(default=1)
 
     class Meta:
